@@ -14,8 +14,9 @@ Two halves:
     (commands cannot be @imported, so the installer copies them; a KB pull
     does not refresh them until `install-global.py` is rerun).
 
-Finding the template: the global install's @import line in ~/.claude/CLAUDE.md
-points at `<KB>/claude-project-template/global/PROTOCOL.md`; else
+Finding the template: the global install's line in ~/.claude/CLAUDE.md naming
+`<KB>/claude-project-template/global/PROTOCOL.md` (in a code block since
+2026-11-18, a path rather than an import); else
 $KB_TEMPLATE_DIR; else `--template <dir>`.
 
 Usage:

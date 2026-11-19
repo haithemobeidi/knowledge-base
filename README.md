@@ -45,7 +45,7 @@ python claude-project-template/install-global.py
 python claude-project-template/install-global.py --check     # must print OK
 ```
 
-That writes two import lines into `~/.claude/CLAUDE.md` (pointing at this clone, so a `git pull` here updates the rules live) and copies `/start` + `/end` into `~/.claude/commands/`. Nothing else is needed on the machine. Projects carry their own hook scripts, so a fresh clone of any project is protected the moment the global layer exists.
+That writes two import lines into `~/.claude/CLAUDE.md` (the work style and the protocol's short entry, pointing at this clone, so a `git pull` here updates them live; the protocol's rules reach only projects on the protocol, through their start hook) and copies `/start` + `/end` into `~/.claude/commands/`. Nothing else is needed on the machine. Projects carry their own hook scripts, so a fresh clone of any project is protected the moment the global layer exists.
 
 Do **not** copy the lesson files, `DECISIONS.md`, `references.md`, or this README into a project. Lessons are pulled in on demand when the work maps to one (the `kb` agent does this), never auto-loaded.
 
@@ -55,7 +55,7 @@ Do **not** copy the lesson files, `DECISIONS.md`, `references.md`, or this READM
 
 ## Project template
 
-- [claude-project-template/](./claude-project-template/) — The session protocol in two layers: **global** (work style + protocol, imported into every session on a machine by `install-global.py`) and **project** (a copy-in skeleton: outlined `CLAUDE.md`, `.claude/protocol.json`, hook scripts, state-doc skeletons). Handles parallel desktop/mobile sessions in one checkout, caps the ledger, scans for secrets, and reports when a project drifts from the template. See its [README](./claude-project-template/README.md); existing projects follow [MIGRATION.md](./claude-project-template/MIGRATION.md).
+- [claude-project-template/](./claude-project-template/) — The session protocol in two layers: **global** (the work style and a short protocol entry, imported into every session on a machine by `install-global.py`; the protocol's rules, delivered by each protocol project's start hook) and **project** (a copy-in skeleton: outlined `CLAUDE.md`, `.claude/protocol.json`, hook scripts, state-doc skeletons). Handles parallel desktop/mobile sessions in one checkout, caps the ledger, scans for secrets, and reports when a project drifts from the template. See its [README](./claude-project-template/README.md); existing projects follow [MIGRATION.md](./claude-project-template/MIGRATION.md).
 
 ## Lessons
 

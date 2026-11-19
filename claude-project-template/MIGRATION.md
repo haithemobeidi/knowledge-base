@@ -182,6 +182,18 @@ Answers Checkpoint's D-106 second round ("fixed for good", user, relayed 2026-11
 
 **If something is wrong:** every step is a file change; `git diff` shows it. A bullet moved by mistake is copied back from the archive (append-only — leave the archive copy). `--unpark` reverses `--park`. Raising `state.shared_max_chars` is raising what every session pays: the user's decision, a DECISIONS.md entry.
 
+## 6f — The rules only where the protocol runs (template 2026-11-18, later)
+
+`~/.claude/CLAUDE.md` loads into every session on a machine, in every repo, and into most subagents; it used to import `PROTOCOL.md` there. Now the global install imports the work style and `PROTOCOL_ENTRY.md` (when the protocol applies, "Integrate the protocol", and "if the rules are not in your context, read them"), names `PROTOCOL.md` in a code block, and a protocol project's start hook delivers the rules: `protocol-rules.py --slice 1..4`, at startup, `/clear` and compaction.
+
+**Per machine, first:** `git pull --ff-only` in the KB, then `install-global.py`. It now escapes spaces in the import paths (`Vibe\ Projects`): Claude Code ends an import path at an unescaped space and skips a path it cannot open, without a word, so **on a machine whose clone path has a space the imports never loaded before this install** — expect the work style in context for the first time. `install-global.py --check` now says NOT current for an old install; the start hook names an install line that loads nothing.
+
+**Per project:** `check-template-drift.py --sync`. One run is enough (it prints `added .claude/scripts/protocol-rules.py` and syncs `settings.json`). No document changes; the start payload and its budget are unchanged — the rules are a fixed cost outside it, with their own ceiling. **Until a project syncs**, its sessions read `PROTOCOL.md` by hand at start, because the entry says to when the rules are missing; the start report should say "rules read by hand".
+
+**In the first fresh session afterwards, check:** (1) the context holds "Session protocol rules — part 1 of 4" through "part 4 of 4"; (2) `python .claude/scripts/protocol-rules.py --check` prints OK; (3) after a compaction the parts come back. Outside a protocol project a session holds the work style and the entry, never the rules.
+
+**If something is wrong:** `protocol-rules.py --check` names why the rules are missing (no install, the wiring too short for the file, a slice over the cap). To go back on one machine: rerun the previous `install-global.py`; an import of `PROTOCOL.md` the hook can see loading makes it send one line instead of a second copy.
+
 ## 7 — Commit
 
 Single track: `Session: protocol migrated to the global layer`. Multi-track: `Session (<track>): …`. Push per `push_policy`. Record the migration in `DECISIONS.md` (one entry: what moved where, the caps chosen, the tracks declared).

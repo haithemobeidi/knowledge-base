@@ -8,9 +8,10 @@ Order of operations (each one exists because skipping it once cost real time):
    a `claude/*` branch, or a branch listed in `protected_branches` (a fork's
    read-only `main`).
 2. Global-install check — the rules that govern every project live in the
-   Knowledge Base and are imported from `~/.claude/CLAUDE.md`. If that import
-   is missing on this machine, say so loudly: the session would otherwise run
-   with only the project file and no process.
+   Knowledge Base; `~/.claude/CLAUDE.md` imports the work style and names the
+   rules file (`protocol-rules.py`, a separate hook, delivers it). If that
+   install is missing on this machine, say so loudly: the session would
+   otherwise run with only the project file and no process.
 3. Sync guard — `git fetch` and refuse to inject state docs from a checkout
    that is behind origin. Stale docs are self-consistent, so nothing
    downstream can catch them.
@@ -94,6 +95,7 @@ from protocol_config import (  # noqa: E402
     template_root,
     track_aliases,
     track_names,
+    unfollowable_global_imports,
 )
 
 # `--track`, `--dump` and `--measure` print documents full of arrows and em
@@ -195,14 +197,18 @@ def _write_context(text: str) -> None:
 
 
 def settings_part_count(proj: str) -> int:
-    """How many `--part N` SessionStart entries `.claude/settings.json` wires —
-    the number of slices that can actually be delivered. 0 = legacy wiring."""
+    """How many `--part N` SessionStart entries `.claude/settings.json` wires for
+    THIS script — the number of slices that can actually be delivered. 0 =
+    legacy wiring. Only this script's entries count: another hook's parts (the
+    rules, `protocol-rules.py --slice N`) cannot carry this payload, and
+    counting them would announce room that does not exist."""
     try:
         data = json.loads((pathlib.Path(proj) / ".claude" / "settings.json").read_text(encoding="utf-8"))
         n = 0
         for entry in (data.get("hooks") or {}).get("SessionStart") or []:
             for h in entry.get("hooks") or []:
-                if "--part" in str(h.get("command", "")):
+                cmd = str(h.get("command", ""))
+                if "--part" in cmd and "session-start-context" in cmd:
                     n += 1
         return n
     except (OSError, ValueError, AttributeError, TypeError):
@@ -799,7 +805,7 @@ def open_ledger_view(text: str, cfg: dict, version: int = 1, gating: dict[str, s
 
     # v1 injected the ledger's whole header block — 3,071 chars of authoring
     # rules on the live project — at every session start. Those rules are
-    # already in PROTOCOL.md, which is @imported every session, so it was a
+    # already in PROTOCOL.md, which every protocol session loads, so it was a
     # second copy of the same text competing for the same budget. v2 drops it.
     parts = [] if version >= 2 else ["\n".join(header).rstrip()]
     for key in order:
@@ -973,13 +979,25 @@ def main() -> None:
     global_note = (
         ""
         if global_ok
-        else "🚨 **GLOBAL RULES NOT INSTALLED ON THIS MACHINE.** `~/.claude/CLAUDE.md` does not import "
-        "`claude-project-template/global/PROTOCOL.md`, so this session has the project file but NO "
+        else "🚨 **GLOBAL RULES NOT INSTALLED ON THIS MACHINE.** `~/.claude/CLAUDE.md` has no line naming "
+        "`claude-project-template/global/PROTOCOL.md` (the Knowledge Base install), so this session has the project file but NO "
         "work-style rules and NO session protocol. Before any work: locate the Knowledge Base clone "
         "on this machine (`git remote -v` → github.com/haithemobeidi/knowledge-base; usually under "
         "~/Documents), run `python \"<KB>/claude-project-template/install-global.py\"`, then restart "
         "the session. Tell the user this first.\n"
     )
+    broken = unfollowable_global_imports() if global_ok else []
+    if broken:
+        # The text is installed but Claude Code cannot follow the line, and it
+        # skips such an import without a word — so name it here.
+        global_note = (
+            f"⚠️ **{len(broken)} import line(s) in `~/.claude/CLAUDE.md` load nothing:** "
+            + "; ".join(f"`{b[:110]}`" for b in broken)
+            + ". Claude Code ends an import path at the first unescaped space and skips a path it cannot "
+            "open, silently, so this session does NOT have what those lines name (usually the work style). "
+            "Rerun `python \"<KB>/claude-project-template/install-global.py\"` (it escapes spaces as `\\ `), "
+            "restart, and say so in the status report.\n"
+        )
     cfg_note = (
         ""
         if cfg_exists
@@ -1087,14 +1105,14 @@ def main() -> None:
                 "status report; resync only when the user says so.\n"
             )
 
-    # Document shape. PROTOCOL.md is imported live and always describes the
+    # Document shape. PROTOCOL.md is read live and always describes the
     # NEWEST shape, so a project that has not migrated would otherwise read
     # rules its own documents and scripts do not implement — two sources
     # disagreeing, which is the failure this protocol exists to prevent.
     if version < 2:
         notes.append(
             "\n📄 **This project is on document shape v1** (`protocol.json` → `protocol_version`), while "
-            "the imported `PROTOCOL.md` describes v2. **Follow v1**: CURRENT_STATE as it is, the ledger "
+            "the global `PROTOCOL.md` describes v2. **Follow v1**: CURRENT_STATE as it is, the ledger "
             "items as injected below, one-line handoff entries. Do NOT write I-PASS handoff entries or "
             "title-first ledger items into a v1 project. v2 (a measured session-start payload, a ledger "
             "manifest, I-PASS handoffs) is available — the path is `MIGRATION.md` §6b in the Knowledge "

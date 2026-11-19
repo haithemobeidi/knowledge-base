@@ -2,7 +2,7 @@
 
 > <TODO: one-line tagline.>
 
-**This file augments the global rules** (work style + session protocol, auto-loaded from the Knowledge Base on every machine). It holds ONLY what is different about this app. Keep it under ~150 lines. Before adding a line, apply the three tests:
+**This file augments the global rules** (the work style, loaded from the Knowledge Base into every session, and the session protocol, which this project's start hook delivers). It holds ONLY what is different about this app. Keep it under ~150 lines. Before adding a line, apply the three tests:
 
 1. **Does it contradict a global rule?** Then it goes in *Overrides*, naming the rule and the reason — nowhere else.
 2. **Is it actionable?** A trigger and an action ("when X, do Y"). "Make it feel premium" is not a rule.

@@ -1,22 +1,8 @@
 # Session Protocol (global)
 
-**Applies to any repo that carries `.claude/protocol.json`.** If the repo you are in has no such file:
+**The rules for a repo that carries `.claude/protocol.json`; anywhere else they are off, and a repo with its own root `PROTOCOL.md` follows that file.** The project's start hook delivers this file in parts (`protocol-rules.py`), and again after every compaction. Every session loads `PROTOCOL_ENTRY.md` beside it (when the protocol applies, "Integrate the protocol"); if that is not in your context, the machine's install predates 2026-11-18 — rerun `install-global.py`.
 
-- It has its own `PROTOCOL.md` at the root → it is a **not-yet-migrated** protocol project. **Its own `PROTOCOL.md` and its own `/start` / `/end` commands win**; ignore this file (the global work style still applies). Mention once that `MIGRATION.md` in the template brings it onto this layer.
-- Otherwise this protocol is off: ignore it entirely and work normally.
-
-**"Integrate the protocol"** (also: "set up / sync / update the protocol", "bring this project onto the template") is the one request that applies in ANY repo, including one where this protocol is off. Do it start to finish; the user should not have to name a single command:
-
-1. **This machine first.** `git pull --ff-only` in the Knowledge Base clone (path at the top of `~/.claude/CLAUDE.md`), then `python "<KB>/claude-project-template/install-global.py"`. If it copied anything, say that open sessions pick it up after a restart, and carry on.
-2. **Then this project, by what it is:**
-   - has `.claude/protocol.json` → it is on the template: follow `<KB>/claude-project-template/README.md` → "Rolling out a template change" (check drift, `--sync`, `--adopt` if needed, the "Left for you" lines, the budget check, commit).
-   - has its own root `PROTOCOL.md` or older start/end commands → `<KB>/claude-project-template/MIGRATION.md` from §0.
-   - has neither → `README.md` → "Bootstrap a new project (agent procedure)".
-3. **Ask only what is the user's to decide** — which paths each track owns, the check command, the push policy, anything a doc marks as a ruling — as one batch of questions, with a recommended answer for each. Everything mechanical, just do.
-4. **Never while another session is open in the same checkout, and never mid-work or mid-wrap.** If either is true, say so and stop.
-5. **Finish with a short report:** what changed, the payload size against its budget, anything left for the user, and what to look for in the next fresh session (the newest `MIGRATION.md` section says).
-
-This file is the **single source of truth** for how sessions start, run, and end. It is imported from `~/.claude/CLAUDE.md` on every machine (see "Layering") and is never copied into a project. The step-by-step procedures live in the `/start` and `/end` commands; this file holds the rules. The measured failure behind each rule, with its numbers, is in the template's `DESIGN.md` → "The protocol's evidence, in full".
+This file is the **single source of truth** for how sessions start, run, and end. It lives only in the Knowledge Base and is never copied into a project: the hook reads it live from the clone on this machine (see "Layering"). The step-by-step procedures live in the `/start` and `/end` commands; this file holds the rules. The measured failure behind each rule, with its numbers, is in the template's `DESIGN.md` → "The protocol's evidence, in full".
 
 ---
 
@@ -25,7 +11,7 @@ This file is the **single source of truth** for how sessions start, run, and end
 Every rule here traces to a measured failure on a real project. The general lessons (the sections below are what each one became):
 
 1. **A step with a discretionary skip clause is not a step.**
-2. **Overlapping protocol documents drift apart** — one protocol, one copy, imported everywhere.
+2. **Overlapping protocol documents drift apart** — one protocol, one copy, read live wherever it applies.
 3. **Heavy end-session ceremony gets skipped** — automation does the reading; the human sees a short report.
 4. **End-of-session recall loses facts** — record at the moment of the event.
 5. **Concurrent sessions collide** unless tracks, ID prefixes and ownership are declared.
@@ -57,7 +43,7 @@ The scripts already branch on this, so a v1 and a v2 project both work. The rule
 
 ## Layering — global vs project
 
-The **global work style** and **this file** are imported from the Knowledge Base into every session on the machine (`~/.claude/CLAUDE.md`); the **global commands** (`/start`, `/end`, copied by `install-global.py`) load when run. Per project: **`CLAUDE.md`** (what is different about THIS app — identity, stack, layout, project rules, explicit overrides), **`.claude/protocol.json`** (what the scripts read — check command, push policy, skip paths, ledger caps, tracks), and the **enforcement** (`.claude/scripts/`, `settings.json`, `agents/`), byte-identical across projects and checked against the template.
+The **global work style** and **`PROTOCOL_ENTRY.md`** are imported from the Knowledge Base into every session on the machine (`~/.claude/CLAUDE.md`); **this file** reaches a project on the protocol only, through its start hook; the **global commands** (`/start`, `/end`, copied by `install-global.py`) load when run. Per project: **`CLAUDE.md`** (what is different about THIS app — identity, stack, layout, project rules, explicit overrides), **`.claude/protocol.json`** (what the scripts read — check command, push policy, skip paths, ledger caps, tracks), and the **enforcement** (`.claude/scripts/`, `settings.json`, `agents/`), byte-identical across projects and checked against the template.
 
 **A project rule may only do three things:** add a rule specific to this app, point at where things live, or **explicitly override** a global rule in the project file's Overrides section (naming the rule and the reason). A rule that would be true in another app belongs in the global file or the Knowledge Base, not the project file. Anything else in a project file that contradicts this protocol is a mistake to flag, not an instruction to follow.
 
@@ -87,7 +73,7 @@ No per-session handoff snapshot files. **Closed ledger lines move; they are neve
 
 **Every session start injects a payload, and that payload has a budget: `payload.target_chars`, default 25,000.** The hook measures it and prints the size. It is the only cap that measures what the model actually receives, so it stays honest when the mass moves from one document to another. **Over budget → shrink the contributor; never raise the budget.**
 
-**Delivery:** Claude Code caps one hook string at 10,000 characters (anything longer arrives as a 2,000-character preview the model is not asked to read), so the hook emits the payload as labelled **parts** — read all of them; they arrive in any order. After a compaction only a slim rules reminder is re-injected: the project `CLAUDE.md` comes back by itself, the state docs do not.
+**Delivery:** Claude Code caps one hook string at 10,000 characters (anything longer arrives as a 2,000-character preview the model is not asked to read), so the hook emits the payload as labelled **parts** — read all of them; they arrive in any order. After a compaction the hook re-injects this file and a slim reminder: the project `CLAUDE.md` comes back by itself, the state docs do not. This file is a fixed cost outside the budget, with its own ceiling ("Why this file is short").
 
 **The budget is a gate, not a report.** `/end` runs `check-payload-budget.py --strict --ratchet`; a wrap that leaves a payload over its **limit** stops before the commit. The limit is the budget, or — for a payload already over it when the gate arrived — a **ceiling** in `payload.ceiling_chars`, which only moves down: every smaller wrap lowers it, it is removed once the payload is inside the budget, no script raises it. An over-budget project can wrap; it cannot grow. The ceiling sits 500–1,000 characters above the payload, so past it a wrap that opens a ledger item closes or routes one. Raising `target_chars` or a ceiling is the user's decision, recorded in DECISIONS.md.
 
@@ -118,7 +104,7 @@ The **"status at a glance" spine table in `ROADMAP.md`** is the sole answer to "
 
 ## Session start
 
-Mostly automatic: the `SessionStart` hook runs the guards, fetches origin, and injects the state docs plus the cross-check directive — as several labelled parts; read all of them. `/start` holds the full step list, for when the hook did not fire. Never skipped, whether or not the directive repeats them:
+Mostly automatic: the `SessionStart` hook runs the guards, fetches origin, and injects the state docs, the cross-check directive and this file — as several labelled parts; read all of them. `/start` holds the full step list, for when the hook did not fire. Never skipped, whether or not the directive repeats them:
 
 - **Fetch before reading any doc** (behind + clean → `git pull --ff-only`; behind + dirty, or diverged → stop and surface; offline → say currency is unverified). `git status` saying "up to date" without a fetch proves nothing; a stale checkout looks complete, not broken. Never work from `.claude/worktrees/`, a `claude/*` branch, or a `protected_branches` branch. A fork's `upstream_ref` drift is reported, never acted on at start — catching up is a session decision at a quiet point.
 - **Multi-track: know your track** before reading or editing anything. When the hook's directive says the repo loads by track (v2, synced), load it with the one `--track` command, never by reading the state docs whole; otherwise the hook injected everything and you read it as it is.
@@ -192,7 +178,7 @@ Declared in `protocol.json` → `tracks` (name, ID prefix, owned paths) and `sha
 
 ## Hooks and scripts
 
-Hooks (`.claude/settings.json`): `SessionStart` → `session-start-context.py` (guards, fetch, the payload in parts; `--track <name>` prints a track's load; `compact` → `--slim`, the rules after a compaction) · `PostToolUse` → `track-new-file.py` (queues unindexed files, after shell calls too) · `Stop` → `stop-clean-tree-check.py` (no stop with this track's files dirty after a Session commit).
+Hooks (`.claude/settings.json`): `SessionStart` → `session-start-context.py` (guards, fetch, the payload in parts; `--track <name>` prints a track's load; `compact` → `--slim`, a reminder after a compaction) and `protocol-rules.py --slice N` (this file, in parts, at startup, `/clear` and compaction; `--check` sizes it against the wiring) · `PostToolUse` → `track-new-file.py` (queues unindexed files, after shell calls too) · `Stop` → `stop-clean-tree-check.py` (no stop with this track's files dirty after a Session commit).
 
 Scripts `/end` runs, or you run by hand: `validate-index.py` · `scan-secrets.py` · `check-file-caps.py` · `check-ledger-refs.py` · `check-payload-budget.py` · `ledger-archive.py` (closed lines out; `--park` / `--unpark` / `--parked`; `--retag <IDs> --to <track>`) · `state-archive.py` · `end-derive.py` · `check-template-drift.py` (fetches the KB clone first; `--sync`) · `statusline.py`. Each one's docstring says what it does. All are silent on failure and never edited per project — `protocol.json` carries the differences.
 
@@ -202,4 +188,4 @@ Scripts `/end` runs, or you run by hand: `validate-index.py` · `scan-secrets.py
 
 ## Why this file is short
 
-Every session on every machine loads this file whole — in every project, protocol or not — so its length is paid in every session, the way a start payload is. Keep it to the rules a session must apply without having run a command: procedures go in `/start` and `/end`, evidence and numbers in `DESIGN.md`, script detail in the scripts. Measure it in bytes (`wc -c`), not lines — one line here can be a paragraph. **Ceiling: its size on 2026-11-18, about 29,000 bytes.** Like a payload ceiling it only moves down: a new rule moves something out (to `/start`, `/end`, `DESIGN.md` or a docstring) or replaces an old one.
+Every session in a protocol project loads this file whole — at start and again after every compaction — so its length is paid in every session there, the way a start payload is. It travels as hook strings, so it must also fit the slices wired for it: `protocol-rules.py --check` fails when it does not. Keep it to the rules a session must apply without having run a command: procedures go in `/start` and `/end`, evidence and numbers in `DESIGN.md`, script detail in the scripts. Measure it in bytes (`wc -c`), not lines — one line here can be a paragraph. **Ceiling: its size on 2026-11-18, about 27,700 bytes.** Like a payload ceiling it only moves down: a new rule moves something out (to `/start`, `/end`, `DESIGN.md` or a docstring) or replaces an old one.

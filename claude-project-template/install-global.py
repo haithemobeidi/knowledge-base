@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
-"""
+r"""
 Install the global layer of the session protocol on THIS machine.
 
 What it does (idempotent — rerun after every Knowledge Base pull):
 
   1. Writes a managed block into ~/.claude/CLAUDE.md that @imports
         <KB>/claude-project-template/global/WORK_STYLE.md
+        <KB>/claude-project-template/global/PROTOCOL_ENTRY.md
+     records the KB clone's path, and NAMES (inside a fenced code block, which
+     Claude Code does not import)
         <KB>/claude-project-template/global/PROTOCOL.md
-     and records the KB clone's path. Claude Code loads ~/.claude/CLAUDE.md
-     into every session on this machine, so every project gets the rules
-     without copying them — and because they are imports, a `git pull` of
-     the KB updates them live. Anything you wrote in ~/.claude/CLAUDE.md
-     outside the markers is left untouched.
+     Claude Code loads ~/.claude/CLAUDE.md into every session on this machine,
+     in every repo, so what it imports is paid everywhere: the work style
+     applies everywhere, the entry is short (when the protocol applies, how to
+     integrate it, what to do when the rules are missing), and the rules
+     themselves reach a protocol project only, through its start hook
+     (`.claude/scripts/protocol-rules.py`), which reads them from the path
+     named here. Until 2026-11-18 PROTOCOL.md was imported here too, and every
+     session in every repo carried it. Because these are imports and a path,
+     a `git pull` of the KB updates them live. Anything you wrote in
+     ~/.claude/CLAUDE.md outside the markers is left untouched.
 
   2. Copies global/commands/start.md and end.md into ~/.claude/commands/
      (slash commands cannot be imported, only copied). A project that ships
@@ -32,8 +40,16 @@ Usage:
     python install-global.py --check    # report state, exit 1 if missing or stale
     python install-global.py --uninstall
 
-Paths are written with forward slashes; Claude Code accepts absolute Windows
-paths with spaces in @imports without quoting.
+Paths are written with forward slashes, and in an @import every space is
+escaped as `\ `. This docstring used to say Claude Code accepts absolute Windows
+paths with spaces in @imports without quoting. It does not: it ends the path at
+the first unescaped space and skips a path it cannot open, without a word.
+Measured 2026-11-18 on a machine whose clone sits under `…/Vibe Projects/
+Knowledge Base`: with the lines written since 2026-09 a session saw the import
+line and never the file; with `\ ` it quoted both imported files. `--check`
+compared text, so it said OK the whole time. The rules path inside the code
+block is left unescaped on purpose: it is a path for scripts and readers, not
+an import.
 """
 
 from __future__ import annotations
@@ -50,7 +66,12 @@ TEMPLATE_DIR = pathlib.Path(__file__).resolve().parent
 KB_ROOT = TEMPLATE_DIR.parent
 CLAUDE_DIR = pathlib.Path.home() / ".claude"
 CLAUDE_MD = CLAUDE_DIR / "CLAUDE.md"
-IMPORTS = ("global/WORK_STYLE.md", "global/PROTOCOL.md")
+IMPORTS = ("global/WORK_STYLE.md", "global/PROTOCOL_ENTRY.md")
+# Named, not imported: the projects' scripts find the KB by this exact line
+# (`^@…/global/PROTOCOL.md$`, unchanged since 2026-09 so that scripts in projects
+# not yet synced keep finding it), and a session reads the file from here.
+RULES = "global/PROTOCOL.md"
+FENCE = "```"
 COMMANDS = ("start.md", "end.md")
 AGENTS = ("tester.md",)
 SKILLS = tuple(
@@ -70,9 +91,45 @@ def managed_block() -> str:
         f"Knowledge Base clone on this machine: `{fwd(KB_ROOT)}` (pull it before writing lessons; it never rides a project commit).",
         "",
     ]
-    lines += [f"@{fwd(TEMPLATE_DIR / rel)}" for rel in IMPORTS]
+    lines += [import_line(rel) for rel in IMPORTS]
+    lines += [
+        "",
+        "The session protocol's rules: delivered to a protocol project by its own start hook, never imported "
+        "here. Read the file named below whole when the entry says to.",
+        FENCE,
+        rules_line(),
+        FENCE,
+    ]
     lines.append(END)
     return "\n".join(lines) + "\n"
+
+
+def import_line(rel: str) -> str:
+    r"""An @import Claude Code will actually follow. Its parser ends a path at the
+    first space unless the space is escaped (`\ `), and a path it cannot open
+    is skipped without a word."""
+    return "@" + fwd(TEMPLATE_DIR / rel).replace(" ", "\\ ")
+
+
+def rules_line() -> str:
+    return f"@{fwd(TEMPLATE_DIR / RULES)}"
+
+
+def rules_named_not_imported(text: str) -> tuple[bool, bool]:
+    """(named inside a fence, imported outside one) for the rules line."""
+    named = imported = False
+    fence = ""
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith(("```", "~~~")):  # the same rule as protocol_config._import_lines
+            fence = "" if fence == s[:3] else (fence or s[:3])
+            continue
+        if line.strip() == rules_line():
+            if fence:
+                named = True
+            else:
+                imported = True
+    return named, imported
 
 
 def sha(path: pathlib.Path) -> str:
@@ -104,9 +161,14 @@ def status() -> tuple[bool, list[str]]:
         problems.append("~/.claude/CLAUDE.md has no managed block")
     else:
         for rel in IMPORTS:
-            if f"@{fwd(TEMPLATE_DIR / rel)}" not in text:
+            if import_line(rel) not in text:
                 problems.append(f"import missing or points elsewhere: {rel}")
-    for rel in IMPORTS:
+        named, imported = rules_named_not_imported(text)
+        if imported:
+            problems.append("PROTOCOL.md is still listed as an import (an install from before 2026-11-18)")
+        elif not named:
+            problems.append("the rules path (global/PROTOCOL.md, in a code block) is missing or points elsewhere")
+    for rel in IMPORTS + (RULES,):
         if not (TEMPLATE_DIR / rel).exists():
             problems.append(f"template file missing: {rel}")
     for kind, names in (("commands", COMMANDS), ("agents", AGENTS), ("skills", SKILLS)):
@@ -125,7 +187,7 @@ def install() -> None:
     text = strip_block(current_text())
     new = (text.rstrip("\n") + "\n\n" if text.strip() else "") + managed_block()
     CLAUDE_MD.write_text(new, encoding="utf-8")
-    print(f"wrote   {fwd(CLAUDE_MD)}  (managed block with {len(IMPORTS)} imports)")
+    print(f"wrote   {fwd(CLAUDE_MD)}  (managed block with {len(IMPORTS)} imports and the rules path)")
     for kind, names in (("commands", COMMANDS), ("agents", AGENTS), ("skills", SKILLS)):
         (CLAUDE_DIR / kind).mkdir(parents=True, exist_ok=True)
         for name in names:

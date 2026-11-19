@@ -597,6 +597,12 @@ def skip_prefixes(cfg: dict) -> tuple[str, ...]:
 
 # --- Global install discovery -------------------------------------------------
 
+# The line that names PROTOCOL.md in the global install. Until 2026-11-18 it was
+# an @import, so the rules loaded into every session on the machine; the install
+# now writes the same line inside a fenced code block, which Claude Code does not
+# import ("Import parsing skips Markdown code spans and fenced code blocks"), and
+# imports PROTOCOL_ENTRY.md instead. The line stays byte-for-byte what it was so
+# that every project still on older scripts finds the Knowledge Base the same way.
 GLOBAL_IMPORT_RE = re.compile(
     r"^@(?P<path>.*claude-project-template[\\/]global[\\/]PROTOCOL\.md)\s*$", re.MULTILINE
 )
@@ -615,12 +621,77 @@ def global_protocol_path() -> pathlib.Path | None:
     m = GLOBAL_IMPORT_RE.search(text)
     if not m:
         return None
-    return pathlib.Path(m.group("path").strip())
+    return pathlib.Path(m.group("path").strip().replace("\\ ", " "))
 
 
 def global_installed() -> bool:
     p = global_protocol_path()
     return bool(p and p.exists())
+
+
+def _import_lines(text: str) -> list[str]:
+    """The `@…` lines of a memory file that sit outside fenced code blocks —
+    the ones Claude Code parses as imports."""
+    out: list[str] = []
+    fence = ""
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith(("```", "~~~")):
+            mark = s[:3]
+            fence = "" if fence == mark else (fence or mark)
+            continue
+        if not fence and s.startswith("@"):
+            out.append(s)
+    return out
+
+
+def _import_target(line: str) -> str:
+    """What Claude Code reads an import line as: the path ends at the first
+    space that is not escaped as `\\ ` (measured 2026-11-18: an unescaped
+    `…/Vibe Projects/…` import loaded nothing, the escaped one loaded)."""
+    path = re.match(r"@((?:\\ |\S)+)", line)
+    return path.group(1).replace("\\ ", " ") if path else ""
+
+
+def global_rules_imported() -> bool:
+    """True when ~/.claude/CLAUDE.md still @imports PROTOCOL.md, outside a code
+    block, by a path Claude Code can follow — an install from before 2026-11-18
+    on a machine whose Knowledge Base path has no space, which loads the rules
+    into every session itself, so the start hook must not send a second copy.
+    The same line with an unescaped space never loaded anything: then the hook
+    delivers them."""
+    try:
+        text = home_claude_md().read_text(encoding="utf-8")
+    except OSError:
+        return False
+    for line in _import_lines(text):
+        m = GLOBAL_IMPORT_RE.match(line)
+        if m and _import_target(line) == m.group("path").strip().replace("\\ ", " "):
+            return pathlib.Path(_import_target(line)).exists()
+    return False
+
+
+def unfollowable_global_imports() -> list[str]:
+    """Import lines in ~/.claude/CLAUDE.md that load nothing, because the path
+    as Claude Code reads it does not exist. Claude Code skips them without a
+    word, and an install check that compares text cannot see it: on one
+    machine the global rules sat in this file for ten weeks and were never
+    loaded (2026-11-18)."""
+    try:
+        text = home_claude_md().read_text(encoding="utf-8")
+    except OSError:
+        return []
+    bad = []
+    for line in _import_lines(text):
+        if "claude-project-template" not in line:
+            continue  # only the install's own lines; the rest of the file is the user's
+        target = _import_target(line)
+        p = pathlib.Path(os.path.expanduser(target)) if target else None
+        if p is not None and not p.is_absolute():
+            p = home_claude_md().parent / p  # relative imports resolve from the importing file
+        if p is None or not p.exists():
+            bad.append(line)
+    return bad
 
 
 def template_root() -> pathlib.Path | None:
@@ -687,6 +758,7 @@ TEMPLATE_MANAGED = (
     ".claude/settings.json",
     ".claude/scripts/protocol_config.py",
     ".claude/scripts/session-start-context.py",
+    ".claude/scripts/protocol-rules.py",
     ".claude/scripts/track-new-file.py",
     ".claude/scripts/stop-clean-tree-check.py",
     ".claude/scripts/validate-index.py",

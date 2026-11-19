@@ -9,7 +9,8 @@ Knowledge Base repo (this folder)                 Each project repo
 ─────────────────────────────────────             ─────────────────────────────────────
 global/WORK_STYLE.md        ──@import──▶  ~/.claude/CLAUDE.md   (every session, every project)
 global/WORK_STYLE_DETAIL.md   (read on demand)
-global/PROTOCOL.md          ──@import──▶  ~/.claude/CLAUDE.md
+global/PROTOCOL_ENTRY.md    ──@import──▶  ~/.claude/CLAUDE.md   (short: when the protocol applies, how to integrate it)
+global/PROTOCOL.md            (the rules: each protocol project's start hook delivers them; never imported)
 global/commands/start.md    ──copy────▶  ~/.claude/commands/   (project copies win if present)
 global/commands/end.md
 global/agents/tester.md     ──copy────▶  ~/.claude/agents/     (the hands-on tester subagent; project copies win)
@@ -22,7 +23,7 @@ project/.claude/settings.json, agents/
 project/docs/*.md, DECISIONS.md, .gitignore.template, .mcp.json.template
 ```
 
-- **Global** = how the user works (any app) + the session lifecycle. Lives here, imported live, so a `git pull` of the Knowledge Base updates every project on the machine.
+- **Global** = how the user works (any app) + the session lifecycle. Lives here and is read live — the work style and a short entry imported into every session, the rules delivered to protocol projects by their own start hook — so a `git pull` of the Knowledge Base updates every project on the machine.
 - **Project** = identity, stack, layout, project rules, explicit overrides, and one settings file. Copied in once.
 - **Enforcement** (hooks and scripts) stays inside each repo so a fresh clone is protected on day one, but is never hand-edited: everything that differs per project is in `protocol.json`, and `check-template-drift.py` reports when a repo falls behind this template.
 
@@ -39,9 +40,9 @@ python claude-project-template/install-global.py --uninstall
 
 New machine from zero: clone the KB repo (`github.com/haithemobeidi/knowledge-base`), `cd` into it, run the two commands above. That is the entire setup.
 
-It writes a managed block into `~/.claude/CLAUDE.md` (two `@import` lines pointing at this folder, plus the KB path) copies `start.md` / `end.md` into `~/.claude/commands/`, and copies `agents/tester.md` into `~/.claude/agents/`. Anything else in `~/.claude/CLAUDE.md` is left alone. Restart open sessions afterwards. **After each `git pull` of the Knowledge Base, rerun it** — the imports are already live, but the command copies are not.
+It writes a managed block into `~/.claude/CLAUDE.md` (two `@import` lines pointing at this folder — the work style and `PROTOCOL_ENTRY.md`, with every space escaped as `\ `, because Claude Code ends an import path at an unescaped space and silently skips what it cannot open — plus the KB path and, in a code block, the path of `PROTOCOL.md`), copies `start.md` / `end.md` into `~/.claude/commands/`, and copies `agents/tester.md` into `~/.claude/agents/`. Anything else in `~/.claude/CLAUDE.md` is left alone. Restart open sessions afterwards. **After each `git pull` of the Knowledge Base, rerun it** — the imports are already live, but the command copies are not.
 
-If a project session starts without the global layer, the start hook says so loudly before anything else.
+If a project session starts without the global layer, or with an install line that loads nothing, the start hook says so loudly before anything else.
 
 ## Rolling out a template change — what runs where
 
@@ -49,7 +50,7 @@ A change to this template reaches a project in two independent halves. Mixing th
 
 | What | Where it lives | Who has to do something | How often |
 |---|---|---|---|
-| The rules (`global/PROTOCOL.md`, `WORK_STYLE.md`) | Read live from this clone | Nobody — a `git pull` of the KB is enough | — |
+| The rules (`global/PROTOCOL.md`, `PROTOCOL_ENTRY.md`, `WORK_STYLE.md`) | Read live from this clone (`PROTOCOL.md` by each protocol project's start hook) | Nobody — a `git pull` of the KB is enough | — |
 | `/start`, `/end`, the `tester` agent, global skills | **Copied** into `~/.claude/` | Each **machine**: `git pull --ff-only` in the KB, then `python claude-project-template/install-global.py` | Once per machine per template change |
 | Scripts, `settings.json`, agents in a project's `.claude/` | **Committed in the project's repo** | Each **project**, from any ONE machine: `python .claude/scripts/check-template-drift.py --sync`, commit, push | Once per project per template change |
 | The other machine's copy of that project | The project's repo | Just `git pull` the project | — |

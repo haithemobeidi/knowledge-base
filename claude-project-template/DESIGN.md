@@ -221,6 +221,26 @@ Measured on a copy of the live project's 2026-11-18 documents: every track's `--
 
 **What the independent review caught before it shipped** (nine findings, all fixed, each with a regression case): the status-of-record rows above; the cross-track sweep above; a tagged bullet swallowing the lines after it that Markdown renders as separate blocks (a numbered line, a quote, a table row, a rule) and so hiding them from every other track — continuation is now only indented lines and plain lazy lines; a heading that opens an HTML comment no longer being read as a heading, and a fence inside a bullet flipping the document's fence parity, either of which handed one track's NEXT ACTION to another; a substring-based conservation check refusing a legitimate move; parked items vanishing silently on v1 (they stay listed there); `--park` unable to give an already-parked item its missing event, refusing during `/end` because the ledger is always dirty then, and writing the note after nested children where the hook could not see it (the note now goes right under the ID line); and `/end`'s staging list missing the archive, which would have committed the removal without the copy.
 
+### Found after shipping: the rules loaded everywhere — and, on one machine, nowhere (2026-11-18, later)
+
+The trim earlier that day put PROTOCOL.md at 28,796 bytes and said every session paid for it. The next question was who those sessions were. `~/.claude/CLAUDE.md` loads into every session on a machine, in every repo, and into most subagents ("Explore and Plan start without your CLAUDE.md files"; other subagents load them — code.claude.com/docs/en/sub-agents). On the machine it was examined on there are 55 project folders: 14 on the protocol, 5 running their own root `PROTOCOL.md` (where the global file told the session to ignore it), and 36 with no protocol.
+
+**Then the measurement contradicted the premise.** Asked without tools, a `claude -p` session listed `~/.claude/CLAUDE.md` as its only memory file and could quote neither imported file. The install wrote `@C:/Users/…/Vibe Projects/Knowledge Base/…/WORK_STYLE.md`, and Claude Code ends an import path at the first unescaped space and skips a path it cannot open, without a word. With the spaces escaped (`Vibe\ Projects`), the same session quoted both files. So on that machine, from the global layer's first day (2026-09-08) until this fix, no session had the work style or the protocol from the global install; sessions followed the protocol through the start hook's directive, `/start`, `/end` and the project files. `install-global.py --check` and the start hook's install check both compared text, so both said OK throughout: lesson #10, in the check of the rules themselves. Fixed: the install escapes spaces, and the start hook names any install line that loads nothing (`protocol_config.unfollowable_global_imports`, which reads the path the way Claude Code does). On that machine the change therefore adds context rather than removing it: the work style and the entry (12,609 bytes) in every session and the rules (27,698) in a protocol session, all of which every rule here assumed was already there. On a machine whose clone path has no space, it is the saving it was meant to be: 27,698 bytes of rules out of every session outside a protocol project and 3,293 of entry in, about 24,405 net.
+
+**Making the rules load only in some repos.** From Claude Code's documentation (code.claude.com/docs/en/memory, /hooks):
+- There is no import conditioned on the repo. User-level files (`~/.claude/CLAUDE.md`, `~/.claude/rules/`) load everywhere; `paths:` frontmatter matches files Claude reads, and loads only when it reads one, which is too late for rules that govern the first command; `claudeMdExcludes` only excludes.
+- A project file that imports from outside the repo (it would have to, since the KB path differs per machine) shows "an approval dialog listing the files" the first time, per project, and "If you decline, the imports stay disabled and the dialog doesn't appear again." That means fourteen projects on two machines, twenty-eight dialogs, and one wrong click leaves a project with no rules and no signal. Rejected.
+- The start hook is the one channel that depends on the repo, and the template already uses it for the state docs, with the 10,000-character string cap solved by parts.
+
+So the global install imports `PROTOCOL_ENTRY.md`, names `PROTOCOL.md` in a fenced code block, and a protocol project's hook delivers the file as four slices (`protocol-rules.py`). Each choice, and why:
+- **The path line is unchanged, only fenced.** Thirteen of the fourteen protocol projects run scripts that find the KB with the regex `^@…global/PROTOCOL\.md$` over `~/.claude/CLAUDE.md`; fenced, the line keeps them working with no sync. Renaming the rules file instead would have broken that, and every "PROTOCOL.md → <section>" citation in the projects' own docs. That a fenced line is not imported was measured, not assumed: under `~/.claude/` a no-space import loaded, and the same line fenced did not. Files under Claude Code's own temp folder never loaded, fenced or not, so a test fixture there proves nothing.
+- **One sentence of fallback covers every gap.** "If they are not in your context, read PROTOCOL.md whole before anything else": a project not yet synced, a hook that did not fire, a session resumed from before the change.
+- **The slices are stateless and cut at paragraphs.** Each invocation reads the file and emits slice N, with no cache, because there is nothing to agree on. Packing whole sections needed five slices for 27,339 characters, because one long section left a slice half empty; packing paragraphs, with each heading glued to the paragraph after it, needs four.
+- **They are sent at startup, `/clear` and compaction, not on resume.** Compaction is where CLAUDE.md used to bring them back by itself, and a resumed conversation still holds them.
+- **They stay outside the payload budget, as before.** The rules are a fixed cost no project can shrink, with their own ceiling. Counted, they would have put every project over budget with no contributor it could act on. Part 1's header prints their size.
+- **A loading import is detected, not doubled.** An install from before this change, on a path with no space, does import the file; the hook sees that and sends one line instead of a second copy. On a path with a space it never loaded, so the hook delivers.
+- **Found while building it:** `session-start-context.py` counted every SessionStart command containing `--part` as one of its own slots. Wiring the rules as `--part` would have announced 12 slots for an 8-slot payload, and parts 9–12 would have gone nowhere with no notice: the delivery-cap failure of 2026-10-19 again. The counter now counts only its own entries, and the rules use `--slice`.
+
 ### The four documents
 
 Same four as v1. Each does exactly one job.
@@ -275,6 +295,7 @@ v2 adds the receiver's half: **restate the NEXT ACTION in your own words, and na
 | `ledger-archive.py` | **new** | Moves closed lines to `SESSION_LEDGER_CLOSED.md`. Dry run by default; refuses a dirty ledger; balances its line count before writing. `--park`/`--unpark`/`--parked` since 2026-11-18, and `--retag IDS --to TRACKS` the same day (Checkpoint's cleanup needed a one-off script for its 35 `→all` items; track names are checked strictly, since a typo read fail-open would send an item to every track) |
 | `ledger_items.py` | **new (2026-11-18)** | The in-place half of `ledger-archive.py`, split out the day `--retag` took that file to 566 lines: `--park`/`--unpark`/`--parked`/`--retag` edit named items where they stand and run on a ledger with uncommitted changes, while the moves refuse one and balance their line count. The CLI did not change. The same day `check-template-drift.py --sync` learned to hand over to a fresh process when `protocol_config.py` (which lists the managed files) was synced, not only when it was itself: without that, a one-run sync never brought this file across. |
 | `state-archive.py` | **new (2026-11-18)** | Multi-track: keeps CURRENT_STATE's untagged shared bullets under `state.shared_max_chars` by moving the oldest to `CURRENT_STATE_ARCHIVE.md`. Dry run by default; refuses to write unless the moved text is in the archive and gone from the state file, line for line |
+| `protocol-rules.py` | **new (2026-11-18)** | SessionStart: delivers the KB's `global/PROTOCOL.md` as slices (`--slice N`, four wired) at startup, `/clear` and compaction; `--check` sizes the file against the wiring and the 10,000-character cap. Silent outside a protocol project, without an install and on resume; one line instead of a second copy when the machine's install still imports the file by a path Claude Code can follow |
 | `migrate-docs-v2.py` | **new** | One-time content migration, writes `.new` files beside the originals |
 | everything else | unchanged | |
 
@@ -321,7 +342,7 @@ The companion trap: a check that can return a false all-clear is worse than no c
 
 ## The protocol's evidence, in full
 
-`global/PROTOCOL.md` is imported into every session on every machine, in every project, protocol or not. On 2026-11-18 it was 38,396 bytes — more than the 25,000-character start budget it enforces on projects. It was cut to the rules a session must apply without having run a command (28,796 bytes; an independent review then restored six conditions the first cut had dropped), and its own ceiling now only moves down. Nothing was dropped: every paragraph that left it, or was shortened there, is below **verbatim**, under the heading it had in PROTOCOL.md. The rules in PROTOCOL.md win where the two differ; this is the evidence and the detail behind them.
+`global/PROTOCOL.md` was imported into every session on every machine, in every project, protocol or not (or so every rule assumed; see "Found after shipping: the rules loaded everywhere — and, on one machine, nowhere"). On 2026-11-18 it was 38,396 bytes — more than the 25,000-character start budget it enforces on projects. It was cut to the rules a session must apply without having run a command (28,796 bytes; an independent review then restored six conditions the first cut had dropped), and its own ceiling now only moves down. Nothing was dropped: every paragraph that left it, or was shortened there, is below **verbatim**, under the heading it had in PROTOCOL.md. The rules in PROTOCOL.md win where the two differ; this is the evidence and the detail behind them.
 
 ### PROTOCOL.md → Session Protocol (global)
 
@@ -456,6 +477,45 @@ Not hooks: `validate-index.py` (phantom rows, `/end` 1c), `scan-secrets.py` (con
 ### PROTOCOL.md → Why this file is short
 
 A 300-line protocol gets skimmed. Under ~200 lines with numbered steps and one source of truth per fact gets followed. Brevity is a feature.
+
+### Moved or reworded when the rules left `~/.claude/CLAUDE.md` (2026-11-18, later)
+
+The paragraphs below were in `PROTOCOL.md` until it stopped loading in every session (see "Found after shipping: the rules loaded everywhere"). The "Integrate the protocol" procedure moved verbatim to `PROTOCOL_ENTRY.md`; each other one is quoted here as it read, under its PROTOCOL.md heading.
+
+#### PROTOCOL.md → Session Protocol (global) — who it applied to, before 2026-11-18 (the rest of this header is now `PROTOCOL_ENTRY.md`)
+
+**Applies to any repo that carries `.claude/protocol.json`.** If the repo you are in has no such file:
+
+- It has its own `PROTOCOL.md` at the root → it is a **not-yet-migrated** protocol project. **Its own `PROTOCOL.md` and its own `/start` / `/end` commands win**; ignore this file (the global work style still applies). Mention once that `MIGRATION.md` in the template brings it onto this layer.
+- Otherwise this protocol is off: ignore it entirely and work normally.
+
+#### PROTOCOL.md → Session Protocol (global)
+
+This file is the **single source of truth** for how sessions start, run, and end. It is imported from `~/.claude/CLAUDE.md` on every machine (see "Layering") and is never copied into a project. The step-by-step procedures live in the `/start` and `/end` commands; this file holds the rules. The measured failure behind each rule, with its numbers, is in the template's `DESIGN.md` → "The protocol's evidence, in full".
+
+#### PROTOCOL.md → Why this exists
+
+2. **Overlapping protocol documents drift apart** — one protocol, one copy, imported everywhere.
+
+#### PROTOCOL.md → Layering — global vs project
+
+The **global work style** and **this file** are imported from the Knowledge Base into every session on the machine (`~/.claude/CLAUDE.md`); the **global commands** (`/start`, `/end`, copied by `install-global.py`) load when run. Per project: **`CLAUDE.md`** (what is different about THIS app — identity, stack, layout, project rules, explicit overrides), **`.claude/protocol.json`** (what the scripts read — check command, push policy, skip paths, ledger caps, tracks), and the **enforcement** (`.claude/scripts/`, `settings.json`, `agents/`), byte-identical across projects and checked against the template.
+
+#### PROTOCOL.md → The injection budget — the one number that stays true
+
+**Delivery:** Claude Code caps one hook string at 10,000 characters (anything longer arrives as a 2,000-character preview the model is not asked to read), so the hook emits the payload as labelled **parts** — read all of them; they arrive in any order. After a compaction only a slim rules reminder is re-injected: the project `CLAUDE.md` comes back by itself, the state docs do not.
+
+#### PROTOCOL.md → Session start
+
+Mostly automatic: the `SessionStart` hook runs the guards, fetches origin, and injects the state docs plus the cross-check directive — as several labelled parts; read all of them. `/start` holds the full step list, for when the hook did not fire. Never skipped, whether or not the directive repeats them:
+
+#### PROTOCOL.md → Hooks and scripts
+
+Hooks (`.claude/settings.json`): `SessionStart` → `session-start-context.py` (guards, fetch, the payload in parts; `--track <name>` prints a track's load; `compact` → `--slim`, the rules after a compaction) · `PostToolUse` → `track-new-file.py` (queues unindexed files, after shell calls too) · `Stop` → `stop-clean-tree-check.py` (no stop with this track's files dirty after a Session commit).
+
+#### PROTOCOL.md → Why this file is short
+
+Every session on every machine loads this file whole — in every project, protocol or not — so its length is paid in every session, the way a start payload is. Keep it to the rules a session must apply without having run a command: procedures go in `/start` and `/end`, evidence and numbers in `DESIGN.md`, script detail in the scripts. Measure it in bytes (`wc -c`), not lines — one line here can be a paragraph. **Ceiling: its size on 2026-11-18, about 29,000 bytes.** Like a payload ceiling it only moves down: a new rule moves something out (to `/start`, `/end`, `DESIGN.md` or a docstring) or replaces an old one.
 
 ## Deliberately rejected
 

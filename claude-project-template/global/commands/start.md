@@ -17,7 +17,9 @@ If the cwd contains `.claude/worktrees/` OR the branch starts with `claude/` OR 
 
 ## Step 0.3 — Global rules installed?
 
-`~/.claude/CLAUDE.md` must import `claude-project-template/global/PROTOCOL.md`. If it does not (the hook will have said so), the session has no work-style rules and no protocol: locate the Knowledge Base clone on this machine, run `python "<KB>/claude-project-template/install-global.py"`, and restart. Tell the user first.
+`~/.claude/CLAUDE.md` must carry the Knowledge Base's managed block: it imports `global/WORK_STYLE.md` and `global/PROTOCOL_ENTRY.md` and names `global/PROTOCOL.md` in a code block. If it does not, or the hook says an import line in it loads nothing (a space in the path that is not escaped as `\ `), the session has no work-style rules and no protocol: locate the Knowledge Base clone on this machine, run `python "<KB>/claude-project-template/install-global.py"`, and restart. Tell the user first.
+
+**The rules in context?** (A repo with its own root `PROTOCOL.md` follows that file: read it, not the global one, and skip this.) In a repo with `.claude/protocol.json` the start hook delivers `PROTOCOL.md` as parts headed "Session protocol rules — part N of M". If they are not in your context — the project's scripts predate the 2026-11-18 template, or the hook did not fire (the usual reason to be running `/start` by hand) — read `PROTOCOL.md` whole now, from the path in that code block, and say in the report that the rules were read by hand.
 
 ## Step 0.5 — Sync guard (BEFORE reading a single doc)
 
@@ -81,4 +83,4 @@ Then report, 4 lines plus a sync line (5 plus track in multi-track repos):
 
 **Trust, but verify.** CURRENT_STATE is hand-written and CAN be wrong. The spine wins any status disagreement, and CURRENT_STATE gets fixed — never silently work around either. Numbers are frozen. **Do not** read every handoff or every doc.
 
-Full rules: the global `PROTOCOL.md` (already in context).
+Full rules: the global `PROTOCOL.md` (delivered by the start hook, or read in Step 0.3).

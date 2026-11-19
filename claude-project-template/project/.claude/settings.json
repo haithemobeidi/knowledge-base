@@ -81,6 +81,31 @@
         ]
       },
       {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/scripts/protocol-rules.py\" --slice 1",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/scripts/protocol-rules.py\" --slice 2",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/scripts/protocol-rules.py\" --slice 3",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/scripts/protocol-rules.py\" --slice 4",
+            "timeout": 30
+          }
+        ]
+      },
+      {
         "matcher": "compact",
         "hooks": [
           {
