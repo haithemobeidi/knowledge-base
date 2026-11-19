@@ -20,7 +20,7 @@ _Last updated: 2026-11-18_
 
 ## 📍 NEXT ACTION
 
-**Nothing in flight; the next template work is the user's pick.** Checkpoint's 2026-11-18 cleanup is done and live: its `01651cb5` (the founder's rulings: `shared_owner` desktop, the dispositions as proposed, the webhook-secret warning moved into its CLAUDE.md first) and its first wrap on the new `/end` (`e38bb8e1`) passed all three of §6e's checks. Candidates: BuddySystem integrates the protocol in its own session (the user says "integrate the protocol" there — never from here), where `ledger-archive.py --retag` (built 2026-11-18, `049d2d4`) hands its seven `→all` items to the tracks that act; (the `PROTOCOL.md` trim and the `ledger-archive.py` split are done, `6903716`).
+**Waiting on the user: push the rules-delivery change** (template commit + this state commit, local). Since 2026-11-18 `PROTOCOL.md` reaches only protocol projects, through their start hook (`protocol-rules.py`), and the global install imports the work style and `PROTOCOL_ENTRY.md`, with the spaces in their paths escaped. That was the first install whose imports load on this desktop: from 2026-09-08 they loaded nothing (MIGRATION.md §6f). After that, the user's pick. Checkpoint's 2026-11-18 cleanup is done and live: its `01651cb5` (the founder's rulings: `shared_owner` desktop, the dispositions as proposed, the webhook-secret warning moved into its CLAUDE.md first) and its first wrap on the new `/end` (`e38bb8e1`) passed all three of §6e's checks. Candidates: BuddySystem integrates the protocol in its own session (the user says "integrate the protocol" there — never from here), where `ledger-archive.py --retag` (built 2026-11-18, `049d2d4`) hands its seven `→all` items to the tracks that act; (the `PROTOCOL.md` trim and the `ledger-archive.py` split are done, `6903716`).
 
 ## Template rollout
 
@@ -28,7 +28,7 @@ The template is the KB's real deliverable. This table is what "where do we stand
 
 | Project | Protocol | Synced to template | Notes |
 |---|---|---|---|
-| `claude-project-template` | **v2**; load by track, the `/end` budget gate and the lessons queue since 2026-11-12 (`23dc02b`); shared-state exit, one owner per item, parked items since 2026-11-18, plus `file_caps.twin_exempt`, `ledger-archive.py --retag` (its in-place half now `ledger_items.py`) and a `PROTOCOL.md` cut to 28,796 bytes the same day | — | canonical |
+| `claude-project-template` | **v2**; load by track, the `/end` budget gate and the lessons queue since 2026-11-12 (`23dc02b`); shared-state exit, one owner per item, parked items since 2026-11-18, plus `file_caps.twin_exempt`, `ledger-archive.py --retag` (its in-place half now `ledger_items.py`) and a `PROTOCOL.md` cut to 28,796 bytes the same day; later that day the rules leave `~/.claude/CLAUDE.md` for each protocol project's start hook (`protocol-rules.py`, §6f) and the global imports escape spaces | — | canonical |
 | Playmoir / Checkpoint | **v2** (migrated 2026-09-22) | synced to 2026-11-18 and cleaned up (its `01651cb5`) | per track 29,411 (after its first wrap; ceiling 30,000) · 27,325 · 22,425 · 22,614 · 28,520 (desktop · android · ios · steamos · social; was 43,340 · 41,835 · 34,975 · 35,734 · 40,944). ios and steamos are inside the budget and lost their ceilings; android's and social's ceilings are 28,000 · 29,500. Ledger 122 open → 52 open + 59 parked (54 of them until the iOS prototype works). Numbers rechecked from this session, read-only |
 | BuddySystem | **v2** (bootstrapped 2026-10-02) | behind — still on the pre-2026-10-20 single hook wiring | 3 tracks; inside budget on a copy (≤42%). Its CURRENT_STATE is 2,356 chars of tables, so the 2026-11-18 shared cap has nothing to do there; 7 of its 10 open items are `→all` (only new ones are stopped) |
 | Cove, Cove-ACS-Expert, Zendesk-Copilot, armada-astra2, final-fantasy-resonance-ultrawide | v2, single track | behind the 2026-11-12 template | start payload unchanged by it and by 2026-11-18 (verified byte-identical on Cove, Zendesk-Copilot, armada-astra2, Tagsmith, Interview-Prep); they gain the gate + lessons queue + parking |
@@ -38,7 +38,9 @@ The template is the KB's real deliverable. This table is what "where do we stand
 How any of them catches up: in that project's own session the user says **"integrate the protocol"** (`PROTOCOL.md`, top) — the agent pulls the KB, reruns the install script, syncs, adopts, commits. What runs per machine vs per project: template `README.md` → "Rolling out a template change".
 
 **Machines:** global layer installed and current on this Windows desktop
-(`install-global.py` rerun 2026-11-12). The ARM laptop has never run
+(`install-global.py` rerun 2026-11-18, the first run here whose imports load:
+the clone path has spaces, and the unescaped import lines written since
+2026-09-08 loaded nothing — measured, `install-global.py` docstring). The ARM laptop has never run
 `install-global.py` (Checkpoint ledger D-1, open since 2026-09-09); the Linux
 laptop's state is unknown. Both need `git pull` **and** `install-global.py`
 — until then their `/start` and `/end` are the old copies, which still work
@@ -112,7 +114,11 @@ shipping … (2026-11-18)", `MIGRATION.md` §6e.
 - **Lessons flagged, not written:** a check that only reports gets ignored; it
   has to be able to stop the work (Checkpoint's budget, seven weeks). And
   2026-11-18: a ceiling stops growth but shrinks nothing — whatever every reader
-  pays for needs an exit, or it only accumulates (`PROTOCOL.md` #11).
+  pays for needs an exit, or it only accumulates (`PROTOCOL.md` #11). And
+  2026-11-18 `*kbdoc`: a Claude Code `@import` whose path has an unescaped space
+  loads nothing, without a word, and an install check that compares text says OK
+  forever. Verify what loads by asking a session to quote the file (on this
+  desktop the global rules were never in context, 2026-09-08 → 2026-11-18).
 - **Harness repo as a plugin for the buddy** (user asked "can we do that", 2026-10-20;
   plan given, four decisions unanswered): private or public · scripts in the plugin
   vs copied per repo · buddy on `main` under track rules vs his own branch with a
@@ -126,7 +132,9 @@ shipping … (2026-11-18)", `MIGRATION.md` §6e.
   Not built: a global `/upgrade` command, a generic start-hook message naming the
   two version numbers, multi-hop dispatch. Do this before v3, not after.
 - **Sync the other protocol projects** to the current template, each in its own
-  session ("integrate the protocol"): BuddySystem first (v2, 3 tracks), then the
+  session ("integrate the protocol"). Since 2026-11-18 (§6f) a project that has not
+  synced reads `PROTOCOL.md` by hand at session start (the entry says to); the sync
+  makes its hook deliver it. Order: BuddySystem first (v2, 3 tracks), then the
   single-track ones at any quiet point. Procedure: `MIGRATION.md` §6d (it
   includes §6c's parts wiring, since the sync copies `settings.json`).
 - **Two untracked files at the KB root await the user's call** (never delete):
@@ -137,7 +145,7 @@ shipping … (2026-11-18)", `MIGRATION.md` §6e.
   "run git status/log only if the user asks or the cross-check needs it", while `/start`
   Step 5 and `PROTOCOL.md` say to run the working-tree check every session. One of them
   should change; changing the directive changes every project's start payload.
-- **Offered, not asked for:** `PROTOCOL.md` (28,796 bytes) is imported into every session
-  on the machine, including repos with no protocol, where all of it is ignored. Loading it
-  only where `.claude/protocol.json` exists (a short stub globally, the rest via the
-  project's start hook) would remove that cost; it is an architecture change, not a trim.
+- **The other machines' KB path is unknown.** With no space in it, the old install
+  did import `PROTOCOL.md` everywhere, and its next `install-global.py` is the saving
+  (about 24,400 bytes out of every session outside a protocol project); with a space,
+  the same as here.
