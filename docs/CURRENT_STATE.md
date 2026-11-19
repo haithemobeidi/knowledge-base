@@ -1,6 +1,6 @@
 # Knowledge Base — Current State
 
-_Last updated: 2026-11-18_
+_Last updated: 2026-11-19_
 
 > **Deliberately minimal.** This repo is a reference library and the home of the
 > project template, not an app — so it carries two documents and no machinery:
@@ -20,7 +20,7 @@ _Last updated: 2026-11-18_
 
 ## 📍 NEXT ACTION
 
-**Waiting on the user: push the rules-delivery change** (template commit + this state commit, local). Since 2026-11-18 `PROTOCOL.md` reaches only protocol projects, through their start hook (`protocol-rules.py`), and the global install imports the work style and `PROTOCOL_ENTRY.md`, with the spaces in their paths escaped. That was the first install whose imports load on this desktop: from 2026-09-08 they loaded nothing (MIGRATION.md §6f). After that, the user's pick. Checkpoint's 2026-11-18 cleanup is done and live: its `01651cb5` (the founder's rulings: `shared_owner` desktop, the dispositions as proposed, the webhook-secret warning moved into its CLAUDE.md first) and its first wrap on the new `/end` (`e38bb8e1`) passed all three of §6e's checks. Candidates: BuddySystem integrates the protocol in its own session (the user says "integrate the protocol" there — never from here), where `ledger-archive.py --retag` (built 2026-11-18, `049d2d4`) hands its seven `→all` items to the tracks that act; (the `PROTOCOL.md` trim and the `ledger-archive.py` split are done, `6903716`).
+**Waiting on the user: push the rules-delivery change** (template `4d92729`, state `15e0758` and the 2026-11-19 wrap commit, all local; asked at the close of the session, unanswered when the user went to sleep). Since 2026-11-18 `PROTOCOL.md` reaches only protocol projects, through their start hook (`protocol-rules.py`), and the global install imports the work style and `PROTOCOL_ENTRY.md`, with the spaces in their paths escaped. That was the first install whose imports load on this desktop: from 2026-09-08 they loaded nothing (MIGRATION.md §6f). Asked with it: keep the work style loading in every session here (recommended: it is what the global layer was built for; rerunning the previous installer undoes it, and on this desktop that brings back import lines that load nothing). After that, the user's pick. Checkpoint's 2026-11-18 cleanup is done and live: its `01651cb5` (the founder's rulings: `shared_owner` desktop, the dispositions as proposed, the webhook-secret warning moved into its CLAUDE.md first) and its first wrap on the new `/end` (`e38bb8e1`) passed all three of §6e's checks. Candidates: BuddySystem integrates the protocol in its own session (the user says "integrate the protocol" there — never from here), where `ledger-archive.py --retag` (built 2026-11-18, `049d2d4`) hands its seven `→all` items to the tracks that act; (the `PROTOCOL.md` trim and the `ledger-archive.py` split are done, `6903716`).
 
 ## Template rollout
 
@@ -119,6 +119,9 @@ shipping … (2026-11-18)", `MIGRATION.md` §6e.
   loads nothing, without a word, and an install check that compares text says OK
   forever. Verify what loads by asking a session to quote the file (on this
   desktop the global rules were never in context, 2026-09-08 → 2026-11-18).
+  Candidate home, to check when it is written: an extension of
+  `hook-output-string-cap-measure-what-arrives.md` (the same rule: measure what
+  arrives, not what was written).
 - **Harness repo as a plugin for the buddy** (user asked "can we do that", 2026-10-20;
   plan given, four decisions unanswered): private or public · scripts in the plugin
   vs copied per repo · buddy on `main` under track rules vs his own branch with a
@@ -145,6 +148,12 @@ shipping … (2026-11-18)", `MIGRATION.md` §6e.
   "run git status/log only if the user asks or the cross-check needs it", while `/start`
   Step 5 and `PROTOCOL.md` say to run the working-tree check every session. One of them
   should change; changing the directive changes every project's start payload.
+- **Template debt, found at the 2026-11-19 wrap:** `protocol_config.py` is 804 lines
+  (732 before the rules-delivery change; hard cap 800). Projects' file caps skip
+  `.claude/`, so no wrap stops on it. Split candidate: its global-install discovery
+  section (`GLOBAL_IMPORT_RE` onward), a concept of its own. `session-start-context.py`
+  is 1,557 lines (1,539 before), older debt. Split by concept at a quiet point, never
+  to pass a number.
 - **The other machines' KB path is unknown.** With no space in it, the old install
   did import `PROTOCOL.md` everywhere, and its next `install-global.py` is the saving
   (about 24,400 bytes out of every session outside a protocol project); with a space,
