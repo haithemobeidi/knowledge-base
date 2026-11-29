@@ -85,8 +85,8 @@ goes on continuation lines. When the article is written, change `[ ]` to `[x]`
 and add `→ WRITTEN <date>: <article file>`.
 
 Never loaded at session start, so it costs nothing and may grow. Lessons do NOT
-take ledger IDs: the ledger is for open loops a session must act on, and a
-write-up the user asks for when they want it is not one.
+take ledger IDs: the ledger is for open loops a session must act on, and the
+wrap writes them itself (`/end` Step 4c).
 """
 
 def lesson_id(line: str) -> str | None:

@@ -171,7 +171,7 @@ See [`MIGRATION.md`](./MIGRATION.md). One session, not concurrent with another s
 | Project `CLAUDE.md` | Every session in that repo | What is different about this app |
 | Project `DECISIONS.md` | On demand | Why each technical choice was made; standing authorisations |
 | Harness memory (`~/.claude/projects/<slug>/memory/`) | Index every turn | Corrections and validated approaches for this user on this project — never app status |
-| Knowledge Base lessons (repo root) | On demand via the `kb` agent | Transferable lessons, `*kbdoc`-tagged and written after `/end` |
+| Knowledge Base lessons (repo root) | On demand via the `kb` agent | Transferable lessons, `*kbdoc`-tagged and written by `/end` itself (Step 4c) |
 
 ## Provenance
 

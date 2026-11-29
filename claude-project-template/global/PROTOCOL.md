@@ -61,7 +61,7 @@ The **global work style** and **`PROTOCOL_ENTRY.md`** are imported from the Know
 | `docs/HANDOFF_LOG.md` | Append-only, one entry per session, **I-PASS shape**. Only the newest entry per track is injected, so there is no length cap | At `/end` (append) |
 | `docs/SESSION_LEDGER.md` | Append-and-strike ledger of open loops. **First line is a self-contained title; no cap on an item** | **At the moment** an item is queued or resolved; reconciled at `/end` |
 | `docs/SESSION_LEDGER_CLOSED.md` | Where struck lines MOVE to. Never injected, grows forever | At `/end`, per `ledger.move_closed_after_days` |
-| `docs/LESSONS_QUEUE.md` | `*kbdoc` lessons not yet written up. Never loaded at start; lessons take no ledger ID | When a lesson is flagged, or at `/end` Step 1f |
+| `docs/LESSONS_QUEUE.md` | `*kbdoc` lessons not yet written up. Never loaded at start; no ledger ID | Flagged, or `/end` 1f; 4c writes then deletes |
 | `ROADMAP.md` status spine | Source of truth for phase/block status | When status actually changes |
 | `.claude/pending-index-updates.txt` | Transient queue of unindexed paths | Auto (hook) |
 
@@ -172,7 +172,7 @@ Declared in `protocol.json` → `tracks` (name, ID prefix, owned paths) and `sha
 
 **Between sessions:** `/clear`, new session, the hook does the rest. Do not `/start` in the session that just ran `/end`. If one small follow-up is still coming, do not `/end` yet — wrap once at the real stopping point (the mini-wrap is for work that arrives *after* a wrap, not a licence to wrap early).
 
-**Post-wrap work → mini-wrap (non-negotiable):** disposition/append ledger lines → ONE delta-only handoff line → CURRENT_STATE only if NEXT ACTION or build status changed (and if the NEXT ACTION changed, check your track's spine cell does not restate it) → `Session followup:` commit, push per policy, clean tree. Never a second full re-summary.
+**Post-wrap work → mini-wrap (non-negotiable):** disposition/append ledger lines → ONE delta-only handoff line → CURRENT_STATE only if NEXT ACTION or build status changed (and if the NEXT ACTION changed, check your track's spine cell does not restate it) → KB lessons (4c) → `Session followup:` commit, push, clean tree. Never a second full re-summary.
 
 ---
 

@@ -103,7 +103,7 @@ This exists because copy-forward is the default editing action: every wrap re-re
 
 ## Step 1f — KB sweep (name the lessons, or say none)
 
-Answer in the report, every wrap: **did this session produce a lesson that would still be true in a different app?** Look for a root cause that took more than one attempt, a platform or tool trap, a dead end worth warning about, or a technique the user approved. List each as `*kbdoc` + one line, or write `KB: none`. Each one not written this session becomes a `- [ ] (<date>, <track>) <one-liner>` entry in **`docs/LESSONS_QUEUE.md`** (create it from the template's copy if the project has none), so it can't vanish with the chat. **Not a ledger line, and no ledger ID.** Also count the open entries in that file and name any older than 7 days; the user decides when they get written.
+Answer in the report, every wrap: **did this session produce a lesson that would still be true in a different app?** Look for a root cause that took more than one attempt, a platform or tool trap, a dead end worth warning about, or a technique the user approved. List each as `*kbdoc` + one line, or write `KB: none`. Each one not written this session becomes a `- [ ] (<date>, <track>) <one-liner>` entry in **`docs/LESSONS_QUEUE.md`** (create it from the template's copy if the project has none), so it can't vanish with the chat. **Not a ledger line, and no ledger ID.** Also count the open entries in that file and name any older than 7 days. Step 4c writes your track's into the KB before the wrap ends.
 
 This step exists because the rule lived only as prose ("flag it in chat"): 17 sessions in a row produced no tag and the KB went 9 days without a lesson (2026-09-21 → 09-30). It then sent every unwritten lesson to the ledger, where on one project 11 of 124 open items were write-up reminders riding in every session's start payload — so the queue is its own file, which is never loaded at start. A step with a written answer cannot be silently skipped.
 
@@ -218,15 +218,27 @@ git rev-parse origin/main
 
 If a push was made, both must match; if they differ, the push didn't land — report it, do not force. If policy was `ask` and the user declined, note that the remote is behind.
 
+### Step 4c — Write the lessons into the Knowledge Base (every wrap, never ask)
+
+The user's rule (2026-11-29, after 55 lessons had piled up across five tracks): "just write the KBs at the end of end and then commit/push the KB that's it ... it doesn't need permissions". The wrap writes them. It does not ask, and it never leaves a lesson waiting for a later "write it up".
+
+1. `git pull --ff-only` in the KB clone (its path is at the top of `~/.claude/CLAUDE.md`). If it cannot fast-forward, report that and skip this step; never merge, rebase or force in the KB.
+2. Take every open `[ ]` entry in `docs/LESSONS_QUEUE.md` that is your track's (its tag or your prefix): this session's and any older ones still open. Single-track: every open entry.
+3. For each, **check the KB has not already got it, then extend an existing article first** (grep the KB for the subject; the `kb` agent answers "is this already written down?"); write a new file only when none fits, and make several entries on one subject one article. Shape: frontmatter (`stack`, `kind`, `last_verified`), a title that states the lesson, a **One-liner**, where it was found and how it was verified, then the mechanism and the fix. The lesson, never the session's story.
+4. Add each new file to `README.md` → Lessons, rebuild the site (`python build-kb-browser.py`), commit with explicit paths (never another session's untracked files), and push the KB. Commits already waiting in the KB ride along: name them in the report.
+5. In the project, **delete each written entry from the queue** (the KB article is the record; the commit message names the articles). An entry the KB already covered is deleted too, after checking that nothing in it is missing from the article. One that proves not to be a lesson goes where it belongs (a template bug to the template's ledger, an app bug to the bug doc), then is deleted. Commit as `Session followup (<track>): lessons written to the KB` and push per policy.
+
+Multi-track: the KB is one checkout too. Tell the other sessions open on this machine before writing, and do not write while another is.
+
 ## Step 5 — Report
 
 1. What was accomplished this session (track named)
 2. What's next
 3. Anything to watch for next session (incl. the other track's files left in the tree, and any commits of theirs your push carried)
 4. Open ledger items: N (IDs that gate the next action; count vs soft max; stale items listed; the `DECIDE:` items as **Your calls**)
-5. KB: this session's `*kbdoc` lessons (or "none"), plus the open count in `docs/LESSONS_QUEUE.md` (Step 1f)
+5. KB: the articles written or extended in Step 4c and the KB commit pushed (or "none"), plus the open count left in `docs/LESSONS_QUEUE.md`
 6. Payload: the size against its limit from Step 3b, and any ceiling it lowered
 
 ## After `/end` — the mini-wrap rule
 
-Work regularly continues after a completed `/end`. It must close with a **mini-wrap**: disposition/append ledger lines → ONE delta-only handoff line → CURRENT_STATE only if NEXT ACTION or build status changed (multi-track: then `state-archive.py --apply`) → `Session followup:` commit, push per policy, clean tree. Never a second full re-summary — that is how work gets recorded twice.
+Work regularly continues after a completed `/end`. It must close with a **mini-wrap**: disposition/append ledger lines → ONE delta-only handoff line → CURRENT_STATE only if NEXT ACTION or build status changed (multi-track: then `state-archive.py --apply`) → lessons into the KB (Step 4c) → `Session followup:` commit, push per policy, clean tree. Never a second full re-summary — that is how work gets recorded twice.
