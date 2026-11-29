@@ -1,0 +1,27 @@
+---
+stack: [process, multi-agent, testing, chrome-devtools-protocol]
+kind: gotcha
+last_verified: 2026-11-28
+---
+
+# When AI sessions share one running dev app, the app is shared state like the git index
+
+**One-liner:** two sessions on one checkout also share the one running dev app. A session that drives it through its debug port for a screenshot can disturb another session's automated test run: one 1.5 s device-metrics override produced a layout blip inside a run of about 45 journeys. Ask the app's owner before driving the app through its debug port, and if it already happened, report the exact second so the overlapping journeys can be re-run.
+
+*Playmoir, social track, 2026-11-28 (a marketing session screenshotting while another session's test run was in progress).*
+
+## What happened
+
+A session set a CDP device-metrics override for about 1.5 s to take a screenshot at a given size. In the same app another session was running an automated test of about 45 journeys, and a layout blip showed up in it. The app was not at fault; the test had been touched from outside.
+
+## The rule
+
+1. **Treat the running app like the index:** one driver at a time, with the owner's say.
+2. **Ask first.** Before attaching to a debug port another session may be using, ask the session that owns the app.
+3. **If you already did it, say when.** Report the exact second, so the other session can re-run only the overlapping journeys instead of distrusting the whole run.
+
+## Related
+
+- [git-commit-pathspec-takes-the-working-tree.md](./git-commit-pathspec-takes-the-working-tree.md): the shared index half of the same setting.
+- [parallel-writers-minting-ids-collide.md](./parallel-writers-minting-ids-collide.md): shared ledger IDs.
+- [negative-control-before-trusting-a-probe.md](./negative-control-before-trusting-a-probe.md): why a disturbed run is not a verdict.

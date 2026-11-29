@@ -188,6 +188,23 @@ const MODEL_SOURCES: [&str; 2] = [
 
 Your host first, so you are not dependent on a third party and so first-party service resumes automatically if the rule is ever relaxed. Upstream second, so a bot policy cannot take the feature down. **The pinned checksum is what makes the second source safe** — whoever serves the bytes, only the bytes you pinned are ever installed, so a fallback host is a delivery choice rather than a trust decision.
 
+## Update 2026-11-14: Python's HTTP clients get the 403 too
+
+*Playmoir's Steam Deck plugin, whose installer (Decky Loader) and update check are both Python (`aiohttp`, `urllib`).*
+
+Measured with Python's real `urllib`, not just its user-agent string: `releases.playmoir.com` and `playmoir.com`, both proxied, answered **403**; the Fly origin and GitHub answered 200. So a zip or manifest hosted on a proxied zone fails silently for every Python client, the same shape as the Rust updater above.
+
+- **A redirect from the proxied host does not help:** the first hop is the one challenged.
+- **What worked:** a DNS-only ("grey cloud") CNAME, `deck.playmoir.com` → the Fly app, with a certificate issued on Fly, so Python clients reach the origin directly. The proxy must stay off for that name; turning it on brings the 403 back.
+- Test the hosting with the client's own library (`python -c "import urllib.request; urllib.request.urlopen(url)"`), never with curl or a browser.
+
+## Update 2026-11-28: a headless screenshot of your OWN proxied site gets the challenge page
+
+Playmoir, social track, 2026-11-28. A headless Chrome screenshot of the team's own Cloudflare-proxied site came back as Cloudflare's "Performing security verification" page instead of the site, so the shot proved nothing about the deploy. Do not try to get past the challenge. Verify the two halves separately:
+
+- **That the right files are live:** `curl` with a browser user agent and check the deployed files (bundle file names, a CSS token you just added, status 200s). Beware, as above, that a passing curl can be passing by accident.
+- **That it looks right:** open it in a real signed-in browser and look.
+
 ## Generalises beyond updaters
 
 Anything non-browser fetching from a WAF-protected origin has this shape: crash-symbol uploads, license checks, telemetry, package managers pulling from your CDN, a mobile app hitting a marketing-site JSON endpoint, webhook receivers. The common thread is that **the browser path is the one you test and the library path is the one you ship**, and a WAF is specifically built to tell those apart.

@@ -67,6 +67,7 @@ ffmpeg reads the frames as they arrive: `-f image2pipe -framerate 30 -c:v png -i
 
 ## Traps
 
+- **Full-range video in a page crushes the blacks.** A recording saved as full-range video (ffmpeg pixel format `yuvj420p`) and embedded in a page that headless Chrome renders was read as limited range, so a dark surface `#171417` came out as `#09060A`. (Playmoir, social track, 2026-11-20.) Before blaming the monitor, HDR or an overlay, measure pixel values against the source file. Convert to limited range, with the range tags set explicitly, once, at record time, and never convert the same footage twice (a second conversion darkens it again). Stale takes from an earlier design (an old accent colour) can also look like a brightness problem, so check which take you are looking at.
 - **A `<symbol>` logo** injected by a script and drawn with `<use>` takes CSS variables from the `<use>` element, so one generated symbol file can be recoloured per page (`fill: var(--lg)`), and the logo is never retyped.
 - **Close-ups of a screen recording go soft**: a 1348 px wide take enlarged 2x reads as low-res next to crisp type. Record the app at double scale, and set the important text in type above the recording, with the recording kept as proof.
 - **A silent track**: some platforms want an audio stream. `-f lavfi -i anullsrc -shortest` adds one without re-encoding the video (`-c:v copy`).

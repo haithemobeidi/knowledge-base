@@ -37,6 +37,26 @@ So a pathspec on `commit` acts as a second, silent `git add` over everything it 
 
 The index is also shared by every session in the checkout. `git add` and `git rm` write it the moment they run, so a file staged early rides **whichever session commits next**. It happened three times between 2026-09-21 and 09-26, including a `git rm .npmrc` from one session landing in the other's wrap commit. The rule adopted: **nothing enters the index until the commit moment; stage the exact paths and commit in the same command.** To attribute a commit that swept in someone else's file without rewriting pushed history, add a `git notes` entry naming the real owner and push `refs/notes/commits` (other clones only see notes if they fetch `+refs/notes/*:refs/notes/*`).
 
+## Your own hunks of a file other sessions also edited
+
+*Playmoir, 2026-11-20 (android) and 2026-11-28 (steamos): up to five sessions in one checkout, each writing its own lines into the same shared docs (the ledger, the file index, the lessons queue).*
+
+`git add <file>` and `git commit -- <file>` (or `--only <file>`) both take the **whole working-tree file**, so they carry every other session's uncommitted lines in it. It happened: staging the whole shared index swept another session's rows into a commit (caught before the push). `git add -p` is interactive, so an agent cannot use it. Build the index entry yourself:
+
+1. Take the committed version: `git show HEAD:<file> > tmp`, and apply **only your change** to `tmp`.
+2. Write it as a blob: `git hash-object -w tmp` (prints the blob id).
+3. Put it in the index: `git update-index --cacheinfo 100644,<blob>,<file>`.
+4. Commit **with no pathspec**, so the index is the only source: `git commit -m "…"`.
+
+The working copy is untouched and keeps everyone's edits; only your lines go into the commit. Check with `git show --stat HEAD` and `git diff HEAD -- <file>` (what remains should be the other sessions' lines only). If HEAD moved while you worked, rebuild the blob from the new `HEAD:<file>`. When `git diff <file>` shows only your own lines, `git commit --only <file>` is fine.
+
+The rules those sessions agreed afterwards:
+
+- **Read `git diff <file>` before committing any shared doc**, and commit only your own hunks.
+- **Never leave anything staged**: stage and commit in one command.
+- **Never reset, amend or rebase** in the shared checkout; other sessions' work is in the same index and the same branch.
+- **Announce a push first** and name the other sessions' commits riding along; a push publishes the whole branch.
+
 ## Related
 
 - [parallel-writers-minting-ids-collide.md](./parallel-writers-minting-ids-collide.md): the same one-checkout, two-sessions setting, colliding on ledger IDs instead of files.

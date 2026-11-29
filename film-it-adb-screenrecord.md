@@ -48,6 +48,15 @@ Then:
 
 The Android 17 cache-clear behaviour was seen on one device; check yours before generalising.
 
+### Driving a flow on a phone the owner just put down (wireless ADB)
+
+*Playmoir social track, 2026-11-12, posting from a Pixel Fold over wireless ADB.*
+
+- **The lock screen wins.** The phone re-locks within seconds of the owner putting it down, and `input tap` lands on nothing while the keyguard shows. Check `dumpsys window` for `isKeyguardShowing` before each gesture block. The PIN is the owner's to type.
+- **A flow that needs the phone needs the owner's hands.** Before planning around it, confirm the owner wants the flow at all: a mobile-only step (TikTok's reply-with-video was the example) is worth a question before the phone is needed.
+- **The outer display is logical display 0.** `screencap` needs `-d <physical display id>` (as the table above says).
+- **A pushed video shows in the gallery only after a media scan:** broadcast `MEDIA_SCANNER_SCAN_FILE` for it and confirm with `content query --uri content://media/external/video/media`. Clean up afterwards with `rm` plus `content delete`.
+
 ## Related
 
 - `screen-recordings-lie-about-luminance.md`: the Windows capture pitfall (tone mapping), different from these.

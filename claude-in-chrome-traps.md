@@ -6,7 +6,7 @@ last_verified: 2026-11-18
 
 # Claude in Chrome: pick the right browser first, return no query strings, load local scripts through a file input, use a second profile for a second account, open local pages yourself, record tests as GIFs, switch pages inside the app when a draft is open, and read live data before the site signs you out
 
-**One-liner:** eight traps and habits that cost or saved real time when an agent drives the user's own Chrome through the Claude in Chrome extension. (1) With **more than one browser connected**, the tools act on whichever one is selected, not the one the user just signed in on: list the connected browsers and select the right one by **deviceId** before the first step (the "Browser 1" and "Browser 2" names get reassigned), and never navigate a tab the user may be signing in on. (2) `javascript_tool` output that looks like a URL query string or cookie comes back as **`[BLOCKED: Cookie/query string data]`**: compare inside the page and return true/false, lengths or parameter names. (3) To run a local script file in a page, put a **file input** on the page and use `file_upload`, then evaluate the text; fetching it from localhost hung the tab for 45 s. (4) The agent **couldn't reach an incognito window**, even with "Allow in Incognito" on. To drive a second account beside the main one, make a separate Chrome profile with the extension: it shows up as a second connected browser with its own cookies. (5) The tools can't open `file://` pages ("Can't interact with browser-internal or unparseable URLs"); open a generated local page in the user's default browser from the shell instead. (6) The built-in **GIF recorder** turns a test into proof the user can show: start, screenshot, act, screenshot, stop, export to Downloads. (7) A page with **unsaved input** answers `navigate` with a "Leave site?" dialog that blocks the tools: change the route inside the app with `history.pushState` and a `popstate` event instead. (8) A long session can **outlive the site's sign-in**: do the live verification read before the end-of-day wrap, because the agent can't sign back in.
+**One-liner:** eleven traps and habits that cost or saved real time when an agent drives the user's own Chrome through the Claude in Chrome extension. (1) With **more than one browser connected**, the tools act on whichever one is selected, not the one the user just signed in on: list the connected browsers and select the right one by **deviceId** before the first step (the "Browser 1" and "Browser 2" names get reassigned), and never navigate a tab the user may be signing in on. (2) `javascript_tool` output that looks like a URL query string or cookie comes back as **`[BLOCKED: Cookie/query string data]`**: compare inside the page and return true/false, lengths or parameter names. (3) To run a local script file in a page, put a **file input** on the page and use `file_upload`, then evaluate the text; fetching it from localhost hung the tab for 45 s. (4) The agent **couldn't reach an incognito window**, even with "Allow in Incognito" on. To drive a second account beside the main one, make a separate Chrome profile with the extension: it shows up as a second connected browser with its own cookies. (5) The tools can't open `file://` pages ("Can't interact with browser-internal or unparseable URLs"); open a generated local page in the user's default browser from the shell instead. (6) The built-in **GIF recorder** turns a test into proof the user can show: start, screenshot, act, screenshot, stop, export to Downloads. (7) A page with **unsaved input** answers `navigate` with a "Leave site?" dialog that blocks the tools: change the route inside the app with `history.pushState` and a `popstate` event instead. (8) A long session can **outlive the site's sign-in**: do the live verification read before the end-of-day wrap, because the agent can't sign back in.
 
 *Cove support work, 2026-11-12 to 11-18 (Windows 11, two Chrome browsers connected).*
 
@@ -17,6 +17,8 @@ The user signed in to Zendesk and the product dashboard "for you now in the brow
 - **Before the first step:** `list_connected_browsers`, then `select_browser` the one whose tabs match what the user described (`tabs_context_mcp` shows them). If two look plausible, ask which.
 - **Select by `deviceId`, not by name.** The names are labels handed out by the list, not identities. After the main browser's extension reconnected, the two browsers swapped names between two calls 16 minutes apart, while each `deviceId` stayed the same. Note the `deviceId` of each browser once ("the staff one", "the test-account one") and select by it before each block of work.
 - **Never navigate a tab the user might be using to sign in.** Open your own tab with `tabs_create_mcp`. Navigating theirs mid-login throws their work away.
+
+- **A signed-in site that lands on a sign-up or login page is the usual symptom** (Playmoir Android, 2026-11-20, Play Console). Before doing anything else, call `list_connected_browsers` and let the user pick, then `select_browser`. Do not start filling in the sign-up form.
 
 ## 2. Query strings in tool output are blocked
 
@@ -51,6 +53,9 @@ const text = await document.getElementById("agent-load").files[0].text();
 ```
 
 It runs the exact file on disk, with no retyping and no copy drift between what you tested and what you ship. It needs a page whose Content Security Policy allows `eval`; the product dashboard here did. Remove the input afterwards.
+
+
+- **`file_upload` is capped at 10 MB** (Playmoir Android, 2026-11-20). A 19 MB Play bundle could not be uploaded by the agent at all. Plan for the user to drag such a file into the page themselves, and say so up front instead of retrying.
 
 ## 4. A second account: a separate Chrome profile, not incognito
 
@@ -111,9 +116,44 @@ At the end of a long day the agent went to re-read 30 records' statuses for its 
 - **Text typed into a page but not submitted may not survive the sign-out.** Keep a copy of every draft in a local file as it's written.
 - **Write the handoff honestly:** name which facts are the user's word, which are local notes, and that nothing was re-read live ([[handoff-for-a-reader-with-no-memory]]).
 
+
+## 9. Two Chrome profiles with different accounts: name the account before any write, re-check ticks, hand over permanent deletes
+
+*Playmoir social track, 2026-11-10 (entry body was only a headline; details beyond it are not recorded, so this section is deliberately short).*
+
+With a second profile connected (section 4), the same site can be open under two different accounts, and the tools act on whichever browser is selected.
+
+- **Name the account before any write.** Before sending, posting, deleting or changing anything, read which account the tab is signed in as and say it in the run's log. Do not infer it from which browser "should" be selected: the browser names swap between sessions (section 1).
+- **Re-check ticks after a selection bar appears.** Ticking a row made a selection bar appear that shifted the rows; ticks made by position afterwards can land on the wrong rows. Re-read which rows are ticked once the bar is showing, before pressing any bulk action.
+- **Hand permanent deletes to the user.** An action that cannot be undone is the user's click, not the agent's, however sure the selection looks.
+
+## 10. Gmail's compose body refuses `innerHTML`: build it from DOM nodes
+
+*Playmoir social track, 2026-11-14.*
+
+Setting `body.innerHTML = ...` on Gmail's compose field throws "This document requires 'TrustedHTML' assignment" (Trusted Types). What works:
+
+- Build the body from DOM nodes (`createElement`, `createTextNode`, `<br>`, `<div>`, `<a>`), append them, then dispatch an `input` event. Gmail sends it as written, and links stay clickable as real `<a>` nodes.
+- Type **To** and **Subject** with real key events; confirm a recipient with Tab. They tokenise correctly that way.
+- A recipient check can read Google's "outside your organization" warning, which names the address.
+- A Chrome profile can carry several Gmail accounts at `/u/0`, `/u/1`, `/u/2`: read the account from `document.title` first (see section 9).
+
+## 11. Bulk-scheduling posts: upload cap, slow switches, odd characters, calendars
+
+Scheduling 42 social posts across TikTok Studio, YouTube Studio and Instagram through the extension (Playmoir, social track, 2026-11-28) hit four site-specific traps:
+
+- **The upload tool's 10 MB cap (section 3)** decides the encode: re-encode each video (ffmpeg `-crf 22` got the files under it) before the run.
+- **TikTok Studio's "Music copyright check" switch ignores a JavaScript click** and stays locked for about 40 s after the upload. Use a real click through the tool after the wait.
+- **YouTube's time list puts a narrow no-break space before AM/PM.** A plain-space string does not match the option; match on the digits or normalise the whitespace.
+- **Instagram's Reel scheduling calendar needs "Next month"** for any day past the month in view.
+
+**Pattern that kept every time right:** two batches per post. First set the fields; then read each one back and only then press Schedule. Reading back is what catches a switch that ignored a click or a time list that matched the wrong entry.
+
 ## Related
 
 - [[audit-a-web-apps-ui-from-an-injected-script]]: the kind of script this loads.
 - [[hidden-tab-timers-slow-to-one-a-minute]]: why a long run in the user's browser slows down when they switch tabs or cover the window.
 - [[chrome-allows-one-automatic-download-per-page]]: why a second file saved from a page the agent is driving never arrives.
 - [[capture-a-spas-own-api-calls-with-a-fetch-hook]] and [[read-shadow-dom-admin-pages-from-a-script]]: reading apps through this extension.
+- [[web-scheduler-pickers-ignore-clicks-under-claude-in-chrome]]: the social schedulers' pickers (Instagram, TikTok Studio, YouTube Studio).
+- [[search-console-not-indexed-email-and-a-sitemap-on-cloudflare-pages]]

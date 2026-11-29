@@ -106,6 +106,14 @@ It's also compositor-work on textures rather than two animating DOM trees, which
 6. **Reduced motion needs explicit wiring.** The default cross-fade is animation; if your app has its own motion-preference system (not just the media query), bridge it — see `motion-design-token-system.md`, which covers why a media query alone under-covers.
 7. Availability: same-document view transitions reached **Baseline "Newly available" on 2025-10-14**. Chromium (Chrome/Edge) from 111, WebKit from Safari 18, Gecko later still — sources disagree on the exact Firefox version, so check before relying on it there. Chromium-based webviews (Electron, Tauri's WebView2) inherit it, so desktop shells have had it since well before the web-at-large baseline. Note Firefox's initial implementation omitted view-transition *types*.
 
+## The opposite error: a half-transparent layer faded in over another makes the pair brighter, then darker
+
+The luminance gap above is two layers adding up to LESS than full coverage. The mirror case adds up to MORE light. Take a glow, scrim or tint that is meant to sit at 0.5 opacity and change its source by fading the new one in over the old one: while both are present, two layers at 0.5 stack to 0.75 (`1 − 0.5 × 0.5`), so the glow gets brighter mid-change, then drops back when the old layer is removed. On the Playmoir site (social track, 2026-11-14) the user saw the glow "settle" after a switch.
+
+**Fix:** put the opacity (and any blur) on ONE container and keep the children solid. The new child covering the old one then cannot add light, because the container applies the 0.5 once to the already-composited result. The same applies to any glow, scrim or tint that changes its source.
+
+**Check:** the sum rule works both ways. Write down the alphas of every layer present at the midpoint; if the stacked result is not the resting value, the change will pulse.
+
 ## The meta-lesson
 
 The instinct on a transition artifact is to reach for timing — make it faster, change the curve, add a delay. Both of the first two fixes here are timing fixes and neither solves the actual problem, because **the problem is compositing**. When an animation artifact survives every duration you try, stop tuning and write down what is actually on screen at the midpoint, layer by layer, with alphas. The arithmetic usually names the bug in one line.

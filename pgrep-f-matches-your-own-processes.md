@@ -39,6 +39,7 @@ Its second branch also matched the remote shell, because the shell's command lin
 - **Name your helpers with words your guards never search for.** The retry's inhibitor became `--who=modxfer`.
 - **`pgrep -x name` (no `-f`) matches the process name, which the kernel truncates to 15 characters.** A long Wine executable name needs its truncated form, or `-f` with the full name.
 - **Preview before you kill:** run `pgrep -af '<pattern>'` and read the list, then `pkill -f` with exactly the same pattern.
+- **`ps | grep` has the same trap, and `grep -v grep` does not fix it** (2026-11-14, the same handheld): an "is the game running?" guard sent over SSH matched its own `bash -c '…'` line, because the script text held the game's install path. Filtering out `grep` leaves the parent shell, whose command line carries the pattern. Filter by process name instead: `ps -eo pid=,comm=,args= | awk '$2 !~ /^(bash|sh|grep|awk|ps|sshd|ssh)$/' | grep -i <pattern>`. It failed safe there (it refused to swap files while "running"), which is the direction a guard should fail.
 
 ## Related
 
