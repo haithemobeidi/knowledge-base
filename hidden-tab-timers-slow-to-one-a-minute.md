@@ -107,4 +107,4 @@ Transitions never ran in the captures, `requestAnimationFrame` loops stood still
 --disable-backgrounding-occluded-windows --disable-features=CalculateNativeWinOcclusion
 ```
 
-and after attaching to the page send `Page.bringToFront` and `Emulation.setFocusEmulationEnabled({ enabled: true })`. With those, every timer and animation in the mock ran on time in the captures. Check the harness before chasing a "frozen animation" a screenshot shows. ([[verify-motion-frame-by-frame]], [[film-an-animated-html-page-into-video]].)
+and after attaching to the page send `Page.bringToFront` and `Emulation.setFocusEmulationEnabled({ enabled: true })`. With those, every timer and animation in the mock ran on time in the captures. Check the harness before chasing a "frozen animation" a screenshot shows. The same goes for scrollbars: a harness launched with `--hide-scrollbars` (Puppeteer's headless defaults include it) never draws them, so styled scrollbars look missing; drop the flag to check them (Playmoir, 2026-11-29). ([[verify-motion-frame-by-frame]], [[film-an-animated-html-page-into-video]].)
