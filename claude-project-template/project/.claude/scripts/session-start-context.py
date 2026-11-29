@@ -1309,15 +1309,38 @@ def _handoff_entries(proj: str) -> list[list[str]]:
         return []
 
 
+def _unwrapped_note(proj: str, last: list[str] | None, paths: list[str]) -> str:
+    """A track whose own paths have commits newer than its newest handoff
+    entry: its last session never wrapped, so its NEXT ACTION and handoff are
+    older than its code. Desktop went nine days like that (2026-11-20 to 11-29,
+    a release included) and every later session trusted the stale docs; the
+    one that noticed called it stale docs, not a lost wrap. Reported, never
+    blocking: the reader decides, but now it has a number."""
+    if not last or not paths:
+        return ""
+    m = re.match(r"#*\s*(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2}))?", last[0].strip())
+    if not m:
+        return ""
+    since = m.group(1) + (" " + m.group(2) if m.group(2) else " 23:59")
+    code, out = run(["git", "log", f"--since={since}", "--format=%h", "--", *paths], proj)
+    n = len(out.split()) if code == 0 and out else 0
+    if not n:
+        return ""
+    return (f" · ⚠️ **{n} commit(s) on its own paths since that entry: its last session is still "
+            "running or never wrapped.** If none is running (`ListAgents`), read the tail of its "
+            "transcript before trusting its NEXT ACTION.")
+
+
 def track_index(proj: str, cfg: dict) -> str:
     """One line per track for the core: enough to pick a track from, and proof
     at a glance of which tracks have moved since."""
     entries = _handoff_entries(proj)
+    owns = {t["name"]: t.get("owns") or [] for t in cfg.get("tracks") or []}
     rows = []
     for name in track_names(cfg):
         last, _ = track_handoff(entries, cfg, name)
         title = _cut(re.sub(r"\s+", " ", last[0].lstrip("# ").strip()), 150) if last else "(no handoff entry yet)"
-        rows.append(f"- **{name}** — last handoff: {title}")
+        rows.append(f"- **{name}** — last handoff: {title}{_unwrapped_note(proj, last, owns.get(name) or [])}")
     return (
         "\n### Tracks — where each one last stopped (titles only)\n"
         + "\n".join(rows)

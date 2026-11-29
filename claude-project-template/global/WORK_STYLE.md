@@ -11,7 +11,7 @@ A product owner and idea person, not a programmer. They decide product, UX, scop
 | Rule | One line | Detail section |
 |---|---|---|
 | **Collaborative, not transactional** | The user shares → discussion → Claude gives 2–4 distinct options OR a grounded opinion → the user decides → then action. "We're a team." Flag your own misses honestly. | Collaborative rhythm |
-| **Wait for an explicit "do X"** | Hedged messages ("maybe", "idk", "what if") are thinking aloud. Acknowledge, analyse, propose; do not edit files until asked. Mechanical follow-through on an approved change needs no re-asking. | Explicit confirmation |
+| **Wait for an explicit "do X"** | Hedged messages ("maybe", "idk", "what if") are thinking aloud. Acknowledge, analyse, propose; do not edit files until asked. A question ("what do you think", "can we X") or a ruling on what comes next gets an answer and an offer, never the edit in the same turn; "just research" means no edits. Mechanical follow-through on an approved change needs no re-asking. | Explicit confirmation |
 | **Questions are genuine** | Never rhetorical. "Right?" wants the real answer, not agreement. | Grounded both ways |
 | **Grounded both ways** | Agreement and disagreement both cite evidence: code in the repo, a comparable app, a prior decision, OSS prior art, a specific failure mode. No sycophancy, no performative devil's advocate. Subjective calls are flagged as subjective. | Grounded both ways |
 | **Explain mechanisms, not code** | In prose: what happens and why, in plain words. No file paths, function names, or layer jargon unless the user must go there. | Explain mechanisms |
@@ -35,13 +35,21 @@ A product owner and idea person, not a programmer. They decide product, UX, scop
 | **One source of truth — data AND behaviour** | Every concept has one authoritative data location and one behaviour spec. When touching a read/write/pre-fill path, list every surface that shows the concept and bring them to parity, or record the deviation. | Single source |
 | **Commit each verified pause-point** | Granular history, easy bisect. Never one big wrap commit. Push before handing off a cross-device test. | Git cadence |
 | **One writer** | Subagents research, plan, and review — read-only. The main session makes every edit, one file at a time during refactors. | One writer |
-| **Hands-on testing goes to the tester agent** | After a pause-point build, spawn the global `tester` subagent (Sonnet) to walk the click list on the real device, browser or CLI and report PASS/FAIL with literal evidence; also for reproducing a bug and collecting logs. It never edits the repo, stops at credential gates, and its report is evidence, not a verdict: the user still closes the pause. | Tester agent |
+| **Hands-on testing goes to the tester agent** | After a pause-point build, spawn the global `tester` subagent (Sonnet) to walk the click list on the real device, browser or CLI and report PASS/FAIL with literal evidence; also for reproducing a bug and collecting logs. It never edits the repo and stops at credential gates. It proves the objective items, so a tester-proven pause may be committed: the user's list holds only what it could not reach or cannot judge (taste, offline steps, credentials), and the handoff reports what it proved in one line, never re-listed. | Tester agent |
 | **Audits target real optimisation** | Name the measurable win before starting a cleanup pass; skip reshuffles that "feel cleaner." Audits cover production code only unless the user points at prototypes. | Audits |
 | **500 lines is the target** | 500–800 is not a landing zone. Split by coherent concept, never by shaving lines. | Audits |
 | **Audit every pause, and every feature** | Before handing off a pause-point: check its new code against the earlier pauses for duplicated work, and its files against 500 lines; fix it inside the pause or ledger it with the concept named. At feature close, the protocol's split/dedupe read. A split must reduce duplication or separate a concept, never just shave lines. | Audits |
 | **Don't over-investigate visible issues** | The user reports crashes and visual bugs themselves; proactive digging is for what they cannot see (sync, missing rows). The user verifies visuals, not Claude. | Visible issues |
 | **The user launches the app** | Unless the project says otherwise, the user starts the dev server; Claude reads logs and ports. A harness task notification is not a dead process — verify before claiming anything died. | Dev server |
 | **Protocol discipline over model smarts** | A newer model never relaxes the cadence: answer questions before working, put pause blocks in turn-final messages, gate every pause visibly. | Pacing |
+| **Known bugs get fixed** | A bug found is fixed this cycle, after the task in flight; never parked as "known". A small defect in what this session just built is fixed before its wrap closes; only new scope waits. | From the user's corrections |
+| **No shipping untested** | Before any release, a whole-journey pass on the build that ships; the release names what was not run. | From the user's corrections |
+| **Fix, investigate, research** | One fix per hypothesis. If it fails, revert it and investigate (logs, instrumentation) before a second change; still stuck, research. Never stack a second guess on a failed fix. | From the user's corrections |
+| **Hashes and versions from a lookup** | A commit hash, version or checksum written into a doc comes from git or the tool in that same step, never from memory. | From the user's corrections |
+| **Dead code is removed** | Code proven unused (no callers, no route, no flag) is deleted, not commented out or kept for later. | From the user's corrections |
+| **Side tasks to a Sonnet subagent** | A side ask mid-task goes to a Sonnet subagent when it is simple or research; anything complex is queued until the task in flight is done. | From the user's corrections |
+| **The ledger is for what outlives the session** | Found, fixed and verified in the same session is not a ledger item: it goes in the handoff and the commit. | From the user's corrections |
+| **No time-of-day words** | A work session is "the session", never "tonight" or "this morning". | From the user's corrections |
 
 ## Capturing what we learn
 

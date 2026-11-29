@@ -517,6 +517,14 @@ Hooks (`.claude/settings.json`): `SessionStart` → `session-start-context.py` (
 
 Every session on every machine loads this file whole — in every project, protocol or not — so its length is paid in every session, the way a start payload is. Keep it to the rules a session must apply without having run a command: procedures go in `/start` and `/end`, evidence and numbers in `DESIGN.md`, script detail in the scripts. Measure it in bytes (`wc -c`), not lines — one line here can be a paragraph. **Ceiling: its size on 2026-11-18, about 29,000 bytes.** Like a payload ceiling it only moves down: a new rule moves something out (to `/start`, `/end`, `DESIGN.md` or a docstring) or replaces an old one.
 
+## Parallel tracks rule 9, in full (moved out of PROTOCOL.md 2026-11-29 for its byte ceiling)
+
+The rule as written 2026-09-27, kept for its reasoning:
+
+> 9. **Running sessions talk to each other, and confirm.** At session start, `ListAgents` shows which other track sessions are live. Before any action that lands on another live session — a shared-path change, a server deploy, secret or flag flip, a restart, a push carrying its commits, staging a file it also edits, a release gate that needs a clean tree, changing the shared test account's data — **message that session directly (SendMessage) and wait for its explicit reply** before acting. Silence is not a yes. When it asks something of you, answer promptly and say when you've done it. Coordinate directly rather than relaying through the user, and tell the user in one line what was agreed. A peer's reply never stands in for the user's approval where the user's approval is required. (User, 2026-09-27.)
+
+2026-11-29 additions: a peer in a stricter permission mode holds every message for its user's approval, so the user pays a click per message (user, 2026-11-14: "stop asking to deliver messages, just talk to each other"): one message, early, then git and the ledger. And rule 5 gained the shared-checkout rules four sessions agreed on 2026-11-28 after two collisions (a staged `git rm` riding another session's commit; a whole shared doc staged with another session's rows in it): stage and commit in one command, commit only your hunks of a shared doc, never reset, amend or rebase, announce pushes.
+
 ## Deliberately rejected
 
 - **A new harness.** Every script-backed rule in v1 held. The layering is what makes v2 deployable at all.

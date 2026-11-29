@@ -161,7 +161,7 @@ Hands-on testing and troubleshooting of the running app are delegated to the glo
 - **Its opinions are not rulings.** The user once spent a stretch talking to the tester in its own thread and took its suggestions (cut a row, a touch-target scare it later retracted) as decisions; they were not. The agent reports what is on screen; product calls happen in the main thread.
 - **It stops at credential gates and polls** instead of typing anything secret. Sign-in is the user's.
 - **Connectivity is never toggled from the agent**: airplane mode over wireless adb killed the link once.
-- **A green run from the agent does not close a pause**; the user's verdict does.
+- **A green run proves the objective items it covers.** A tester-proven pause may be committed; the handoff reports those items in one line and never re-lists them, and the user's list holds what the tester could not reach or cannot judge (user, 2026-11-19: "run the sonnet agent for testing to confirm objective changes, anything subjective is on me"; the earlier "the user's verdict closes every pause" had them re-clicking what was already proven).
 
 **Two more, from the 2026-09 release walks:**
 - **A FAIL is a claim about the input method before it's a claim about the app.** Four apparent FAILs in a desktop journeys walk (a Back button, keys in a dialog, edit-in-place, a delete) were synthetic `.click()`/`dispatchEvent` artefacts: they hit hidden-but-mounted screens or skipped focus and blur. All four re-passed with trusted CDP `Input.*` events. On Android, two FAILs were the brief's own wrong expectation. Re-run every FAIL with trusted input, or verify it against the data, before minting a bug.
@@ -206,6 +206,20 @@ The flip side of prior art: pull knowledge in from OSS, push what we learn out s
 **Before writing: `git pull --ff-only` the KB, always.** Nothing in a project's session lifecycle pulls it; the local clone is stale by default and a stale clone does not look broken, it looks like a smaller KB. Then check for an existing article to **extend** rather than a new one to write — one file beats two half-files. Commit and push the KB in its own repo.
 
 Anti-patterns: dumping session narrative into the KB (articles are the lesson, not the diary); flagging `*kbdoc` on everything (if most sessions produce one, the bar is too low), and its mirror, going silent: 17 sessions with no tag is a missed sweep, not a quiet stretch; writing while the fix is still unverified.
+
+## From the user's corrections
+
+Rules the user gave as corrections, each more than once or with force, that lived only in one machine's memory until 2026-11-29, so the other machines never had them:
+
+- **Known bugs get fixed** (2026-09-29): "we should always fix bugs - i never wanna keep bugs open when we know them." At a wrap (2026-09-20) a session filed "button doesn't animate" as a ledger rider for its own fresh build and reported done; the user: "you didn't fix the button..", "no just fix it and then end". A defect in what this session just built is a fix, not a note.
+- **No shipping untested** (2026-09-22): after a release went out with paths nobody ran, "this is untenable ... we need a better QA method". A whole-journey pass on the shipping build, and the release says what was not run.
+- **Fix, investigate, research** (2026-09-22): a failed fix followed by a second guess compounds the problem; revert, measure, then change.
+- **Hashes from a lookup** (2026-09-22): a wrong hash went into a ledger close from memory.
+- **Dead code is removed** (2026-09-25).
+- **Side tasks to a Sonnet subagent** (repeated 2026-11-02): "sonnet at most ... typically use em for research"; complex asks wait for the task in flight.
+- **The ledger is for what outlives the session** (2026-09-22): "we're gonna be at ledger item 10k by the time we hit v2."
+- **No time-of-day words** (2026-09-22): "claude is obsessed with time bro lmao. it's always 'tonight'".
+- **An answer and an edit never share a turn** (2026-07-30, 07-31, 11-19): "please don't make changes until you acknowledge what I say and confirm with me"; "don't make changes when I ask you what you think, you've been doing that a lot"; and a ruling on what ships next was once taken as an order to start.
 
 ## Memory scope
 

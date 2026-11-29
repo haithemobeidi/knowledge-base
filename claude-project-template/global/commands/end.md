@@ -4,7 +4,7 @@ Wrap up the development session cleanly. **Execute every step in order. Do not s
 
 Read `.claude/protocol.json` once at the top: `check_command`, `secret_scan`, `push_policy`, `ledger` caps, `file_caps`, `tracks`, `shared_paths`. In a multi-track repo, you declared your track at start; every step below is scoped to it.
 
-**No new work during `/end`.** A user message that arrives mid-wrap is a note or a question: answer briefly or fold it into the docs; do not build.
+**No new work during `/end`.** A user message that arrives mid-wrap is a note or a question: answer briefly or fold it into the docs; do not build. **Exception:** a small defect in what THIS session just built is fixed before the wrap closes; only new scope waits. Unsure which: ask in one line.
 
 ## Step 0a — Worktree guard (FAIL FAST)
 
@@ -53,7 +53,7 @@ It reads the code files THIS session touched (commits since the last wrap + the 
 Read `.claude/pending-index-updates.txt`.
 
 - Missing or empty → Step 1b.
-- Non-empty → for each path, add a one-line entry to `docs/CODEBASE_INDEX.md` saying what the file does in plain language. Then overwrite the pending file to be empty. **Do not proceed until done.**
+- Non-empty → for each path, add a one-line entry to `docs/CODEBASE_INDEX.md` saying what the file does in plain language. Then remove those paths from the pending file (multi-track: only your track's and shared paths; another track's lines stay for its own wrap). **Do not proceed until done.**
 
 ## Step 1b — Backstop: diff-based index check
 
@@ -191,11 +191,13 @@ Measures what the next session will load — per track in a multi-track repo (th
 - `docs/CURRENT_STATE.md`, `docs/HANDOFF_LOG.md`, `docs/SESSION_LEDGER.md`, `docs/SESSION_LEDGER_CLOSED.md`, `docs/LESSONS_QUEUE.md` and `docs/CURRENT_STATE_ARCHIVE.md` (if they changed — the archive always together with CURRENT_STATE, or the moved facts are in neither commit), `docs/CODEBASE_INDEX.md` (if updated), `ROADMAP.md` (if the spine changed), `.claude/protocol.json` (if Step 3b lowered a ceiling)
 - Any other files the user confirmed should be committed — in a multi-track repo, only files inside your owned paths or the shared paths.
 
+**Multi-track: the shared docs hold other sessions' edits too.** Read `git diff <file>` for each one above. When it shows lines that are not yours, commit only your hunks (KB `git-commit-pathspec-takes-the-working-tree.md` has the recipe without `git add -p`). Stage and commit in one command, never leave anything staged, and never reset, amend or rebase.
+
 Commit message: `Session: <one-line summary>` — multi-track: `Session (<track>): <summary>`.
 
 Push per `push_policy`: `standing` → push now (the authorisation is recorded in DECISIONS.md); `ask` → ask first. **Force pushes always need explicit per-instance confirmation.** If a push is rejected, report it and let the user decide; never retry destructively.
 
-**Multi-track:** before pushing, run `git log origin/main..HEAD` and name in the report any commit that is not yours — a push publishes the whole branch. If the user has said the other track's commits are not ready, do not push.
+**Multi-track:** before pushing, run `git log origin/main..HEAD`; tell the other open sessions, naming their commits that ride along, and name them in the report — a push publishes the whole branch. If the user has said the other track's commits are not ready, do not push.
 
 ### Step 4a — Clean-tree guarantee (non-negotiable)
 
@@ -223,10 +225,10 @@ If a push was made, both must match; if they differ, the push didn't land — re
 The user's rule (2026-11-29, after 55 lessons had piled up across five tracks): "just write the KBs at the end of end and then commit/push the KB that's it ... it doesn't need permissions". The wrap writes them. It does not ask, and it never leaves a lesson waiting for a later "write it up".
 
 1. `git pull --ff-only` in the KB clone (its path is at the top of `~/.claude/CLAUDE.md`). If it cannot fast-forward, report that and skip this step; never merge, rebase or force in the KB.
-2. Take every open `[ ]` entry in `docs/LESSONS_QUEUE.md` that is your track's (its tag or your prefix): this session's and any older ones still open. Single-track: every open entry.
+2. Take every open `[ ]` entry in `docs/LESSONS_QUEUE.md` that is your track's (its tag or your prefix), this session's and older ones, plus any entry older than 7 days whatever its track (a track that stopped wrapping never writes its own). Single-track: every open entry. `end-derive.py` prints the count.
 3. For each, **check the KB has not already got it, then extend an existing article first** (grep the KB for the subject; the `kb` agent answers "is this already written down?"); write a new file only when none fits, and make several entries on one subject one article. Shape: frontmatter (`stack`, `kind`, `last_verified`), a title that states the lesson, a **One-liner**, where it was found and how it was verified, then the mechanism and the fix. The lesson, never the session's story.
 4. Add each new file to `README.md` → Lessons, rebuild the site (`python build-kb-browser.py`), commit with explicit paths (never another session's untracked files), and push the KB. Commits already waiting in the KB ride along: name them in the report.
-5. In the project, **delete each written entry from the queue** (the KB article is the record; the commit message names the articles). An entry the KB already covered is deleted too, after checking that nothing in it is missing from the article. One that proves not to be a lesson goes where it belongs (a template bug to the template's ledger, an app bug to the bug doc), then is deleted. Commit as `Session followup (<track>): lessons written to the KB` and push per policy.
+5. In the project, **delete each written entry from the queue** (the KB article is the record; the commit message names the articles). An entry the KB already covered is deleted too, after checking that nothing in it is missing from the article. One that cannot be written yet (it waits on a test or a fact) is marked `[~]` with what it waits for; the count skips it. One that proves not to be a lesson goes where it belongs (a template bug to the template's ledger, an app bug to the bug doc), then is deleted. Commit as `Session followup (<track>): lessons written to the KB` and push per policy.
 
 Multi-track: the KB is one checkout too. Tell the other sessions open on this machine before writing, and do not write while another is.
 
@@ -236,7 +238,7 @@ Multi-track: the KB is one checkout too. Tell the other sessions open on this ma
 2. What's next
 3. Anything to watch for next session (incl. the other track's files left in the tree, and any commits of theirs your push carried)
 4. Open ledger items: N (IDs that gate the next action; count vs soft max; stale items listed; the `DECIDE:` items as **Your calls**)
-5. KB: the articles written or extended in Step 4c and the KB commit pushed (or "none"), plus the open count left in `docs/LESSONS_QUEUE.md`
+5. KB: the articles written or extended in Step 4c and the KB commit pushed (or "none"), plus the open count left in `docs/LESSONS_QUEUE.md` (anything left says why)
 6. Payload: the size against its limit from Step 3b, and any ceiling it lowered
 
 ## After `/end` — the mini-wrap rule

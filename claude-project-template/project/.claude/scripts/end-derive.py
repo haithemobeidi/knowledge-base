@@ -53,6 +53,45 @@ def git(proj: str, *args: str) -> list[str]:
     return [ln.rstrip() for ln in out.splitlines() if ln.strip()]
 
 
+def lessons_line(proj: str, cfg: dict) -> str:
+    """The open lessons queue, counted, so Step 4c has a number to answer.
+
+    Until 2026-11-29 the queue was prose ("name any older than 7 days") and
+    nothing counted it: 55 lessons sat unwritten across five tracks, the oldest
+    26 days. Entries inside the header's HTML comment are the template's
+    example, not lessons."""
+    import datetime
+    import re
+
+    path = pathlib.Path(proj) / "docs" / "LESSONS_QUEUE.md"
+    try:
+        text = re.sub(r"<!--.*?-->", "", path.read_text(encoding="utf-8"), flags=re.S)
+    except OSError:
+        return ""
+    names = [t["name"] for t in cfg.get("tracks") or []]
+    prefixes = {t["prefix"]: t["name"] for t in cfg.get("tracks") or []}
+    by_track: dict[str, int] = {}
+    stale = 0
+    cutoff = (datetime.date.today() - datetime.timedelta(days=7)).isoformat()
+    for line in text.splitlines():
+        if not line.startswith("- [ ]"):
+            continue
+        head = line[:160]
+        m = re.match(r"- \[ \] ([A-Z]+)-\d+", head)
+        track = prefixes.get(m.group(1)) if m else None
+        track = track or next((n for n in names if re.search(rf"[(→,]\s*{re.escape(n)}\b", head)), "untagged")
+        by_track[track] = by_track.get(track, 0) + 1
+        d = re.search(r"\d{4}-\d{2}-\d{2}", head)
+        if d and d.group(0) < cutoff:
+            stale += 1
+    total = sum(by_track.values())
+    if not total:
+        return "\nLESSONS (Step 4c): the queue is empty."
+    parts = ", ".join(f"{k} {v}" for k, v in sorted(by_track.items()))
+    return (f"\nLESSONS (Step 4c): {total} open in docs/LESSONS_QUEUE.md ({parts}); {stale} older than 7 days. "
+            "Write your track's and every stale one into the KB, then delete them from the queue.")
+
+
 def main() -> None:
     proj = project_dir() or str(pathlib.Path(__file__).resolve().parent.parent.parent)
     cfg, _ = load_config(proj)
@@ -103,6 +142,7 @@ def main() -> None:
             print("      An open problem found there gets ONE owner: "
                   + (", ".join(owners) + " (shared_owner)." if owners else "the track that will fix it."))
 
+    print(lessons_line(proj, cfg))
     print("\nStatus: <from check_command at Step 0c — this script will not guess it>")
     print("Paste the above into the wrap as facts; write the judgement yourself.")
 
