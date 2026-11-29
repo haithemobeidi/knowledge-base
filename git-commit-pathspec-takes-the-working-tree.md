@@ -1,7 +1,7 @@
 ---
 stack: [process, multi-agent, git]
 kind: gotcha
-last_verified: 2026-09-30
+last_verified: 2026-11-29
 ---
 
 # `git commit -- <path>` commits the working tree, not your staging — a folder pathspec sweeps in a concurrent session's edits
@@ -48,7 +48,7 @@ The index is also shared by every session in the checkout. `git add` and `git rm
 3. Put it in the index: `git update-index --cacheinfo 100644,<blob>,<file>`.
 4. Commit **with no pathspec**, so the index is the only source: `git commit -m "…"`.
 
-The working copy is untouched and keeps everyone's edits; only your lines go into the commit. Check with `git show --stat HEAD` and `git diff HEAD -- <file>` (what remains should be the other sessions' lines only). If HEAD moved while you worked, rebuild the blob from the new `HEAD:<file>`. When `git diff <file>` shows only your own lines, `git commit --only <file>` is fine.
+This also works when your lines and another session's sit in the same hunk (both appended at the end of the file, Playmoir 2026-11-29), where hunk-level staging cannot separate them: HEAD plus only your change is still exact. The working copy is untouched and keeps everyone's edits; only your lines go into the commit. Check with `git show --stat HEAD` and `git diff HEAD -- <file>` (what remains should be the other sessions' lines only). If HEAD moved while you worked, rebuild the blob from the new `HEAD:<file>`. When `git diff <file>` shows only your own lines, `git commit --only <file>` is fine.
 
 The rules those sessions agreed afterwards:
 

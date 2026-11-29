@@ -1,7 +1,7 @@
 ---
 stack: [chrome, web, javascript, timers, browser-automation, bookmarklet, web-workers, windows]
 kind: gotcha
-last_verified: 2026-11-17
+last_verified: 2026-11-29
 ---
 
 # A long in-page script crawls when its tab is out of view: Chrome slows chained timers to about one wake-up a minute
@@ -95,3 +95,16 @@ It failed with no signal. The first worker's async `onmessage` had no `try`, so 
 - **Record time hidden** with `visibilitychange`, and put it in the result ("the tab was out of view for about 12 min, which slows the run"), so a slow run explains itself. Record it; don't pause on it.
 - **Request a screen wake lock while visible**, and request it again on return; it is released on hide.
 - If the work must really run unattended, move it out of the page's own timers: a dedicated Web Worker (above), an extension service worker, a headless browser, or a script that calls the API directly.
+
+## Headless Chromium over CDP: the same throttling freezes your screenshots
+
+*Playmoir's redesign mock, 2026-11-29: a CDP harness taking screenshots of headless Edge to check transitions.*
+
+Transitions never ran in the captures, `requestAnimationFrame` loops stood still and chained timers fired late: the headless browser treated its page as hidden or occluded, the rules above. It looked like app bugs and was the harness. Launch with
+
+```
+--disable-background-timer-throttling --disable-renderer-backgrounding
+--disable-backgrounding-occluded-windows --disable-features=CalculateNativeWinOcclusion
+```
+
+and after attaching to the page send `Page.bringToFront` and `Emulation.setFocusEmulationEnabled({ enabled: true })`. With those, every timer and animation in the mock ran on time in the captures. Check the harness before chasing a "frozen animation" a screenshot shows. ([[verify-motion-frame-by-frame]], [[film-an-animated-html-page-into-video]].)

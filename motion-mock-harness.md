@@ -1,7 +1,7 @@
 ---
 stack: [css, animation, process, any]
 kind: pattern
-last_verified: 2026-09-30
+last_verified: 2026-11-29
 ---
 
 # A motion mock harness: speed multiplier, replay, reduced-motion preview and variant toggles in plain HTML
@@ -37,6 +37,10 @@ Scroll reveals (`IntersectionObserver` adding `.in` once) need the class strippe
 - **A typewriter must keep inline markup.** Slice the HTML by visible characters, keep tags whole and close any open ones, so highlighted words (`<em>`) stay highlighted while typing. Count an entity (`&quot;`) as one character.
 - **Measure hidden variants when shown.** Anything sized from layout (sideways-scroll travel) reads 0 while its variant is `display: none`; re-measure on every toggle.
 - **Syntax-check, then hand over.** `node --check` on the script and a check that every image path exists are the builder's gates; the look is the reviewer's.
+
+## A review shortcut must force the state it is named for
+
+*Playmoir's redesign mock, 2026-11-29.* A side-panel button, "Launch Dragon's Dogma 2, 15 days away", started the game through the app's real rule: the recap appears only when the last logged session is older than the gap. After the founder logged a session in the mock, the button showed the game and no recap, and the founder reported the mock broken. Review controls force what they promise (a flag past the gate: "Launch, with a recap"); the in-app path (Play) keeps the real rule, so the gate itself stays testable. Name the button for the state it forces.
 
 ## Related
 

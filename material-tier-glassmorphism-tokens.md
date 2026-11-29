@@ -1,7 +1,7 @@
 ---
 stack: [css, design-system]
 kind: pattern
-last_verified: 2026-07-08
+last_verified: 2026-11-29
 ---
 
 # A 3-tier translucent-surface (glassmorphism) token system, organized by ROLE
@@ -42,6 +42,10 @@ Blur and opacity increase together tier-to-tier (14px/0.45 → 22px/0.78 → 32p
 When a modal/thick-tier panel sits **over a scrim** (a dimming overlay on the background content), naively scaling up blur+opacity from the lower tiers makes intuitive sense — "more modal = more blur, more opacity" — but it produces a panel that reads as *another dark rectangle stacked on the dimmed backdrop*, not a floating lighter layer of glass above it. The panel and the scrim behind it converge toward the same darkness, so the eye can't separate "the surface" from "the dimmed background it's floating over."
 
 The fix is a **luminosity bump independent of blur/opacity**: the thick tier's background RGB is measurably lighter (34,30,38) than the thin tier's (16,14,18), tuned specifically against whatever the scrim's own darkness value is. This makes the panel read as *sitting above and lit relative to* the dimmed backdrop, rather than blending into it. Treat "does this read as glass" as a **three-variable** tuning problem — blur radius, alpha, and background luminosity — not a single opacity slider that gets cranked up for "more important" surfaces.
+
+## Tint the fill with a share of the CURRENT accent, never a fixed hue
+
+*Playmoir's redesign mock, 2026-11-29.* Glass filled with a fixed blue-violet near-black looked right under the default blue accent and wrong under any other: orange rims on blue glass. The founder: "the blue on blue looks fine, but when you start adding other accents, doesn't look great". The clash was the fill's hue, not tinting as such. Make each fill near-black with a small share of the current accent mixed in (about 8% for glass, sheets and cards; 2 to 5% for the darkest wells) and recompute it when the accent changes: Twilight #8C9BD9 gives `24,25,32`, Ember #FF8C42 gives `33,24,20`. In CSS alone: `color-mix(in srgb, var(--accent) 8%, #0e0e10)`. Rims, hover, press and focus keep the full accent. Offer neutral fills (a graphite near-black, a lighter smoke grey) as a setting for people who want them; the founder chose to. Then audit for tints that escaped the variable: the mock's pressed state was still a fixed blue.
 
 ## How to apply in a new project
 

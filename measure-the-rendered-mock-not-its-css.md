@@ -1,7 +1,7 @@
 ---
 stack: [any, css, design-systems, branding]
 kind: technique
-last_verified: 2026-10-27
+last_verified: 2026-11-29
 ---
 
 # Measure a mock's rendered layout before reproducing it: the CSS values lie under the cascade
@@ -27,3 +27,7 @@ The approved logo row in the mock had `.h { font: 600 1.08em "Exo"; letter-spaci
 `build-lockup.py` outlines "Playmoir" with uharfbuzz from the app's Exo 2 variable font (wght 600 for "Play", 400 for "moir") at the measured 38px, gap 18px and baseline 39px below a 48px mark. Run widths matched Chrome's to 0.01px, and the 4x diff against the mock's row maxed at 7/255.
 
 Related: [[verify-the-artifact-your-user-receives]], [[derived-kit-copies-the-nearest-surface-not-the-canonical-source]].
+
+## `getComputedStyle(el).translate` returns the authored percentage, not pixels
+
+*Playmoir's redesign mock, 2026-11-29.* A hero centred with `translate: -50% -50%` had to move to follow a sheet. Reading `getComputedStyle(hero).translate` gave `"-50% -50%"`: the individual transform properties keep percentages in their computed value, so `parseFloat` returned -50 and the hero jumped 50 pixels instead of half its width. Convert with the element's own size (`-0.5 * el.offsetWidth`), or measure positions with `offsetLeft` / `getBoundingClientRect`, which are already pixels.
