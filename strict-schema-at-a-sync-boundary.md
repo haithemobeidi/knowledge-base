@@ -1,7 +1,7 @@
 ---
-stack: [sync, zod, validation, api, local-first]
+stack: [sync, zod, validation, api, local-first, postgres]
 kind: gotcha
-last_verified: 2026-09-18
+last_verified: 2026-11-29
 ---
 
 # A strict schema at a sync boundary turns one missing column into a total outage
@@ -37,6 +37,17 @@ Worse, the failure is **silent on the client** by design: a retrying queue is a 
 ## How to confirm it in 30 seconds
 
 Add a junk key to one outgoing row from the client and watch. If the whole batch fails and the queue stops advancing for *unrelated* tables, you have this shape. If only that row is rejected and other tables keep flowing, your queue quarantines and you are exposed to a much smaller version of this problem.
+
+## The same jam from a check that is strict but too wide
+
+A schema can reject every unknown key and still let a bad value through. `z.number().int()` accepts 3,340,316,773; a Postgres `integer` column stops at 2,147,483,647. The value passes validation and fails at the insert. If the write route answers every failure inside it with a catch-all **500**, the client's retry logic is right to call it transient (a 5xx is the server's problem, try later), so the poison-op isolation that only runs on a permanent **4xx** never runs, and the queue re-sends that batch forever. Same unit of failure as the missing column, except the strict-schema guard is green and the error is a 500 nobody connects to the data.
+
+*Found in Playmoir, 2026-11-29, by reading the code during a review, not hit live: the server's `int()` helper is `z.number().int()`, `/upload` catches everything as `500 upload failed`, and the Steam Deck plugin's outbox treats any status of 500 or more as retryable. A handheld would have sent a non-Steam shortcut's own id (2^31 or more) as a Steam appid; the plugin was fixed before such a row existed (see [decky-plugin-runtime-traps.md](./decky-plugin-runtime-traps.md)).*
+
+**Fix, both halves:**
+
+1. **Bound numbers to the column at the boundary**: `.min(-2147483648).max(2147483647)` for `integer`, a helper per Postgres type so no field is left at "any integer". A value the database cannot store becomes a 400 at validation, which the client already drops and logs.
+2. **Answer data errors as 4xx, not 500.** Postgres says which failures are about the data: SQLSTATE class 22 (data exception, e.g. `22003` numeric value out of range) and class 23 (integrity constraint violation). Map those to a 4xx and keep 5xx for the server's own failures, so a client's "retry on 5xx" stays true.
 
 ## The general rule
 
