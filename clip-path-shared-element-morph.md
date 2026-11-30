@@ -1,7 +1,7 @@
 ---
 stack: [react, css, framer-motion, animation]
 kind: pattern
-last_verified: 2026-07-29
+last_verified: 2026-11-29
 ---
 
 # Shared-element "morph" transitions: a clip-path FLIP variant, and why mixing animation engines causes jutter
@@ -187,3 +187,22 @@ There's a layout dividend for free: placeholders that hold the real grid's dimen
 - Don't add a per-list `data-morph-container` scope without also making that list permanent — the scope is what turns a dormant early-return-when-empty into a live detached-container bug, so the two fixes are jointly required, not independently optional.
 - Don't assume making the *section* permanent is enough. The node carrying the container attribute is the one that must never unmount; if the `<ul>` inside a permanent `<section>` still swaps out at zero items, nothing is fixed.
 - Don't assume "same animation library, same `animate()` call" means "same execution thread" for every property you're animating together. Verify the properties that must stay in lockstep are actually on the same thread; if one drifts, suspect a per-property engine fallback.
+
+## Two different shapes: reveal at true size, and wait for the picture (2026-11-29)
+
+*Playmoir's phone mock, Memoir: a 72 pt day strip growing into the 300 pt game band at the top of the screen.*
+
+**Scaling on two axes stretches the art.** The first pass flew a copy with `transform: translate(...) scale(402 / w, 300 / h)`; the strip is about 5:1 and the band 4:3, so the picture squashed and stretched on the way (the founder: "the animation from card to top just stretches the images first like noticeably").
+
+**Fix: draw the destination at its final size and reveal it.** Put the band at its real place and size, start its `clip-path` as an inset that leaves only the strip-sized window (expressed inside the band), translate it so that window sits where the strip was, and animate both to `inset(0)` and no translate. The picture never changes size; the window grows over it.
+
+```js
+const win = (y, h, r) => `inset(${y}px ${402 - x - w}px ${300 - y - h}px ${x}px round ${r}px)`;
+band.animate([{ transform: `translateY(${stripY - y0}px)`, clipPath: win(y0, h, 18) },
+              { transform: 'none', clipPath: 'inset(0px 0px 0px 0px round 0px)' }],
+             { duration: 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+```
+
+**Then film it slowly before calling it fixed.** At quarter speed the frames showed a second fault the eye read as the same bug: the band's `<img>` was created on tap and had not decoded, so the window grew empty and the art popped in at the end. Race `img.decode()` against a short timeout (350 ms here) before starting the animation.
+
+**When both ends show the same picture, skip the overlay.** A banner card growing taller (its art `background-size: cover`) can animate its own height: cover re-crops every frame, so nothing stretches and nothing has to be measured or cloned.

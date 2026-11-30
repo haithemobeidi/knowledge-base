@@ -1,7 +1,7 @@
 ---
 stack: [css, animation, images, web]
 kind: gotcha
-last_verified: 2026-09-18
+last_verified: 2026-11-29
 ---
 
 # `object-position` percentages are container-relative — the same value crops differently in every box
@@ -75,3 +75,14 @@ Set `object-position: 50% 0%` on both containers, then `50% 100%`. If the two bo
 
 - [clip-path-shared-element-morph.md](./clip-path-shared-element-morph.md) — the sibling problem: morphing between differently-*shaped* containers, solved with `clip-path` insets on a shared union box. Same domain, different axis: that one is about the box, this one is about the crop inside it.
 - [animation-keyed-to-creation-not-content.md](./animation-keyed-to-creation-not-content.md) — why the natural-size read has to wait for decode.
+
+## Choosing the percentage: aim a portrait crop of wide art at its detail (2026-11-29)
+
+*Playmoir's phone mock, game pages and Memoir days.* Steam's `library_hero` is about 3:1 (1920 × 620). In a 402 × 300 box with `object-fit: cover`, the box shows roughly the middle quarter of its width, and some games keep their people at the edges: Crisis Core's centred crop was plain bright sky. Since the percentage is relative to the box (above), compute it for the box the art will be shown in:
+
+1. Draw the image into a small canvas (96 × 32).
+2. Per column, sum the change between neighbouring pixels (horizontal plus vertical luminance difference, plus a little luminance), over the top 80%.
+3. Slide a window as wide as the box shows (`W × boxW / (imgW × boxH / imgH)`), keep the window with the most change.
+4. `object-position-x = (bestStart / (W − shown)) × 100%`.
+
+Do it once per image, at import, and store it (beside a brightness measure, for the same reason). It needs readable pixels: `crossOrigin = 'anonymous'` and a CDN that sends CORS headers (Steam's does); a tainted canvas throws, and the crop then stays centred. A page opened from `file://` cannot read its own local images this way.
