@@ -59,6 +59,9 @@ Do **not** copy the lesson files, `DECISIONS.md`, `references.md`, or this READM
 
 ## Lessons
 
+- [css-orphan-line-swallows-the-next-rule.md](./css-orphan-line-swallows-the-next-rule.md) — A rule's leftover tail (`color: …; }` with no selector) makes the parser drop the NEXT rule whole, silently; count braces per stylesheet and suspect the rule above when an element loses its styles.
+- [aswebauthenticationsession-prompt-names-your-start-host.md](./aswebauthenticationsession-prompt-names-your-start-host.md) — iOS's "Wants to Use … to Sign In" prompt names the host the flow starts at (your server), not the provider; give the API a branded domain before the App Store.
+- [a-mock-copied-from-a-mock-inherits-its-invented-numbers.md](./a-mock-copied-from-a-mock-inherits-its-invented-numbers.md) — Mocks hard-code plausible numbers and the next mock copies them; take limits from the code (the server's constant), and design for the real range.
 - [prefix-css-classes-per-feature-short-names-collide.md](./prefix-css-classes-per-feature-short-names-collide.md) — A page composing many feature stylesheets breaks silently on short shared class names (a reveal's `.w` blurred a calendar's `.w` cells); prefix or scope every feature's classes.
 - [scrollintoview-scrolls-every-ancestor-use-a-scoped-scrollto.md](./scrollintoview-scrolls-every-ancestor-use-a-scoped-scrollto.md) — `scrollIntoView()` scrolls every scrollable ancestor, the page included; inside a nested scroller, measure and call `container.scrollTo` (helper inside).
 - [multi-stop-keyframes-apply-easing-per-segment.md](./multi-stop-keyframes-apply-easing-per-segment.md) — `animation-timing-function` applies per keyframe segment, so an ease on a multi-stop animation stalls at every stop; split into one single-segment animation per property.
