@@ -1,7 +1,7 @@
 ---
 stack: [claude-code, claude-in-chrome, chrome, browser-automation, javascript]
 kind: gotcha
-last_verified: 2026-11-30
+last_verified: 2026-12-01
 ---
 
 # Claude in Chrome: pick the right browser first, return no query strings, load local scripts through a file input, use a second profile for a second account, open local pages yourself, record tests as GIFs, switch pages inside the app when a draft is open, and read live data before the site signs you out
@@ -112,6 +112,8 @@ window.dispatchEvent(new PopStateEvent('popstate'));
 ```
 
 The app's router picks up the new path and renders the new record. No unload happens, so no dialog, and the unsent text on the first one is still there when you come back. Check the page title or a heading afterwards to confirm the switch.
+
+**Only in a tab nobody else is using.** The user's own Chrome often has the user working in the same app. On 2026-12-01 an in-tab switch changed a helpdesk workspace the user was also typing in, and a reply meant for one ticket landed in another's composer. When the user may be in the tab, open a new tab per record (`tabs_create`, then `navigate`) instead, and confirm the URL before every typing step.
 
 ## 8. The site can sign you out mid-session: read live data before the wrap
 

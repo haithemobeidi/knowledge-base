@@ -1,7 +1,7 @@
 ---
 stack: [customer-support, debugging, reporting]
 kind: pattern
-last_verified: 2026-11-25
+last_verified: 2026-12-01
 ---
 
 # Before telling a customer they're wrong or it can't be done: rebuild their numbers as of their date, search every module, and find every use of an error string
@@ -29,6 +29,8 @@ last_verified: 2026-11-25
 - First claim: "this message means single sign-on failed". The app's code used the same text for a failed emailed code, a failed reset request and the sign-on return page, and an old ticket showed it after an emailed code.
 - What placed the user on the sign-on step was the screen around the message plus the server log, not the message.
 - Search the bundle or codebase for the literal and its constant, list every path that shows it, then pick the one the other evidence fits.
+- **The same goes for a cause you're about to write to the customer** (Dec 1). A mobile pass showed "pending" with the app's general "couldn't complete Wallet setup" message. A draft told the user it "hasn't been activated in the building's access system, so it isn't an issue with your phone" and sent the case to the integrations team. The lead asked "are we sure?" The vendor's own notes say pending often just means setup didn't finish, so neither claim was proven. The fixed reply stated only what was known. It asked the building's team (already on the email) to take the documented first step: check the user's record in their system, then remove and re-add the credential. Integrations is the step after that.
+- Follow the written escalation order, not the most technical-sounding owner. Before naming who acts next, check which earlier step hasn't been done.
 
 ## Related
 

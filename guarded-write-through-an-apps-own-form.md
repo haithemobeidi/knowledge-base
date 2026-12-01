@@ -1,7 +1,7 @@
 ---
 stack: [web, javascript, browser-automation, graphql, data-safety, llm-agents, customer-support]
 kind: pattern
-last_verified: 2026-11-18
+last_verified: 2026-12-01
 ---
 
 # Change one field on a live record through the app's own form: a backup before, a save guard during, a diff after
@@ -52,6 +52,16 @@ A guard written for one update call breaks a form that saves in two steps. A "ne
 - **Match the guard to the exact approved payloads.** Allow each call in the sequence only when its body equals what the human approved, and allow the create only once. Block everything else. The retry with both payloads allowed went through cleanly, and the re-read matched.
 
 For a create there is no "before" to diff. The backup is the list before and after, and the check is that the new record matches the approved payload field for field.
+
+## Prove the guard holds, and know what holding does to the form
+
+*Found 2026-12-01 on a property-management dashboard; four live changes made this way that day, each confirmed by a re-read.*
+
+- **Hook both channels, every time.** One save went through with only `window.fetch` wrapped: the dashboard sent that form's update over `XMLHttpRequest`. The hook logged nothing and the success toast appeared, so a guard that never fires looks exactly like a guard that passed.
+- **Let the first real Save be the proof.** Arm the guard to block every write, click Save once, and read what was held: the operation, the record id, and every field compared with the backup. That shows the guard works and what the form really sends: one form sent the whole record, another only the changed field. Only then allow that exact request.
+- **A held request leaves the form stuck.** Aborting the call left the drawer's Save button spinning. Closing and reopening the drawer kept the spinner. Re-read first to confirm nothing was written, then reload the page.
+- **Carry the approved request across the reload.** Store the held request's variables in `sessionStorage`, re-arm the guard after the reload, and allow only a request whose body is identical. Redo the clicks. One form's body was about 100,000 characters (it re-sent the profile photo). Exact string equality still matched on the redo.
+- **A reload after Save wipes the guard's log.** One form reloaded the page on success, which cleared the in-page record of what was allowed. The re-read against the backup is the proof that only the named field changed. Write the report from that re-read, not from the guard's log.
 
 ## Clicking safely
 
