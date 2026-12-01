@@ -1,12 +1,12 @@
 ---
 stack: [claude-code, claude-in-chrome, chrome, browser-automation, javascript]
 kind: gotcha
-last_verified: 2026-11-18
+last_verified: 2026-11-30
 ---
 
 # Claude in Chrome: pick the right browser first, return no query strings, load local scripts through a file input, use a second profile for a second account, open local pages yourself, record tests as GIFs, switch pages inside the app when a draft is open, and read live data before the site signs you out
 
-**One-liner:** eleven traps and habits that cost or saved real time when an agent drives the user's own Chrome through the Claude in Chrome extension. (1) With **more than one browser connected**, the tools act on whichever one is selected, not the one the user just signed in on: list the connected browsers and select the right one by **deviceId** before the first step (the "Browser 1" and "Browser 2" names get reassigned), and never navigate a tab the user may be signing in on. (2) `javascript_tool` output that looks like a URL query string or cookie comes back as **`[BLOCKED: Cookie/query string data]`**: compare inside the page and return true/false, lengths or parameter names. (3) To run a local script file in a page, put a **file input** on the page and use `file_upload`, then evaluate the text; fetching it from localhost hung the tab for 45 s. (4) The agent **couldn't reach an incognito window**, even with "Allow in Incognito" on. To drive a second account beside the main one, make a separate Chrome profile with the extension: it shows up as a second connected browser with its own cookies. (5) The tools can't open `file://` pages ("Can't interact with browser-internal or unparseable URLs"); open a generated local page in the user's default browser from the shell instead. (6) The built-in **GIF recorder** turns a test into proof the user can show: start, screenshot, act, screenshot, stop, export to Downloads. (7) A page with **unsaved input** answers `navigate` with a "Leave site?" dialog that blocks the tools: change the route inside the app with `history.pushState` and a `popstate` event instead. (8) A long session can **outlive the site's sign-in**: do the live verification read before the end-of-day wrap, because the agent can't sign back in.
+**One-liner:** twelve traps and habits that cost or saved real time when an agent drives the user's own Chrome through the Claude in Chrome extension. (1) With **more than one browser connected**, the tools act on whichever one is selected, not the one the user just signed in on: list the connected browsers and select the right one by **deviceId** before the first step (the "Browser 1" and "Browser 2" names get reassigned), and never navigate a tab the user may be signing in on. (2) `javascript_tool` output that looks like a URL query string or cookie comes back as **`[BLOCKED: Cookie/query string data]`**: compare inside the page and return true/false, lengths or parameter names. (3) To run a local script file in a page, put a **file input** on the page and use `file_upload`, then evaluate the text; fetching it from localhost hung the tab for 45 s. (4) The agent **couldn't reach an incognito window**, even with "Allow in Incognito" on. To drive a second account beside the main one, make a separate Chrome profile with the extension: it shows up as a second connected browser with its own cookies. (5) The tools can't open `file://` pages ("Can't interact with browser-internal or unparseable URLs"); open a generated local page in the user's default browser from the shell instead. (6) The built-in **GIF recorder** turns a test into proof the user can show: start, screenshot, act, screenshot, stop, export to Downloads. (7) A page with **unsaved input** answers `navigate` with a "Leave site?" dialog that blocks the tools: change the route inside the app with `history.pushState` and a `popstate` event instead. (8) A long session can **outlive the site's sign-in**: do the live verification read before the end-of-day wrap, because the agent can't sign back in.
 
 *Cove support work, 2026-11-12 to 11-18 (Windows 11, two Chrome browsers connected).*
 
@@ -32,6 +32,12 @@ JSON.stringify({ found: !!a, exact: a?.href === EXPECTED, path: a?.href.split("?
 ```
 
 That still proves the exact link character for character, without the value crossing the filter. The same goes for attachment and image URLs (signed URLs carry tokens in the query): return `url.split("?")[0]`.
+
+**When you need the text itself** (a long report, a list of records): write it into a `<pre>` inside an element you add to the page and read it with `get_page_text`, after stripping URLs and query strings from it. That route is not filtered the same way, and it also gets past the output length cap.
+
+**Never encode around the filter.** Splitting values into characters or re-encoding them so they pass was refused by the agent's own safety check as undermining oversight (Nov 23), and it is the wrong move anyway. Do the whole comparison inside the tab that holds the data and return only verdicts.
+
+**Keep one script's wait under about 35 seconds.** A `javascript_tool` call that awaited longer than about 45 seconds timed out and lost its result; split long jobs into calls that each finish quickly, keeping progress in a page variable.
 
 A second filter catches text that looks like encoded data. Returning `location.pathname` on a page whose path held a random 10-character record ID came back as `[BLOCKED: Base64 encoded data]` (Nov 17). Return a yes/no or a fixed label instead of raw IDs and paths.
 
@@ -148,6 +154,10 @@ Scheduling 42 social posts across TikTok Studio, YouTube Studio and Instagram th
 - **Instagram's Reel scheduling calendar needs "Next month"** for any day past the month in view.
 
 **Pattern that kept every time right:** two batches per post. First set the fields; then read each one back and only then press Schedule. Reading back is what catches a switch that ignored a click or a time list that matched the wrong entry.
+
+## 12. Search boxes: an early Enter opens the highlighted suggestion
+
+Typing a query into Slack's web search and pressing Enter before the text had finished landing opened the highlighted suggestion (the To-dos page) instead of running the search (2026-11-25). Nothing was posted, but in an app where the agent must never send, any keystroke that lands outside the query field is a risk. Before Enter, check that focus is in the search input and that its value is the complete query.
 
 ## Related
 

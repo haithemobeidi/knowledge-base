@@ -1,7 +1,7 @@
 ---
 stack: [web, javascript, browser-automation, shadow-dom, react, intercom, claude-in-chrome]
 kind: gotcha
-last_verified: 2026-11-17
+last_verified: 2026-11-30
 ---
 
 # Admin pages inside a shadow root: ShadowRoot has no innerText, names live in input values, and React rows open through their props
@@ -49,6 +49,13 @@ The Escalation page rendered in the light DOM, where the shadow-root reader foun
 document.body.innerText.length;                                                  // light DOM
 [...document.querySelectorAll('*')].filter(e => e.shadowRoot).map(e => e.id);    // shadow hosts
 ```
+
+## "Blank" to a script is not "not rendered"
+
+A timed action (pause the AI agent at 5 PM) was skipped because the page looked empty: `body.innerText` held 342 characters, just the sidebar, and screenshots hung. Hours later the same check gave the same 342 characters while the whole page was readable through the shadow root; it had been there all along. The trap was already written in the project's own notes.
+
+- Before reporting a page as blank or broken, walk the shadow roots (the probe above).
+- Before a timed click the user is relying on, re-read the project's own trap list, and **dry-run the exact control short of the click** while the user is still there.
 
 ## Related
 

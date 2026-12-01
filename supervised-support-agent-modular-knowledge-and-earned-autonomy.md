@@ -67,6 +67,7 @@ Before the agent works tickets with nobody watching, give it one run where it ca
 - **Every ticket gets an output, even a stuck one.** Findings, the items that need the human's go, a suggested status and a paste-ready reply. For a stuck ticket, say what's missing and who to ask. A ticket the run skipped silently looks the same as one it never saw.
 - **Scope the run by time.** "Open tickets created before 5 PM" gives a fixed list; a ticket that arrives mid-run is named as not worked.
 - **The human sends the next morning,** after re-reading each ticket live: a customer reply overnight changes the draft.
+- **Enforce read-only with an exact-template allow-list, not a pattern match** (design, Nov 23). The agent reads untrusted text (customer email) in a signed-in browser, so treat it as able to be talked into anything. Allow a fixed read helper plus named queries, a short list of tool names, and navigation to known home pages only; deny everything else. Matching the code it writes misses mutations built at run time (`"muta" + "tion"`, an indirect `fetch`), and web fetches, query strings on navigation and other connectors are ways out for data too.
 
 First run here: five tickets, zero writes attempted, five drafts. Once the human was at the desk and reviewing each one, drafts moved into the live composer, typed but never submitted. That's a supervised habit, not an unattended one.
 
