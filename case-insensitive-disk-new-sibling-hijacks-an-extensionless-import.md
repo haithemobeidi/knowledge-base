@@ -1,0 +1,13 @@
+---
+stack: [typescript, vite, windows, macos]
+kind: gotcha
+last_verified: 2026-12-02
+---
+
+# On a case-insensitive disk, a new `toast.ts` beside `Toast.tsx` hijacks `import … from './Toast'`
+
+**One-liner:** resolvers try extensions in order (`.ts` before `.tsx` in Vite and TypeScript), and Windows and default macOS disks ignore case, so a new lower-case sibling with the earlier extension silently becomes what every existing extensionless import of the capitalised file resolves to.
+
+Caught before it shipped on Playmoir's desktop (2026-12-02): a plan named `components/toast.ts` (the call side of the toast) beside the existing `components/Toast.tsx` (its host component), imported everywhere as `@/components/Toast`. On Windows, `Toast` + `.ts` matches `toast.ts`, so `ToastProvider` would have vanished from the import; Linux CI would have resolved it the other way, so the bug would not even reproduce everywhere. TypeScript's `forceConsistentCasingInFileNames` catches some of these, not the resolution order.
+
+**Fix:** never create a file whose name differs from a sibling's only by case or extension. Name it for what it exports (`showToast.ts`, `confirm.ts`).

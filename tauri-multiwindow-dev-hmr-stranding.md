@@ -1,7 +1,7 @@
 ---
 stack: [tauri, vite, multiwindow]
 kind: gotcha
-last_verified: 2026-07-26
+last_verified: 2026-12-02
 ---
 
 # Multi-window Tauri + Vite dev: an entry-file edit can strand an always-on-top window
@@ -52,6 +52,12 @@ pub fn destroy_overlay_windows(app: &AppHandle) -> bool {
 Reuse an existing muscle-memory hotkey if you have one (e.g. the same combo that opens the overlay: "clear any stuck overlay first, else open"). The property that matters: `WebviewWindow::destroy()` is a window-manager operation — it succeeds regardless of the webview's health.
 
 **Workflow layer — close secondary windows before saving files in dev**, especially before edits to the entry or any non-Fast-Refreshable module. If an AI agent is doing the editing, make this an explicit session rule; the agent's save bursts are exactly the trigger.
+
+## A second way in: a lazily imported screen that also exports a helper
+
+**Found 2026-12-02 (Playmoir desktop 2.0 port).** The redesign's shell, `RedesignApp.tsx`, was loaded by `main.tsx` through `import('./redesign/shell/RedesignApp')`, and it exported a plain function (`prepareDocument`) beside the component. A module that exports anything but components is not a Fast Refresh boundary, so every edit to it invalidated up the import chain to the entry; the entry re-ran and called `createRoot` again on the same container. The console said: "You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before". Nothing looked broken, which is why it hides: the second root quietly takes over.
+
+**Fix:** a component module exports only components. Setup that must run before first render runs at module scope instead (it executes when the chunk loads, before the importer's `.then` mounts), and helpers live in their own files. **Verified** by touching the file with a console listener attached: Vite logged `hot updated: /src/redesign/shell/RedesignApp.tsx` and no error.
 
 ## Scoping — is this a production bug?
 

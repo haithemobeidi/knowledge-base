@@ -59,6 +59,10 @@ Do **not** copy the lesson files, `DECISIONS.md`, `references.md`, or this READM
 
 ## Lessons
 
+- [redesign-as-a-second-ui-tree-behind-a-folded-switch.md](./redesign-as-a-second-ui-tree-behind-a-folded-switch.md) — Port a redesign on `main` as a second UI tree behind a build-folded switch, logic extracted not copied, a removal manifest and a boundary script turning the cut-over into checked deletions; prove the release drops it with a sentinel and a positive control
+- [crisp-small-round-ui-in-chromium.md](./crisp-small-round-ui-in-chromium.md) — Four traps that made a small nav circle look off, flat and aliased: a composited layer on a half pixel, `left` measured inside the border, a 1px bright arc stepping, a shadow seam; judge by edge pixel values
+- [case-insensitive-disk-new-sibling-hijacks-an-extensionless-import.md](./case-insensitive-disk-new-sibling-hijacks-an-extensionless-import.md) — A new `toast.ts` beside `Toast.tsx` takes over `import './Toast'` on Windows/macOS (`.ts` resolves first); never name a sibling apart by case or extension only
+- [animation-fill-mode-both-outranks-later-state-rules.md](./animation-fill-mode-both-outranks-later-state-rules.md) — An entrance keyframe with `fill-mode: both` holds its end state above later rules, so a leave transition never runs; use `backwards`
 - [polar-100-percent-code-only-forever-skips-the-card.md](./polar-100-percent-code-only-forever-skips-the-card.md) — A Polar discount code as a free-access key: only 100% off "forever" skips the card; a 100% code that ends keeps a card and bills after it; for a timed gift, cancel the redeemed subscription at period end
 - [gemini-3-flash-preview-thinks-high-by-default.md](./gemini-3-flash-preview-thinks-high-by-default.md) — Gemini 3 Flash (preview) thinks at "high" when no thinkingConfig is set, so a short summary can take 30 s; set thinkingLevel per call and log durations
 - [creator-gift-up-front-never-after-the-review.md](./creator-gift-up-front-never-after-the-review.md) — Give a reviewer the free access with the pitch, theirs whether or not a video happens; a gift paid out after the review is a reward for reviewing

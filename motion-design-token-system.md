@@ -1,7 +1,7 @@
 ---
 stack: [react, css, framer-motion, tailwind]
 kind: pattern
-last_verified: 2026-07-28
+last_verified: 2026-12-02
 ---
 
 # A motion design-token system that reduced-motion actually reaches
@@ -193,7 +193,29 @@ const progress = ([x1, y1, x2, y2], x) => bez(y1, y2, solveT(x1, x2, x));
 
 This matters beyond settling arguments: a user reporting "it feels laggy" is reporting something *physical*, and the curve either confirms it or doesn't. In the case above the user independently counted frames off a screen capture and their count matched the computed opacity table to within one frame. Treat feel complaints as measurable, because they are.
 
+## Part 4 — a spring's overshoot scales with distance; cap it in pixels
+
+A back-ease such as `cubic-bezier(0.34, 1.56, 0.64, 1)` overshoots by a fixed **fraction** of the move, about 10%. On an indicator that slides to the chosen item (a nav bubble, a segmented control's thumb) a one-slot move springs a few pixels, which reads as playful, but a long move springs far: Home to the fifth item (200px) went about 20px past its target and out of the pill that holds it (Playmoir desktop 2.0, 2026-12-02; the founder: "it pops out of the nav at the bottom and top").
+
+The fix keeps the curve's character and caps the overshoot in **pixels**: per move, choose the curve whose overshoot is `maxPx / distance` (never more than the original). Two facts make that cheap: the peak of a cubic-bezier's y over the curve does not depend on x1 or x2 (x only reparametrises time), and y(t) is linear in y1. So bisect y1 on the peak alone and set the result as the element's inline `transition-timing-function` just before setting its new transform:
+
+```ts
+const overshootOf = (y1: number) => {           // peak of y(t) - 1, y2 = 1
+  let peak = 0;
+  for (let i = 1; i < 200; i++) {
+    const t = i / 200;
+    peak = Math.max(peak, 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t * t + t ** 3);
+  }
+  return peak - 1;
+};
+// bisect y1 in [1, 1.56] until overshootOf(y1) ≈ min(overshootOf(1.56), maxPx / distance)
+```
+
+Pick `maxPx` below the container's padding (8px padding → 5px, 4px → 3px) and the indicator can never leave it, whatever the distance. When the width animates on the same curve too (a segmented thumb), cap against `|Δx| + |Δwidth|`. **Measured** on the app every frame: Home to Debug now peaks 5px past Debug, inside the pill. Source: `packages/frontend/src/redesign/language/bubbleEase.ts`.
+
 ## What NOT to do
+
+- **Don't put a back-ease on a long slide without capping it.** Its overshoot is a fraction of the distance, so the far moves fly past their container (Part 4).
 
 - **Don't reuse an entrance curve on an exit without asking what the user is waiting for.** A decel curve is right when the exit *is* the animation and wrong when the user is waiting for whatever is behind it — same curve, opposite verdicts.
 - **Don't dismiss "it feels laggy" as subjective.** Evaluate the bezier at 3-4 timestamps; it takes a minute and it either confirms the report or rules it out.

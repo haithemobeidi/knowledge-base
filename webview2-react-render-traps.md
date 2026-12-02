@@ -1,7 +1,7 @@
 ---
 stack: [tauri, react, webview2]
 kind: gotcha
-last_verified: 2026-07-26
+last_verified: 2026-12-02
 ---
 
 # WebView2 + React render traps — gotchas that don't exist in Chrome dev
@@ -354,6 +354,8 @@ For each match, look at every `useState` in the file. If a state variable is set
 
 **Rule of thumb:** any "read pixels back" feature in a Tauri app needs the bytes route from day one. Audit for it: `grep -rn "getImageData" src/` and check what origin each source image actually loads from.
 
+**The other half (2026-12-02):** a tainted canvas can still be SHOWN, and drawn into another canvas. So an expensive effect that needs no pixel reads can be precomputed from CORS-less art: Playmoir's backdrop glow (the art behind `blur(70px)`) is drawn once per game per launch into a 160×90 canvas with `ctx.filter = 'blur(6px) saturate(1.5) brightness(0.75)'`, cached in memory, copied into each layer's canvas with `drawImage`, and scaled up by CSS; a bilinear upscale of a blurred picture is smooth at any size, and the GPU never runs a live full-window blur. (`packages/frontend/src/redesign/backdrop/artGlow.ts`.)
+
 ## Trap 11: animating an ancestor's opacity cuts a child's `backdrop-filter` off from its backdrop
 
 **Symptom:** a frosted-glass child (e.g. a `backdrop-filter: blur()` shelf over a cover image) renders with its tint but **no blur/darkening of what's behind it** while an entrance/exit animation plays, then the frost "pops in" the moment the animation ends. Reads as a paint glitch; it's spec behavior.
@@ -363,6 +365,12 @@ For each match, look at every `useState` in the file. If a state variable is set
 **Fix:** never animate opacity on an ancestor of a `backdrop-filter` element. Move the fade onto each piece individually — the glass layer animates its *own* opacity (fine), siblings animate theirs. `transform` on the ancestor is safe (not a backdrop-root trigger); it's specifically the group-creating properties.
 
 **How this bites in refactors:** the glass styles lived ON the animated element (worked); someone extracts the frost to a static child for a legitimate reason (e.g. isolating it from per-second repaints — see WebView2 rasterizer flakiness), and the pop-in regression appears only on the animated path. The refactor and the symptom look unrelated.
+
+## Trap 12: on a desktop with two GPUs, WebView2 rendered on the discrete one
+
+**Found 2026-12-02** while planning a performance approximation for a budget laptop (Intel UHD 620): a desktop with an RTX 5090 and the Ryzen's integrated Radeon. A WebView2 feedback issue says Chromium defaults to the low-power GPU; here it did not. CDP `SystemInfo.getInfo` on the running app (browser target from `/json/version`) listed the RTX 5090 first (`gpu.devices[0]` is the one in use), then the AMD iGPU, then the Basic Render Driver.
+
+**Rule:** before trusting any "this runs smoothly" claim, or before using the iGPU as a weak-GPU proxy, ask the running WebView which GPU it is on. Moving it to the iGPU is a Windows per-app graphics preference on `msedgewebview2.exe` (the app's own exe is reported not to carry over to the WebView's GPU process) or `--use-adapter-luid` via `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`; both from research, untested here. CDP CPU throttling (`Emulation.setCPUThrottlingRate`) slows only the renderer's main thread, never the GPU process, so it cannot stand in for a weak GPU. Research with sources: Playmoir `docs/notes/redesign-perf-approximation-2026-12-02.md`.
 
 ## Symptoms → cause quick reference
 
