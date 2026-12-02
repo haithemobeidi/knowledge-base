@@ -1,7 +1,7 @@
 ---
 stack: [any, llm-agents, context-engineering, docs, observability]
 kind: gotcha
-last_verified: 2026-09-21
+last_verified: 2026-12-01
 ---
 
 # Capping one contributor to a shared budget just moves the mass — measure the total the consumer receives
@@ -76,5 +76,21 @@ Any fixed budget with independent producers: bundle size (cap one entry point, w
 2. Emit that number automatically, every time, with the largest contributor named.
 3. Make the tool say to shrink the contributor rather than raise the budget.
 4. When you cap a producer, ask *where the demand will go* — that neighbour is the next incident, and it looks healthy today because it is empty today.
+
+## Three later findings on the same budget (2026-11 → 2026-12)
+
+The budget above shipped in September. What it taught afterwards, each measured on the same five-track project:
+
+**A check that only reports is a notice.** The budget check printed "OVER BUDGET" at every wrap for seven weeks while the payload went 53,000 → 63,000 → 77,000 against 25,000. When delivery broke, a wrap trimmed one document by hand until it fit, and twice the delivery ceiling was raised instead. The number was printed unbidden every time, as this article recommends, and that was not enough: it has to be able to stop the work. The check became a gate (a wrap over its limit stops before the commit), with a ceiling at the current size for a payload already over, which only moves down, so the project is locked out of growing rather than out of working.
+
+**A ceiling stops growth; it shrinks nothing.** Six days after the gate, every payload sat just under its ceiling at 140–173% of the budget. Each remaining contributor had a cause and none had a way out: a shared block every reader loaded, which only gained lines because no one may prune another's; items tagged for everyone by default; items waiting on an event that nobody could act on. Whatever every reader pays for needs an exit that runs by rule (age out to an archive that is never loaded, one owner instead of everyone, parked and counted instead of listed), or it only accumulates.
+
+**When the gate is the only exit, everything comes to rest on the gate.** Two weeks after those exits, all five payloads sat between 92% and 110% of the limit: the three that had been over were ratcheted down to it, and the two that had been under grew up to it. Every wrap then negotiated with the gate, and the trimming landed on the only text the wrapping session was allowed to edit (item titles and the handoff's wording), which was the text the design most needed written well. Three things the measurement showed:
+
+- **Diff the assembled artifacts across consumers.** 14,730 characters, 53–64% of each payload, were word-for-word identical in all five: a status table of finished history, start instructions that repeated the rules delivered beside them, a capped shared block sitting just under its cap, a header. No consumer's maintainer owned that text, so no wrap could shrink it. What nobody owns has no exit, even when it never grows.
+- **A breakdown by container names the container, not the cause.** The report said "ledger list: 7,328" and the diagnosis blamed the item count. Split by kind, it was 3,315 of titles, 2,675 of two pasted excerpts and 1,164 of boilerplate; on another track, 615 of titles in a 5,352 section. "This track's state: 9,310" was 2,700 of the track's own and the rest shared.
+- **A count compared across scopes is a false alarm.** 63 open items against a soft maximum of 30 read as "double"; the 30 was sized for what one session loads, and since loading by track the sessions loaded 28, 20, 9, 8 and 6.
+
+The rule that comes out of it: for each part of a budget, name its owner and its exit (a fixed size, replacement at every write, or an automatic move-out). The gate is the alarm for when an exit fails. If normal work trips it, the exits are missing and the steady state is sitting on the limit; widening the limit or trimming harder both leave it there.
 
 Related: `verify-the-artifact-your-user-receives.md` (measure what ships, not your copy), `instrument-before-patching.md` (the surface logs its own decisions before fix N+1), `n-copies-of-truth-drift-guard.md` (docs don't run; scripts do), `suspect-the-statistic-before-the-threshold.md` (when a rule misfires broadly, the measure is the bug).

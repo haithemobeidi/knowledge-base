@@ -42,4 +42,18 @@ What the 2,000-character preview contained: the sync line and the top of CURRENT
 
 Measure what arrives, not only what is sent. Every hop between producer and consumer — a hook output cap, a message size limit, a log line truncation, a UI that shows the first N characters, an email client that clips — can substitute a plausible fragment for the whole, and the fragment is most convincing to the reader who has never seen the whole. When you set a budget, find the lowest cap on the path and verify the first real delivery end to end (here: `grep` the session directory for overflow files; seven of them with a same-size sibling meant the file *was* sometimes read back, which is why the failure was intermittent rather than total).
 
+## The same failure one layer up: an import that loads nothing (2026-11-18)
+
+The rules this payload belongs to were themselves not arriving. `~/.claude/CLAUDE.md` imported two files with lines like `@C:/Users/…/Vibe Projects/Knowledge Base/…/WORK_STYLE.md`. Claude Code ends an `@` import path at the first unescaped space and skips a path it cannot open, without a word. From the day that install was written (2026-09-08) to the day it was measured (2026-11-18), no session on that machine had either imported file in context. Sessions still mostly behaved, because a start hook, two commands and the project files repeated enough of the rules, and that is what hid it.
+
+The install check compared the text of the import lines with the text it expected, and said OK for ten weeks. What proved the gap was asking: a `claude -p` session with its tools disallowed, told to list its memory files and quote the imported ones. It listed one file and could quote neither.
+
+- **Escape the spaces** (`Vibe\ Projects`): the same session then quoted both files.
+- **A fenced `@` line is not imported.** Useful when a path must stay in the file for scripts to find but must not load.
+- **Files under Claude Code's own temp folder never load**, fenced or not, so a test fixture placed there proves nothing. The control has to be able to pass.
+- **Token counts are not the proof.** Two identical `claude -p` runs differed by about 3,000 tokens.
+- **Check what loads, not what is written.** The install check now reads each path the way Claude Code does and names any import line that resolves to nothing.
+
+Only a quote proves a file is in context.
+
 Related: [shared-budget-caps-relocate-mass.md](./shared-budget-caps-relocate-mass.md) (the budget this cap sat above, and why the total is the only honest number), [handoff-for-a-reader-with-no-memory.md](./handoff-for-a-reader-with-no-memory.md) (why a truncated handoff reads as complete).
