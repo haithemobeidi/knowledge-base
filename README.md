@@ -59,6 +59,7 @@ Do **not** copy the lesson files, `DECISIONS.md`, `references.md`, or this READM
 
 ## Lessons
 
+- [fetched-quotes-can-be-invented-grep-the-raw-page.md](./fetched-quotes-can-be-invented-grep-the-raw-page.md) — An agent's page fetch is a model's reading of the page, and its "verbatim" quotes can be absent from it; settle load-bearing quotes by curling the raw HTML and searching it.
 - [android-large-screens-ignore-orientation-and-resizability.md](./android-large-screens-ignore-orientation-and-resizability.md) — From API 36 Android ignores orientation and resizability limits on screens 600 dp or wider (tablets, opened foldables); the opt-out dies at 37, so lay out by window width, not device.
 - [css-orphan-line-swallows-the-next-rule.md](./css-orphan-line-swallows-the-next-rule.md) — A rule's leftover tail (`color: …; }` with no selector) makes the parser drop the NEXT rule whole, silently; count braces per stylesheet and suspect the rule above when an element loses its styles.
 - [aswebauthenticationsession-prompt-names-your-start-host.md](./aswebauthenticationsession-prompt-names-your-start-host.md) — iOS's "Wants to Use … to Sign In" prompt names the host the flow starts at (your server), not the provider; give the API a branded domain before the App Store.
