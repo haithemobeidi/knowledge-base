@@ -1,7 +1,7 @@
 ---
 stack: [css, design-system]
 kind: pattern
-last_verified: 2026-11-29
+last_verified: 2026-12-02
 ---
 
 # A 3-tier translucent-surface (glassmorphism) token system, organized by ROLE
@@ -46,6 +46,10 @@ The fix is a **luminosity bump independent of blur/opacity**: the thick tier's b
 ## Tint the fill with a share of the CURRENT accent, never a fixed hue
 
 *Playmoir's redesign mock, 2026-11-29.* Glass filled with a fixed blue-violet near-black looked right under the default blue accent and wrong under any other: orange rims on blue glass. The founder: "the blue on blue looks fine, but when you start adding other accents, doesn't look great". The clash was the fill's hue, not tinting as such. Make each fill near-black with a small share of the current accent mixed in (about 8% for glass, sheets and cards; 2 to 5% for the darkest wells) and recompute it when the accent changes: Twilight #8C9BD9 gives `24,25,32`, Ember #FF8C42 gives `33,24,20`. In CSS alone: `color-mix(in srgb, var(--accent) 8%, #0e0e10)`. Rims, hover, press and focus keep the full accent. Offer neutral fills (a graphite near-black, a lighter smoke grey) as a setting for people who want them; the founder chose to. Then audit for tints that escaped the variable: the mock's pressed state was still a fixed blue.
+
+## A sticky header over scrolling rows: square, full width, near-opaque
+
+A translucent, rounded sticky header (a month heading over a list of cards) looks wrong the moment a row passes under it: the row's sides show at the header's rounded corners, and its text ghosts through the translucent fill (blur does not hide text at 70% opacity). Make the header square and as wide as the scroll area (cover its gutter too), with a near-opaque fill (about 90%) and a hairline under it: rows then slide under a straight edge and vanish. The tiers above are for surfaces that float over still content; a header that content scrolls under is a different role. (Playmoir's Memoir month heading, 2026-12-01; the founder: "you see the corners of the side of the rounded card since it's in half". Checked with zoomed screenshots before and after.)
 
 ## How to apply in a new project
 

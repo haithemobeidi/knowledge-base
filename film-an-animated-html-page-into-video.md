@@ -1,7 +1,7 @@
 ---
 stack: [video, web, animation, ffmpeg, chrome, marketing]
 kind: pattern
-last_verified: 2026-12-01
+last_verified: 2026-12-02
 ---
 
 # Film an animated HTML page into video: make the page a function of time, then screenshot every frame
@@ -71,6 +71,7 @@ ffmpeg reads the frames as they arrive: `-f image2pipe -framerate 30 -c:v png -i
 - **A `<symbol>` logo** injected by a script and drawn with `<use>` takes CSS variables from the `<use>` element, so one generated symbol file can be recoloured per page (`fill: var(--lg)`), and the logo is never retyped.
 - **Close-ups of a screen recording go soft**: a 1348 px wide take enlarged 2x reads as low-res next to crisp type. Record the app at double scale, and set the important text in type above the recording, with the recording kept as proof.
 - **A silent track**: some platforms want an audio stream. `-f lavfi -i anullsrc -shortest` adds one without re-encoding the video (`-c:v copy`).
+- **A key event dispatched on `document` has the Document as its target**, and the Document has no `.matches`, so a page handler that starts `if (ev.target.matches('input, textarea')) return` throws instead of acting. Dispatch on `document.body` with `bubbles: true`, the way a real keypress arrives. (Playmoir, 2026-12-01, stepping a list with `j` from the harness.)
 - If the builder hangs waiting for ready, a `src` path in the page is wrong (a video that never fires `loadeddata`), or the port is taken.
 - **`Runtime.evaluate` calls share one global scope, and their errors come back in the reply.** A step like `const b = …; b.scrollTop = 0` works once; the next step that declares `const b` throws "Identifier 'b' has already been declared", and that error arrives in the call's result as `exceptionDetails`, not as a `Runtime.exceptionThrown` event. A harness that only listens for exception events sees nothing, the step does nothing, and the screenshot shows the page unchanged. (Playmoir, ios track, 2026-11-30: four supposedly different states of a phone mock came out as four identical screenshots.) Wrap every step in a block `{ … }` or an IIFE, and log `exceptionDetails` from every reply.
 

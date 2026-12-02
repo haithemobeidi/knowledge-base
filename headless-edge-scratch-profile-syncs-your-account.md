@@ -1,7 +1,7 @@
 ---
 stack: [windows, edge, chromium, testing, privacy]
 kind: gotcha
-last_verified: 2026-11-29
+last_verified: 2026-12-02
 ---
 
 # A fresh headless Edge profile on Windows signs itself into your Microsoft account and syncs your tabs and extensions
@@ -13,6 +13,10 @@ last_verified: 2026-11-29
 ## What happened
 
 A scratch profile folder, created fresh for one screenshot run, listed in `/json` within seconds: a Gmail sign-in page, an extension's welcome page, an `edge://sync-confirmation-dialog/` page and five extension service workers. The user's own Edge was not running. The script also failed: it took the first `page` target, which was no longer the `about:blank` it had opened.
+
+## It happened again
+
+2026-12-01, the same project, a different session: a screenshot harness written from scratch, without searching the KB, launched nine scratch profiles with only `--headless=new --user-data-dir=…`. Every one was signed in, held sync data, and had pulled in 5 to 8 of the user's extensions (15 to 175 MB each). Nothing else had run in them but a local mock page, but the profiles, and any synced-device entry they left, were the user's account data in a temp folder. Before writing any tool harness, grep the KB for the tool's name: this article existed three days before the second incident.
 
 ## The fix
 
