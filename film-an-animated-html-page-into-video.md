@@ -14,7 +14,7 @@ last_verified: 2026-12-01
 
 - **A still caption layer over a clip** (one PNG per scene, ffmpeg overlay and crossfade) is what the first builder did. It cannot animate words, art or windows, so every video looked like the same template.
 - **Recording the page in real time** drops frames whenever the machine is busy, and an embedded `<video>` drifts against the CSS animations.
-- **`--virtual-time-budget` screenshots** from headless Chrome look like a cheap way to grab "the page at 8 s". They are not: the budget stops on timer boundaries, so a timeline driven by `setTimeout` is caught right as a scene switches, with its entrance animations at their first frame. The stills showed empty scenes that were fine in a real browser. Useful only as a "does it load" check.
+- **`--virtual-time-budget` screenshots** from headless Chrome look like a cheap way to grab "the page at 8 s". They are not: the budget stops on timer boundaries, so a timeline driven by `setTimeout` is caught right as a scene switches, with its entrance animations at their first frame. The stills showed empty scenes that were fine in a real browser. Useful only as a "does it load" check. (Playmoir phone mock, 2026-12-01: a sheet opened from a `setTimeout` inside the budget still read `translateY(110%)` and its scrim `opacity: 0` 1.5 s of virtual time later, so CSS transitions did not advance at all; the same sheet opened synchronously before the first paint rendered fully, because a state present at first style has no transition to run. For checking UI states: set them synchronously at load, or check them in a real browser.)
 
 ## The page: everything is a function of time
 

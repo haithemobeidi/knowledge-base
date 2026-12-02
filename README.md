@@ -59,6 +59,7 @@ Do **not** copy the lesson files, `DECISIONS.md`, `references.md`, or this READM
 
 ## Lessons
 
+- [android-large-screens-ignore-orientation-and-resizability.md](./android-large-screens-ignore-orientation-and-resizability.md) — From API 36 Android ignores orientation and resizability limits on screens 600 dp or wider (tablets, opened foldables); the opt-out dies at 37, so lay out by window width, not device.
 - [css-orphan-line-swallows-the-next-rule.md](./css-orphan-line-swallows-the-next-rule.md) — A rule's leftover tail (`color: …; }` with no selector) makes the parser drop the NEXT rule whole, silently; count braces per stylesheet and suspect the rule above when an element loses its styles.
 - [aswebauthenticationsession-prompt-names-your-start-host.md](./aswebauthenticationsession-prompt-names-your-start-host.md) — iOS's "Wants to Use … to Sign In" prompt names the host the flow starts at (your server), not the provider; give the API a branded domain before the App Store.
 - [a-mock-copied-from-a-mock-inherits-its-invented-numbers.md](./a-mock-copied-from-a-mock-inherits-its-invented-numbers.md) — Mocks hard-code plausible numbers and the next mock copies them; take limits from the code (the server's constant), and design for the real range.
