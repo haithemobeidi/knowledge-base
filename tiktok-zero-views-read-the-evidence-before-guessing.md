@@ -1,12 +1,12 @@
 ---
 stack: [tiktok, social-media, marketing, ffmpeg]
 kind: playbook
-last_verified: 2026-11-21
+last_verified: 2026-12-01
 ---
 
-# A TikTok post with 0 views: read the page's own evidence, compare against the posts that worked, and bake the music into the file
+# A TikTok post with 0 views: read the page's own evidence, compare the same file on another platform, then look at the account
 
-**One-liner:** when a TikTok post sits at 0 views, TikTok's public video page already carries the evidence (its embedded page JSON: play count, music, resolution, privacy and review flags), and TikTok Studio's per-post Checks (Music copyright check, Content check lite) give a For You eligibility read before you post. Compare every field against the posts that did get views before guessing at a cause. In one account, the only two posts whose music was added in Studio's upload editor both got 0 views while their YouTube and Instagram copies got views; baking a licensed track into the file fixed the pattern. That is a correlation (2 of 2), not a proven cause.
+**One-liner:** when a TikTok post sits at 0 views, TikTok's public video page already carries the evidence (its embedded page JSON: play count, music, resolution, privacy and review flags), and TikTok Studio's per-post Checks (Music copyright check, Content check lite) give a For You eligibility read before you post. Compare every field against the posts that did get views before guessing at a cause. In one account, the only two posts whose music was added in Studio's upload editor both got 0 views while their YouTube and Instagram copies got views; baking a licensed track into the file seemed to fix it. It did not hold: ten days later, posts with the music in the file also sat at 0 while the same files did well on YouTube Shorts (section 4). Compare the same file across platforms before blaming the post.
 
 *Playmoir, social track, 2026-11-20 and 2026-11-21. The diagnosis was done on the account's own posts through Studio and the public pages; the music correlation was later checked against the next post (below).*
 
@@ -26,6 +26,15 @@ On web uploads, the two posts whose music was chosen from the library ("Royalty-
 ## 3. Pick the day, too
 
 Check the day's big releases before fixing a slot. One post shared its day with a major game's launch, a competing story for the same audience.
+
+## 4. When the "fix" also gets 0: compare the same file across platforms, then the account
+
+Ten days after the music rule, three posts in a row had 0 views and 0 seconds played (TikTok never showed them once), all with the music inside the file ("original sound"). The same files on YouTube Shorts got 1,235 and 298 views in a day. The video was fine and TikTok was not distributing it; the music was a false lead.
+
+- **Compare the same file on another platform first.** It splits "the content is weak" from "TikTok is not showing it" in one read.
+- **TikTok's Account check lives only in the phone app** (TikTok Studio, More tools); Studio on the web has no account-status page. It scans the account and the last 30 posts. Here it said "no outstanding issues": no strike, no formal limit, and still 6 of 7 posts at 0 since one date.
+- **Look at how the posts were made.** Every post had been uploaded and scheduled by a script driving TikTok Studio in a browser, with synthetic JavaScript clicks, plus delete-and-reupload runs and 14 posts scheduled in one sitting. Studio's Music copyright switch accepts only a real click, so the page can tell a real click from a synthetic one ([web-scheduler-pickers-ignore-clicks-under-claude-in-chrome.md](./web-scheduler-pickers-ignore-clicks-under-claude-in-chrome.md)). Unproven; the test is one post uploaded by hand.
+- **Take the zeros down while you test:** delete the unposted schedule (keep the files and captions) and set the zero-view posts to "Only me". Hiding brings nothing back; TikTok does not push old posts again.
 
 ## Related
 
