@@ -1,7 +1,7 @@
 ---
 stack: [powersync, supabase-postgres, cloudflare-r2, fly-io, steam-openid, jwt, tauri]
 kind: architecture
-last_verified: 2026-07-20
+last_verified: 2026-12-02
 ---
 
 # Backend, Auth & Sync — the managed-services rearchitecture (PowerSync + Steam + Postgres + R2)
@@ -144,6 +144,8 @@ Creds stay server-side, heavy data never bottlenecks our server, and each URL is
 4. On each device a **write-through** watches the PowerSync tables and mirrors rows into **local SQLite**, so the existing grid/detail/journal UI keeps reading plain local SQLite unchanged.
    - `packages/frontend/src/features/powersync/write-through.ts` (`appDb.watch(...)` → `upsert*FromCloud`)
 5. For attachments, the row syncs first (cheap metadata); the bytes follow via R2 presign on upload, and a fresh device **downloads** the bytes from R2 when it first sees a row it lacks.
+
+**Signing out drops this queue** if you follow the SDK's advice and call `disconnectAndClear()`: the writes not yet uploaded go with it. See [powersync-disconnectandclear-at-logout-drops-unsynced-writes.md](./powersync-disconnectandclear-at-logout-drops-unsynced-writes.md).
 
 **Identity detail worth remembering:** primary keys are **client-generated UUIDs**, deterministic for Steam games (`steam:<steamid>:<appid>` → UUIDv5). One identity, no integer-rowid reconciliation across devices. (A real bug here once: local games used a random UUIDv4 while cloud used the deterministic v5 → every entry/screenshot synced with a dangling parent link. Fixed by carrying the cloud v5 id down as the local uuid.)
 

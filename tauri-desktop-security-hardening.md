@@ -1,7 +1,7 @@
 ---
 stack: [tauri, security]
 kind: checklist
-last_verified: 2026-06-29
+last_verified: 2026-12-02
 ---
 
 # Tauri 2 desktop security-hardening checklist
@@ -38,6 +38,8 @@ if !canon.starts_with(&canon_root) { return Err("path outside app dir".into()); 
 
 ## 5. CSP — don't ship dev origins
 The CSP in `tauri.conf.json` applies to release too. Strip dev-only entries (`http://localhost:<devport>`) so a release XSS can't reach local services. Keep `script-src 'self' 'wasm-unsafe-eval'` (no `unsafe-inline` for scripts); `style-src 'unsafe-inline'` is normal/low-risk.
+
+**Dev never enforces it** (Playmoir, 2026-12-02): with `devUrl` the webview loads the Vite server directly, and no CSP reaches the page: no meta tag, no header, and a self-hosted font loaded from `localhost` while `font-src` allowed only `fonts.gstatic.com`. So a CSP change (moving fonts in-house to `font-src 'self' data:`, say) is unproven until a built app runs it: put it on the release walk. Keep `data:` in `font-src` if the bundler inlines small font files (Vite inlines assets under 4 KB).
 
 ## 6. The XSS lynchpin (items 1, 2, 4 are amplifiers)
 Those items only become exploitable when untrusted text renders as HTML. So the load-bearing check: **does any synced / third-party / user string ever hit `dangerouslySetInnerHTML` / `innerHTML` without escaping?** Route all such rendering through one escape-then-stitch helper. If that holds, the amplifiers are dormant; if it breaks, they're all live. Verify it explicitly — don't assume.

@@ -1,7 +1,7 @@
 ---
 stack: [process, multi-agent, testing, chrome-devtools-protocol]
 kind: gotcha
-last_verified: 2026-11-28
+last_verified: 2026-12-02
 ---
 
 # When AI sessions share one running dev app, the app is shared state like the git index
@@ -19,6 +19,10 @@ A session set a CDP device-metrics override for about 1.5 s to take a screenshot
 1. **Treat the running app like the index:** one driver at a time, with the owner's say.
 2. **Ask first.** Before attaching to a debug port another session may be using, ask the session that owns the app.
 3. **If you already did it, say when.** Report the exact second, so the other session can re-run only the overlapping journeys instead of distrusting the whole run.
+
+## The user is a driver too
+
+Same rule, third party (Playmoir desktop, 2026-12-02): a session ran a timed capture over CDP (hover a cover, move off, screenshot every few hundred ms) while the founder, back from a break, was using the same app. Real mouse moves and the script's synthetic ones interleaved; a screenshot showed a game the script never pointed at, and the run had to be thrown away. The founder had not known a test was running. Before any measurement that depends on where the pointer is or what is on screen: say so in chat and wait for "hands off", or run it while the user is away; and read every capture for something the script did not do before trusting it.
 
 ## Related
 

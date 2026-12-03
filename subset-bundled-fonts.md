@@ -1,7 +1,7 @@
 ---
 stack: [any, android, web, ios, fonts, assets, performance]
 kind: howto
-last_verified: 2026-08-09
+last_verified: 2026-12-02
 ---
 
 # "Bundling webfonts costs megabytes" is folklore — measure it, then subset it
@@ -69,7 +69,9 @@ Do not guess the ranges from a chart. Derive them:
 - **Variable font:** one file serves every weight along an axis. Subset once, done.
 - **Static family:** one file per weight, and every one of them carries the full language coverage. This is where multi-megabyte numbers actually come from.
 
-If a family has a variable release, take it. If it does not, the per-weight cost is real and you should ship only the weights the design uses — adding a Medium "for completeness" is another whole file.
+If a family has a variable release, take it — **unless you are replacing a static import and want nothing to look different** (Playmoir, 2026-12-02, moving four Google Fonts families in-house). A page that loaded, say, Exo 2 at 300/400/600 never drew a real 500 or 700: by the CSS font-matching rules a request for 500 falls back to 400 and one for 700 to 600. A variable file draws them for real, so every `font-medium` and `font-bold` on the page thickens. To make the swap invisible, ship static files at exactly the old weights (`@fontsource/<family>/<weight>.css`), with the same family names, so no CSS changes; move to the variable file on purpose, as a design change, later.
+
+If it does not, the per-weight cost is real and you should ship only the weights the design uses — adding a Medium "for completeness" is another whole file.
 
 **The trap on the variable side:** the renderer needs the axis pinned per weight, or it loads the file at its default weight and *synthesises* the rest. You get a "bold" that is a smeared regular. In Compose that means one `Font(...)` per weight with `variationSettings = FontVariation.Settings(FontVariation.weight(w))`; on the web it is `font-variation-settings` / a correctly declared `@font-face` weight range. Whatever the platform, verify a real bold is being loaded rather than faked — the two look similar in a screenshot and different at a glance in person.
 
