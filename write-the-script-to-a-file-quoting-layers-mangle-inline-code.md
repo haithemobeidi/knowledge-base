@@ -1,7 +1,7 @@
 ---
 stack: [bash, shell, python, agents, windows]
 kind: gotcha
-last_verified: 2026-11-29
+last_verified: 2026-12-02
 ---
 
 # Inline code passed through a shell layer gets mangled: write the script to a file and run it
@@ -19,6 +19,7 @@ Each layer (the tool's command string, bash's parser, the heredoc's quoting, Pyt
 - Write patch scripts to a scratch file, then run them. The editor writes the bytes exactly.
 - Make every exact-match edit assert that it matched once (`assert s.count(old) == 1`), so a mangled pattern fails loudly instead of doing nothing.
 - For a one-word or one-line change, use the editor's replace tool, not a script.
+- **Never write a file that holds regex or backslashes through a heredoc or `printf`.** On Git Bash (Nuveen, 2026-10-05) a Python regex's `\b` and `\2` landed in the file as the bytes 0x08 and 0x02, and `printf` turned `tools\run_month.py` into a carriage return. Nothing failed until the code misbehaved. Write such files with the editor's write tool.
 
 ## Related
 

@@ -1,7 +1,7 @@
 ---
 stack: [claude-code, claude-in-chrome, chrome, browser-automation, javascript]
 kind: gotcha
-last_verified: 2026-12-01
+last_verified: 2026-12-02
 ---
 
 # Claude in Chrome: pick the right browser first, return no query strings, load local scripts through a file input, use a second profile for a second account, open local pages yourself, record tests as GIFs, switch pages inside the app when a draft is open, and read live data before the site signs you out
@@ -145,6 +145,30 @@ Setting `body.innerHTML = ...` on Gmail's compose field throws "This document re
 - Type **To** and **Subject** with real key events; confirm a recipient with Tab. They tokenise correctly that way.
 - A recipient check can read Google's "outside your organization" warning, which names the address.
 - A Chrome profile can carry several Gmail accounts at `/u/0`, `/u/1`, `/u/2`: read the account from `document.title` first (see section 9).
+
+*Nuveen monthly reports, 2026-12-02: 17 drafts with attachments made in one run.* Two more ways that held up:
+
+- **A synthetic paste keeps rich formatting.** Focus the body and dispatch `new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true})` where `dt = new DataTransfer()` carries `text/html` (and `text/plain`). Gmail inserts it itself: lists, bold and links all survived and saved with the draft. `execCommand("insertHTML")` hits the same TrustedHTML error as `innerHTML`.
+- **Recipients from a script:** focus the To (or Cc, after clicking "Add Cc recipients") input and `document.execCommand("insertText", false, "a@x.com, b@y.com, ")`. Gmail parses the list into recipients. The collapsed compose header then shows only the To chips ("+2 more"), so **verify the saved draft with search operators** instead of the DOM: `in:drafts cc:<address>` must return exactly the drafts that should carry it.
+- **Attachments:** the compose window already holds a hidden `input[name=Filedata]`; `file_upload` to it attaches without a picker.
+- **A Gmail `@`-mention in the body adds that person to To.** When a template says "reach out to @Name" meaning "here is her address", write a plain `mailto:` link instead, and check To and Cc before saving (Nuveen, 2026-11-02).
+
+## 10b. An app that makes its file input on click: hold the input instead of opening the picker
+
+*Nuveen monthly reports, Google Drive, 2026-12-02.* Drive's **New > File upload** creates a hidden `<input type=file>` and calls `.click()` on it, which opens the native file dialog the agent can't drive. Override the click for file inputs first, then click the menu item:
+
+```js
+HTMLInputElement.prototype.click = function () {
+  if (this.type === "file") { this.id = "agent-held"; if (!this.isConnected) document.body.appendChild(this); return; }
+  /* else call the saved original */
+};
+```
+
+(`showPicker` and a dispatched `click` event need the same treatment.) `find` then returns the held input, `file_upload` sets the files, and the app uploads exactly as if the user had picked them; 18 files went in one call, under the 10 MB cap. Reload the page afterwards so the override is gone.
+
+## 10c. A doc made through a connector lives on that connector's account
+
+*Nuveen, 2026-11-02.* A Claude Docs doc created by a session whose connector is the personal claude.ai account showed "Page not found" in a browser signed in to the work account. For a hand-off across accounts, also write a local text file the user can paste.
 
 ## 11. Bulk-scheduling posts: upload cap, slow switches, odd characters, calendars
 

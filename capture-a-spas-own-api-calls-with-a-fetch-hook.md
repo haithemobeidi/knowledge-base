@@ -1,7 +1,7 @@
 ---
 stack: [web, javascript, browser-automation, graphql, spa, claude-in-chrome]
 kind: technique
-last_verified: 2026-11-17
+last_verified: 2026-12-02
 ---
 
 # To learn the exact API calls a single-page app makes, hook fetch and XHR, then move the app with pushState so the hook survives
@@ -70,6 +70,17 @@ await gq(j.query, { ...j.variables, filter: { items: [{ field: 'email', operator
 ```
 
 Replay the captured query whole (it often carries fragments) and change only the variables.
+
+### Making it a monthly tool (Nuveen reports on Mixpanel boards, 2026-10 to 12)
+
+The same idea, built into a private MV3 extension, replaced a 3-hour monthly export job:
+
+- **Hook at `document_start` in the MAIN world** (a content script), so the app's first requests are captured too; keep the page's `Authorization` header in memory only and replay with it.
+- **Record once, replay with new parameters.** Store each query's body with its date range cleared and the site's identifier swapped for a token; each month, fill in the dates and the site and POST it.
+- **Tripwire before every run:** compare the definition (filters, metric, breakdown) of the live board's own query with the recording. If someone changed the board, stop and ask for a re-record instead of pulling stale queries.
+- **Tell look-alike queries apart by the request's own ID header.** A board had three queries with the same metric and breakdown (only one was the tenant tile); each request carried a `Bookmark-ID` header naming its tile, so the recorder pins that one by ID instead of guessing by shape.
+- **Prove it by replaying a past period** and diffing against what was actually delivered, cell for cell, before trusting it.
+- An injected hook installed after load misses tiles that already ran; change the view (date range, scroll lazy tiles into view) to make the app ask again.
 
 ## Traps
 

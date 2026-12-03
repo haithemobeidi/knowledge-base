@@ -1,7 +1,7 @@
 ---
 stack: [chrome, web, javascript, browser-automation, bookmarklet, downloads]
 kind: gotcha
-last_verified: 2026-11-17
+last_verified: 2026-12-02
 ---
 
 # Chrome lets a page save one file on its own; the next one waits on a prompt until the user clicks
@@ -39,6 +39,14 @@ For contrast, an injected export script in another tab built a 4 MB gzip and sav
 - **One button per file, clicked by the user.** A real click resets the limit, so each press saves one file. Label the buttons so it's obvious what each saves.
 - **Don't trust the click.** If you can see the Downloads folder (an agent with shell access can), check that the file arrived. If you can't, tell the user which button to click instead of saying "saved".
 - **Leave the prompt to the user.** Allowing multiple downloads is a permission. Say what the prompt will ask and let them answer it.
+
+## The held download is already on disk, as a `.tmp`
+
+*Nuveen monthly reports, Mixpanel CSV exports, 2026-10-05, 11-02 and 12-02.* When a site's second and later exports are held, Chrome has usually written them in full already, as `Downloads/<guid>.tmp` (not `.crdownload`), and waits on the prompt or a Save dialog before renaming them. The content is complete: an export of 822 users had 822 rows. An agent with shell access can read the header line to tell which export is which, copy the file to its real name, and carry on. Two side effects:
+
+- **Deleting the `.tmp` makes Chrome mark those downloads "failed"**, and the user sees failed saves in the bar. Tell them up front that this is expected.
+- **The user answering the prompt mid-run renames the files** with stale names ("work-orders (4).csv"). Ask them to leave the prompt alone until the run ends, then dismiss it.
+- The first export from a page lands normally, and in a folder Chrome remembers from the last save (here `Downloads/Nuveen`, not `Downloads`); look there too.
 
 ## Related
 
