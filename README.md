@@ -59,6 +59,7 @@ Do **not** copy the lesson files, `DECISIONS.md`, `references.md`, or this READM
 
 ## Lessons
 
+- [read-observability-tools-through-the-signed-in-browser.md](./read-observability-tools-through-the-signed-in-browser.md) — When a logging tool's API answers 401, read its log search by URL in the signed-in tab: the URL holds the query and window, rows and the side panel hold the JSON; prove an empty search with a known event.
 - [redesign-as-a-second-ui-tree-behind-a-folded-switch.md](./redesign-as-a-second-ui-tree-behind-a-folded-switch.md) — Port a redesign on `main` as a second UI tree behind a build-folded switch, logic extracted not copied, a removal manifest and a boundary script turning the cut-over into checked deletions; prove the release drops it with a sentinel and a positive control
 - [crisp-small-round-ui-in-chromium.md](./crisp-small-round-ui-in-chromium.md) — Four traps that made a small nav circle look off, flat and aliased: a composited layer on a half pixel, `left` measured inside the border, a 1px bright arc stepping, a shadow seam; judge by edge pixel values
 - [case-insensitive-disk-new-sibling-hijacks-an-extensionless-import.md](./case-insensitive-disk-new-sibling-hijacks-an-extensionless-import.md) — A new `toast.ts` beside `Toast.tsx` takes over `import './Toast'` on Windows/macOS (`.ts` resolves first); never name a sibling apart by case or extension only

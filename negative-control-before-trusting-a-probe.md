@@ -1,7 +1,7 @@
 ---
 stack: [any, verification, testing, http, spa, debugging, process]
 kind: gotcha
-last_verified: 2026-11-13
+last_verified: 2026-12-02
 ---
 
 # A 200 is not an existence check — run the negative control before trusting any probe
@@ -112,6 +112,14 @@ Two rules of thumb fall out:
 
 - **A user staring at the screen outranks a unanimous probe census.** "I'm looking at it" is a positive instance handed to you for free — treat it as the control, not as noise to argue with. The correct response is "my instrument must be blind — where's the pipeline it can't see," never "the API says otherwise."
 - **Before publishing a negative ("X doesn't exist", "none are affected"), name the population your probe can actually see** and check it matches the population your claim is about. "No logo in the store pipeline" was always true; "no logo exists" never followed from it.
+
+## Before a bulk write: a positive control for its side effects, and a script that fails closed (Dec 2026)
+
+One-liner: prove a bulk action is silent by running the action that is known to notify next to it on a test record, then watch the delivery logs for both.
+
+- The question was whether cancelling 172 maintenance tasks would email their five assignees. On a sandbox record: assign it to a test account (known to notify), then cancel it 13 seconds later. The mail logs (SES send and delivery events) and the phone's notification list (`adb shell dumpsys notification --noredact`, filtered to the app) showed the assign email and push within 2 seconds and nothing for the cancel. Without the assign as the positive control, an empty log would only have meant "nothing found".
+- The script itself was run on the sandbox first. It re-reads live state and stops, changing nothing, if any listed ID is no longer eligible; it sends only the one field; it stops on the first reply it doesn't recognise. Its first sandbox run misread the mutation's reply (a list, not an object) and stopped after one record, which is exactly why it ran there first.
+- Before and after, compare a hash of the sorted ID lists against the backup: the cancelled set and the kept set each matched exactly.
 
 ## When the probe cannot be made honest
 

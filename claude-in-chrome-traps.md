@@ -185,6 +185,11 @@ Scheduling 42 social posts across TikTok Studio, YouTube Studio and Instagram th
 
 Typing a query into Slack's web search and pressing Enter before the text had finished landing opened the highlighted suggestion (the To-dos page) instead of running the search (2026-11-25). Nothing was posted, but in an app where the agent must never send, any keystroke that lands outside the query field is a risk. Before Enter, check that focus is in the search input and that its value is the complete query.
 
+## 13. React-select options ignore synthetic clicks; one profile's OAuth can fail alone (Dec 2026)
+
+- A react-select dropdown opened from code, then an option clicked with `element.click()`, changed nothing. Open it from code if needed, but click the option with the mouse (`computer` left_click on its ref), then confirm the field shows the value before saving.
+- A Google sign-in to a SaaS app failed in one Chrome profile, also in its incognito window, with a server error, while the same account worked in another profile and on colleagues' machines. The cause was never found. Splitting the work across the two connected browsers (select each by deviceId) kept the day moving.
+
 ## Related
 
 - [[audit-a-web-apps-ui-from-an-injected-script]]: the kind of script this loads.

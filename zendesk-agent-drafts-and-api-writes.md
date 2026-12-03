@@ -1,7 +1,7 @@
 ---
 stack: [zendesk, customer-support, llm-agents, browser-automation]
 kind: gotcha
-last_verified: 2026-12-01
+last_verified: 2026-12-02
 ---
 
 # Zendesk: AI drafts must leave out the sign-off, and writes through /api/v2 can fire "via API" triggers
@@ -50,6 +50,16 @@ last_verified: 2026-12-01
 - **Drafts live only in the browser that typed them** (IndexedDB `omnichannel-drafts`). They never reach the user's other devices, and an already-sent draft can reappear in the composer. Keep the draft text somewhere durable, and compare what's in the box with the last sent reply before typing. A Dec 1 check that worked: strip both to letters and digits (the API's `plain_body` carries `&nbsp;`), confirm the box's text is contained in the sent comment, and only then clear it with real keystrokes.
 - **Formatted text goes in as a paste.** Typed text loses bold. Focus the composer, check `document.activeElement.isContentEditable` and that it's empty, then dispatch a `ClipboardEvent('paste')` carrying `text/html`. Join paragraphs with an empty `<p><br></p>`, or they render with no gap.
 - **Never clear it with `execCommand`.** A select-all range plus `document.execCommand('delete')` destroyed the editor: zero editable elements, toolbar gone, and the next paste stacked onto the saved draft. Recovery: force-reload the ticket (the local draft comes back), click into the composer, send real keystrokes (Ctrl+A, Delete), check the length is 0, then paste. A reload also drops CCs added in that session; re-add them.
+
+## A keyword trigger fires on a template label (Dec 2026)
+
+One-liner: a trigger on "comment contains urgent" fires on "Urgent? No" too; fix the template wording, because the field it sets may not be undoable.
+
+- Seen on a support helpdesk: an escalation note built from a macro carried the line "Urgent? No (sev4)". The account's keyword trigger (any comment containing "urgent" → priority Urgent) fired on it. The ticket audit showed the change as `via: rule` in the same audit as the note.
+- The Priority field was deactivated in the account, so the agent workspace had no control to set it back, and an API write would have fired the account's API-scoped rules on that ticket. Nothing read priority, so it was left.
+- Fix the source: rename the label ("Time-sensitive?") in the macro and in any note template a person or an agent fills in. Check macros against keyword triggers by searching macro actions for each trigger word (`/api/v2/macros.json`, grep the actions).
+
+Also from that day: an end user's display name in the user profile saves when the field loses focus (Tab or a click elsewhere), not on Enter. Re-read the user through the API to confirm.
 
 ## Related
 

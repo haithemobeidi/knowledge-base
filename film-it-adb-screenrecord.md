@@ -1,7 +1,7 @@
 ---
 stack: [android, adb, animation, debugging, testing]
 kind: pattern
-last_verified: 2026-09-27
+last_verified: 2026-12-02
 ---
 
 # Film it before reasoning about it: `adb screenrecord` → every frame → a step scan, plus the device traps that return wrong evidence
@@ -56,6 +56,13 @@ The Android 17 cache-clear behaviour was seen on one device; check yours before 
 - **A flow that needs the phone needs the owner's hands.** Before planning around it, confirm the owner wants the flow at all: a mobile-only step (TikTok's reply-with-video was the example) is worth a question before the phone is needed.
 - **The outer display is logical display 0.** `screencap` needs `-d <physical display id>` (as the table above says).
 - **A pushed video shows in the gallery only after a media scan:** broadcast `MEDIA_SCANNER_SCAN_FILE` for it and confirm with `content query --uri content://media/external/video/media`. Clean up afterwards with `rm` plus `content delete`.
+
+## Driving and checking a phone over wireless adb (Dec 2026)
+
+- A foldable has several displays: `adb shell screencap -d <display id>` for the outer one (`dumpsys SurfaceFlinger --display-id` lists them), or the capture is black.
+- From Git Bash on Windows, `export MSYS_NO_PATHCONV=1` before adb commands, or device paths like `/sdcard/x.png` are rewritten into Windows paths.
+- Tap from a half-size screenshot by scaling coordinates back (`input tap x*2 y*2`).
+- To prove which notifications arrived and when: `adb shell dumpsys notification --noredact`, keep only the records whose `pkg=` is the app, and read `android.title`, `android.text` and `when=` (epoch ms). That is stronger evidence than a screenshot of the shade.
 
 ## Related
 
