@@ -1,7 +1,7 @@
 ---
 stack: [css, react, animation, web-platform]
 kind: gotcha
-last_verified: 2026-09-02
+last_verified: 2026-12-03
 ---
 
 # A cross-fade "flash" is a luminance gap, not a visibility problem
@@ -121,6 +121,10 @@ The instinct on a transition artifact is to reach for timing — make it faster,
 And it's worth asking early whether the platform already does this, because for the "swap one full-screen view for another" case it now does, natively and better.
 
 ## What NOT to do
+
+## Stacked layers each need an opaque base, or the one beneath leaks through and its removal is a second event
+
+Fix B's "incoming on top, outgoing held underneath" has a trap when the incoming layer is not fully opaque everywhere. Playmoir's backdrop (2026-12-03) faded a new game's art in over the old one and dropped the old layer 900 ms later; but the art fades out at its bottom into a translucent glow and tint, so 3-7% of the *old* game's colours showed through that band until the drop, then shifted in one frame. Measured on the founder's recording with ffmpeg `signalstats` on cropped regions: the step sat 27 frames (0.9 s) after every swap, only in the fade-out band; an amplified difference image (`blend=difference`, ×12) showed the previous game's streak. Fix: give every layer the page colour as its background. The resting look is identical, and nothing beneath can show.
 
 - **Don't fix a cross-fade flash with timing.** If shortening the outgoing layer clears the ghost but leaves the pulse, no duration will help — the gap is structural.
 - **Don't hold the outgoing layer at full opacity to close the gap** without checking perceived responsiveness. It works, and it converts your flash into apparent input lag, which is worse.

@@ -1,7 +1,7 @@
 ---
 stack: [windows, webview2, chromium, animation, debugging, screen-capture, ffmpeg]
 kind: gotcha
-last_verified: 2026-09-02
+last_verified: 2026-12-03
 ---
 
 # A screen recording can show a brightness "pop" that is not on the display
@@ -53,6 +53,10 @@ ffmpeg -v error -i rec.mp4 -vf "fps=3,crop=16:200:2:800,scale=1:1,format=gray" \
 # contact sheet to find the beat (5 columns; drawtext needs fontconfig, skip it)
 ffmpeg -v error -ss 0.30 -t 1.0 -i rec.mp4 -vf "scale=400:-1,tile=5x6:padding=4" sheet_%02d.png
 ```
+
+## Put a control region on something that never changes
+
+Before believing a brightness jump in a recording, measure a region whose pixels cannot change (a still cover, a static label) beside the region you suspect. In Playmoir's recording (2026-12-03) whole-window jumps of about 50% in single frames moved a still cover with them, which read 117 to 182 where a screenshot of it read 215: the jump was the capture or Windows' display path, not the app. Without the control it looked exactly like the bug being chased.
 
 ## What the recording still told us
 
