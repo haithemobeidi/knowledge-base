@@ -1,7 +1,7 @@
 ---
 stack: [tauri, react, webview2]
 kind: gotcha
-last_verified: 2026-12-02
+last_verified: 2026-12-05
 ---
 
 # WebView2 + React render traps — gotchas that don't exist in Chrome dev
@@ -353,6 +353,8 @@ For each match, look at every `useState` in the file. If a state variable is set
 **Fix:** don't sample pixels through the DOM at all. Route pixel reads through the backend: a Rust command reads the file bytes → return them (or hand back a `blob:` URL created from the bytes) → decode into an `ImageBitmap`/`Image` from the blob → canvas sampling is taint-free, because blob URLs share the page's origin. Keep the DOM `<img>` for display only.
 
 **Rule of thumb:** any "read pixels back" feature in a Tauri app needs the bytes route from day one. Audit for it: `grep -rn "getImageData" src/` and check what origin each source image actually loads from.
+
+**Correction (2026-12-05, verified in source and live):** the asset protocol is a different origin, but it is not CORS-less. Tauri 2 (read in `tauri-2.10.3/src/protocol/asset.rs`) answers every asset response with `Access-Control-Allow-Origin` set to the window's own origin, computed in `manager/webview.rs` (`http://localhost:1420` in dev, `http://tauri.localhost` for the built app on Windows). So the taint comes from *how the pixels are loaded*, not from the asset protocol itself: an `<img>` with no `crossOrigin` makes no CORS request and still taints the canvas, but `fetch(assetUrl)` is a CORS request that the header satisfies, and `createImageBitmap(await res.blob())` gives an untainted bitmap. No Rust command is needed for local files. Steam's CDN, and any other host that sends no CORS header, still needs the bytes route through the backend. Playmoir's bright-art dim reads local art the first way and remote art the second (`packages/frontend/src/redesign/backdrop/artLuminance.ts`). The tester measured five local Steam `library_hero.jpg` files through `fetch` with no error. Check the header on your Tauri version before you rely on it: it is in the protocol's source, not the docs.
 
 **The other half (2026-12-02):** a tainted canvas can still be SHOWN, and drawn into another canvas. So an expensive effect that needs no pixel reads can be precomputed from CORS-less art: Playmoir's backdrop glow (the art behind `blur(70px)`) is drawn once per game per launch into a 160×90 canvas with `ctx.filter = 'blur(6px) saturate(1.5) brightness(0.75)'`, cached in memory, copied into each layer's canvas with `drawImage`, and scaled up by CSS; a bilinear upscale of a blurred picture is smooth at any size, and the GPU never runs a live full-window blur. (`packages/frontend/src/redesign/backdrop/artGlow.ts`.)
 
