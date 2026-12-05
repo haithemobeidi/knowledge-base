@@ -106,6 +106,18 @@ It's also compositor-work on textures rather than two animating DOM trees, which
 6. **Reduced motion needs explicit wiring.** The default cross-fade is animation; if your app has its own motion-preference system (not just the media query), bridge it — see `motion-design-token-system.md`, which covers why a media query alone under-covers.
 7. Availability: same-document view transitions reached **Baseline "Newly available" on 2025-10-14**. Chromium (Chrome/Edge) from 111, WebKit from Safari 18, Gecko later still — sources disagree on the exact Firefox version, so check before relying on it there. Chromium-based webviews (Electron, Tauri's WebView2) inherit it, so desktop shells have had it since well before the web-at-large baseline. Note Firefox's initial implementation omitted view-transition *types*.
 
+## Keeping one element live through the cross-fade
+
+The screen cross-fade shows two frozen snapshots, so anything you start animating at the click (Playmoir's ghost rising out of a clicked cover, 2026-12-03) is hidden behind the old snapshot for the whole transition. Give the moving element (or its still frame) its own `view-transition-name`, then hide its old copy and let its new copy be the live rendering:
+
+```css
+.ghost { view-transition-name: ghost; }
+::view-transition-old(ghost) { display: none; }
+::view-transition-new(ghost) { animation: none; }
+```
+
+The new view of a named element is a live rendering, so its own Web Animation plays through the screen's fade, the same way a nav bar that must not fade is excluded. One name per element on the page at a time, or the transition is skipped.
+
 ## The opposite error: a half-transparent layer faded in over another makes the pair brighter, then darker
 
 The luminance gap above is two layers adding up to LESS than full coverage. The mirror case adds up to MORE light. Take a glow, scrim or tint that is meant to sit at 0.5 opacity and change its source by fading the new one in over the old one: while both are present, two layers at 0.5 stack to 0.75 (`1 − 0.5 × 0.5`), so the glow gets brighter mid-change, then drops back when the old layer is removed. On the Playmoir site (social track, 2026-11-14) the user saw the glow "settle" after a switch.
