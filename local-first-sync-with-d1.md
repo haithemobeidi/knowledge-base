@@ -1,7 +1,7 @@
 ---
 stack: [cloudflare-worker, d1, sqlite, tauri, android, kotlin]
 kind: architecture
-last_verified: 2026-08-12
+last_verified: 2026-12-07
 ---
 
 # Local-First Sync to Cloudflare D1 — Patterns that survived contact with reality
@@ -430,6 +430,12 @@ The tell: bypassed writes revert PARTIALLY along column-ownership lines; queued-
 clobbered writes revert wholesale and then reappear on the next push.
 
 ---
+
+## Pattern 15: A fresh local write can lose to the sync stream's echo of an older one — shield it for a window
+
+Seen with off-the-shelf sync (PowerSync, a local replica mirrored into the app's own SQLite by a watch), Playmoir 2026-12-07. A synced field set and then undone within half a second ("let this game go", then Undo) was overwritten about 3 seconds later: the stream delivered the server's copy from after the first write but before the undo, the down-mirror wrote it over the local undo, and the right value only arrived about 26 seconds later. The cloud was correct throughout; only the device's copy was stale. A 50 ms poll of the local value, recording each change with its time, is what showed exactly when the flip came and from where.
+
+The fix is the same shape as Pattern 14's replay, scoped to the rows the user just touched: mark the row as pending when it is written locally, and have the down-mirror keep the local value for that column while the mark holds (`CASE WHEN id IN (pending) THEN local ELSE incoming END`, and the same in the "has it changed" comparison). Release the mark by time: long enough to outlive the stream's lag (60 s covered a 3 s stale echo and a 26 s correction), short enough that a change made on another device lands at the next delivery after it. Never use "newer updated_at wins": the mirror itself stamps `updated_at` on every write, so local would look newer forever.
 
 ## What NOT to do
 

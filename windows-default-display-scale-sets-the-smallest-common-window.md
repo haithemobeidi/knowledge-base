@@ -1,7 +1,7 @@
 ---
 stack: [windows, desktop, design, responsive, tauri]
 kind: technique
-last_verified: 2026-12-03
+last_verified: 2026-12-07
 ---
 
 # A desktop app's "small screen" is the display-scaled work area: 13-14 inch 1080p laptops default to 150%, a maximized window of about 1280 × 672
@@ -37,6 +37,12 @@ The formula itself is an image on that page. **zoom = (native DPI / 96) × (view
 | 24" 1080p / 27" 1440p desktop | < 1.2 | 100% | 1920 × 1032 / 2560 × 1392 |
 
 How common: Steam's Hardware Survey (November 2026) puts 1920 × 1080 on 49.92% of primary displays and 2560 × 1440 on 22.25%. The survey reports physical resolution only and does not split laptops from desktops, so the desktop monitors at 100% are likely the most common windows and the 13-14 inch laptop is the smallest common one.
+
+## Two consequences for layout (Playmoir, 2026-12-06/07)
+
+**The default window is a maximized 16:9 one, not a fixed tall size.** A fixed default like 1440 × 1220 does not fit a maximized 1080p screen (about 1920 × 1032 of layout pixels after the taskbar), and on that screen most users maximize anyway. Design the default layout for the maximized 16:9 window first and treat a fixed size as one case among many.
+
+**A "narrow window" breakpoint that stacks content vertically must also check height.** The 13-14 inch laptop above is narrow (1280) *and* short (672): a rule that stacks a shelf under the hero whenever the window is under 1300 wide ran the shelf into the hero there. Stack only when there is height for it (in Playmoir: under 1300 wide *and* over 940 tall), and keep the wide layout's one row, tightened, on a window that is narrow and short. Measure the gap at the threshold on both sides: at 910 tall the stacked shelf cleared the hero by 4 px, which is why the line moved from 900 to 940.
 
 ## Caveats
 

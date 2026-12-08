@@ -1,7 +1,7 @@
 ---
 stack: [windows, edge, chromium, testing, privacy]
 kind: gotcha
-last_verified: 2026-12-02
+last_verified: 2026-12-07
 ---
 
 # A fresh headless Edge profile on Windows signs itself into your Microsoft account and syncs your tabs and extensions
@@ -36,3 +36,7 @@ With those flags, the same harness listed only its own page, and the folder held
 The scratch folder sat in a temp directory with the user's synced session data in it, and anything the harness did ran inside the user's signed-in browser state. Treat a browser profile as the user's data: never create one that can sign in, and clean it up. If it happens, stop the process (by its PID, never by image name, which can kill the user's own browser), delete the folder, and tell the user.
 
 Related: `film-an-animated-html-page-into-video.md` (another headless Edge harness), `claude-in-chrome-traps.md`.
+
+## Using it to test a mock at sizes your screen cannot show (2026-12-06)
+
+A static HTML mock is judged at window sizes the designer's monitor may not have (a 1280 × 672 laptop, a 3440 × 1440 ultrawide, a vertical 1080 × 1920). Start the headless browser with `--remote-debugging-port` (and the flags above), set the viewport through the DevTools protocol (`Emulation.setDeviceMetricsOverride`), and measure with `getBoundingClientRect` and `Page.captureScreenshot` per size. The same CDP channel drives a running WebView2 app (Tauri) to resize its real window and read the DOM; there the window's outer size is about 16 px wider and 9 px taller than the viewport, and the OS clamps heights to the screen.
