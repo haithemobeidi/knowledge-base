@@ -1,7 +1,7 @@
 ---
 stack: [zendesk, customer-support, llm-agents, browser-automation]
 kind: gotcha
-last_verified: 2026-12-02
+last_verified: 2026-12-08
 ---
 
 # Zendesk: AI drafts must leave out the sign-off, and writes through /api/v2 can fire "via API" triggers
@@ -60,6 +60,13 @@ One-liner: a trigger on "comment contains urgent" fires on "Urgent? No" too; fix
 - Fix the source: rename the label ("Time-sensitive?") in the macro and in any note template a person or an agent fills in. Check macros against keyword triggers by searching macro actions for each trigger word (`/api/v2/macros.json`, grep the actions).
 
 Also from that day: an end user's display name in the user profile saves when the field loses focus (Tab or a click elsewhere), not on Enter. Re-read the user through the API to confirm.
+
+## A closed ticket only takes a follow-up, and triggers run on it as a new ticket (Dec 2026)
+
+- A **Closed** ticket can't be replied to or reopened, by agents or the API. The agent workspace's **Create follow-up** opens a new-ticket form linked to it (`via.source.from.ticket_id`), and nothing exists until it's submitted.
+- The form copies the old ticket's custom fields and tags: on one instance that included the satisfaction-survey tags and the old Resolution value. Check the side panel before submitting.
+- Triggers treat it as a brand-new ticket. The assignee set on the form was changed twice by routing triggers inside the same create audit (agent → AI agent's user → another agent), because the tier field the routing reads wasn't set in that save. Read the new ticket's assignee and tags back after submit (the first audit shows every change).
+- Use: reaching out after a bad satisfaction rating on a ticket that has already closed. Submitting it Solved also starts the survey timer again unless the survey rule's skip tag is set.
 
 ## Related
 
