@@ -1,7 +1,7 @@
 ---
 stack: [zendesk, customer-support, llm-agents, browser-automation]
 kind: gotcha
-last_verified: 2026-12-08
+last_verified: 2026-12-09
 ---
 
 # Zendesk: AI drafts must leave out the sign-off, and writes through /api/v2 can fire "via API" triggers
@@ -67,6 +67,15 @@ Also from that day: an end user's display name in the user profile saves when th
 - The form copies the old ticket's custom fields and tags: on one instance that included the satisfaction-survey tags and the old Resolution value. Check the side panel before submitting.
 - Triggers treat it as a brand-new ticket. The assignee set on the form was changed twice by routing triggers inside the same create audit (agent → AI agent's user → another agent), because the tier field the routing reads wasn't set in that save. Read the new ticket's assignee and tags back after submit (the first audit shows every change).
 - Use: reaching out after a bad satisfaction rating on a ticket that has already closed. Submitting it Solved also starts the survey timer again unless the survey rule's skip tag is set.
+
+## More workspace traps (Dec 2026)
+
+- **A custom status reads back as its category.** With custom ticket statuses on, the API's `status` field returns the category, not the name: an "On Hold" save reads back as `pending`, and "Waiting for Property Team" also as `pending`. Read `custom_status_id` and look up its `agent_label` (`/api/v2/custom_statuses.json`) before calling a save wrong or redoing it.
+- **"Ticket updated" while you hold unsaved edits means a teammate saved.** Saving anyway fights their change. Reload the ticket (your unsaved field edits are lost; the draft text survives) and re-apply.
+- **Admin Center's macro comment editor is inside an iframe.** A synthetic paste has to be built with the iframe window's own `DataTransfer` and `ClipboardEvent` and dispatched on the iframe document's active element; the parent window's constructors don't reach it.
+- **Lists:** typing "2." yourself on the second line gives "2. 2."; type "1. " once and press Enter (see "Lists in the composer" above).
+- **A draft that "isn't in the composer"** was typed in another tab's or browser's composer: drafts live in that browser (see "The composer from a script"). Keep every draft's text somewhere durable so it can be retyped.
+- **Closed tickets can't be tagged or edited**, so a "tag every ticket like this" process starts from today; past cases go on an outside list.
 
 ## Related
 

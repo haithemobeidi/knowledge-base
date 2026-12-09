@@ -1,7 +1,7 @@
 ---
 stack: [llm, llm-agents, customer-support, claude-code, prompt-engineering]
 kind: pattern
-last_verified: 2026-11-18
+last_verified: 2026-12-09
 ---
 
 # A supervised support agent: modular knowledge behind a router prompt, one risk test for assumptions, autonomy earned per action
@@ -74,6 +74,15 @@ First run here: five tickets, zero writes attempted, five drafts. Once the human
 ## Check the agent by rerunning it
 
 After changing the knowledge, rerun a fresh agent on a ticket the human already handled, with the same inputs. Compare its plan and reply with what was done. Here, the old prompt's draft asked which tenant. The reworked one picked the right tenant, changed only that field and flagged a wrong resolution value. It also asked on its own for the access-control mapping a person would check.
+
+## Say only what has happened (Dec 2026)
+
+Three slips from live work, each caught by the person supervising:
+- **A send-ready "Done" before the action.** A reply saying a change was made was staged in the composer before the change ran; one click would have sent a false statement. Stage it after the action and its re-read, or word it as a plan, or put a DO NOT SEND first line on it.
+- **"The record notes it" before the record existed.** The agent told the user the case file held a fact before writing it. Report a write only after it has happened and been read back.
+- **A code-aware assistant's arithmetic.** A product bot that can read the code called a due-date shift "about 50 coverage hours" from its own rough calculation and said it was expected; recomputed against the record it was 27 h 22 m, and the right count proved the bug. Recompute any number before repeating it.
+
+The same rule covers subagents: their findings come back as confidently as the main session's, so the load-bearing ones are re-run, from the exact query, before anything is sent.
 
 ## Related
 

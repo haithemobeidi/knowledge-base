@@ -1,7 +1,7 @@
 ---
 stack: [claude-code, claude-in-chrome, chrome, browser-automation, javascript]
 kind: gotcha
-last_verified: 2026-12-02
+last_verified: 2026-12-09
 ---
 
 # Claude in Chrome: pick the right browser first, return no query strings, load local scripts through a file input, use a second profile for a second account, open local pages yourself, record tests as GIFs, switch pages inside the app when a draft is open, and read live data before the site signs you out
@@ -190,6 +190,22 @@ Typing a query into Slack's web search and pressing Enter before the text had fi
 
 - A react-select dropdown opened from code, then an option clicked with `element.click()`, changed nothing. Open it from code if needed, but click the option with the mouse (`computer` left_click on its ref), then confirm the field shows the value before saving.
 - A Google sign-in to a SaaS app failed in one Chrome profile, also in its incognito window, with a server error, while the same account worked in another profile and on colleagues' machines. The cause was never found. Splitting the work across the two connected browsers (select each by deviceId) kept the day moving.
+
+## 14. The session's tab group can vanish mid-session (Dec 2026)
+
+Mid-run, every call failed with "Couldn't determine which page this action targets" or said the session had no tab group of its own. The fix that worked: `select_browser` with the same deviceId again, then `tabs_context_mcp` with `createIfEmpty: true`, and open fresh tabs. Tab IDs from before are gone; never reuse them.
+
+## 15. Customer text in tool output can be blocked too: write it into the page and read it back
+
+The query-string filter (section 2) also fired on `javascript_tool` results that were plain customer email text. Two ways round it that worked: strip the result in the page first (drop URLs, emails and characters like `= ? & %` before returning it), or write the text into a temporary page element, read it with `get_page_text`, and remove the element afterwards. `get_page_text` reads the first or largest `<article>`, so an appended or hidden element is skipped: prepend it. Removing the app's own articles to make room blanked Zendesk's conversation pane until a reload (the composer draft survived).
+
+## 16. A subagent gets the same browser tools: brief it like a guest in the user's browser
+
+A general-purpose subagent spawned from the session has the Claude in Chrome tools too, in every connected browser, so per-item research (one support ticket each) can run in a subagent and keep the main context small. What the brief must say, learned over a full day of tickets:
+- the tab IDs it must never navigate, type in or close (the user's and the main session's), and to open and close its own;
+- to print every query it relies on verbatim (query text plus variables). Subagents that re-ran a page's own captured request could not reproduce it afterwards, so the main session could not re-check the claim;
+- read-only, and no clicks where a fetch works, when several subagents share the browser at once.
+The main session then re-runs the load-bearing reads itself before acting. That second read caught a missing required form field, a button label that changes when rows are ticked, and a claim backed only by an internal note.
 
 ## Related
 

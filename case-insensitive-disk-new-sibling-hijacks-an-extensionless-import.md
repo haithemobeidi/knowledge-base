@@ -1,7 +1,7 @@
 ---
 stack: [typescript, vite, windows, macos]
 kind: gotcha
-last_verified: 2026-12-02
+last_verified: 2026-12-07
 ---
 
 # On a case-insensitive disk, a new `toast.ts` beside `Toast.tsx` hijacks `import … from './Toast'`
@@ -11,3 +11,5 @@ last_verified: 2026-12-02
 Caught before it shipped on Playmoir's desktop (2026-12-02): a plan named `components/toast.ts` (the call side of the toast) beside the existing `components/Toast.tsx` (its host component), imported everywhere as `@/components/Toast`. On Windows, `Toast` + `.ts` matches `toast.ts`, so `ToastProvider` would have vanished from the import; Linux CI would have resolved it the other way, so the bug would not even reproduce everywhere. TypeScript's `forceConsistentCasingInFileNames` catches some of these, not the resolution order.
 
 **Fix:** never create a file whose name differs from a sibling's only by case or extension. Name it for what it exports (`showToast.ts`, `confirm.ts`).
+
+**Same trap in build output (Dec 2026):** a build that wrote `Covie-Web-Chat-Review-2026-11.html` next to its source `covie-web-chat-review-2026-11.html` overwrote the source on Windows; default macOS disks behave the same. Give generated files a distinct stem (`-built`), not a different capitalization.
