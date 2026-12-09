@@ -88,6 +88,7 @@ The agent built a local HTML page (a copy-paste helper) and tried to check it in
 - Open it for the user from the shell: `Start-Process <path>` in PowerShell (`start "" <path>` in cmd) opens it in their default browser.
 - Check what you can without a browser: parse the output, count the elements you expect, compile any script.
 - Say plainly which interactive part you couldn't test (for example, the clipboard buttons), so the user knows what to watch on first use.
+- **To look at it yourself, serve it on loopback and open that in your own tab** (Dec 9): `python -m http.server 8765 --bind 127.0.0.1` from the page's folder (background it), `navigate` a new tab to `http://127.0.0.1:8765/<file>.html`, then screenshot and drive it like any page. Stop the server and close the tab afterwards. This is different from §3: navigating a tab straight to a loopback page worked; what hung was an https page fetching from localhost.
 
 ## 6. Record a test as a GIF, so "did you test it?" has an answer
 
