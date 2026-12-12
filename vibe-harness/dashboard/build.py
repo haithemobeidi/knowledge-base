@@ -50,6 +50,11 @@ def build(snap: dict, live: dict | None = None, nonce: str = "") -> str:
     assign_colours(snap["projects"])
     snap = {**snap, "live": live}
     html = (PAGE / "board.html").read_text(encoding="utf-8")
+    if live:  # served by the helper: its icon, and the theme the reader chose, there before the first paint
+        html = html.replace("<title>Board</title>", '<title>Board</title>\n<link rel="icon" href="/favicon.png">')
+        theme = (live.get("ui") or {}).get("theme")
+        if theme in ("light", "dark"):
+            html = html.replace('<html lang="en">', f'<html lang="en" data-theme="{theme}">')
     if nonce:  # on the template, before any project text is in the page
         html = html.replace("<script>", f'<script nonce="{nonce}">').replace("<style>", f'<style nonce="{nonce}">')
     css = (PAGE / "board.css").read_text(encoding="utf-8")

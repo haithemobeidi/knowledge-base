@@ -24,3 +24,6 @@ kb-browser.artifact.html
 # items and this repository is public: it must never be committed. build.py refuses to write
 # it anywhere git does not ignore, so removing this line stops the build rather than leaking.
 /board.html
+
+# The Board shortcut `serve.py --shortcut` writes beside the launcher: it holds this machine's own paths.
+/Board.lnk

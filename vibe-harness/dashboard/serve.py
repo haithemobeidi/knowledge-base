@@ -19,12 +19,16 @@ Who may talk to it:
     driving it (the hole Vite's dev server had: GHSA-vg6x-rcgg-rjx6).
 
 Usage:
-  python serve.py --open             start it (or find the one already running) and open the browser
+  python serve.py --open             start it (or find the one already running) and open the board
+                                     in a window of its own (`appwindow.py`); closing that window
+                                     stops the helper. With no Edge or Chrome: a browser tab.
+  python serve.py --open --shortcut  the same, and put a Board icon on the Desktop if there is none
   python serve.py                    start it without opening anything
   python serve.py --port 47615       another port (0: any free one)
   python serve.py --root <folder>    the folder that holds the project checkouts
   python serve.py --stop             stop the one that is running
-It stops by itself after four hours with no page open, and the page has a Stop button.
+Opened as a tab or with no window, it stops by itself after four hours with no page open; the
+page has a Stop button either way.
 
 The helper runs with no window of its own (the launcher starts it with pythonw). On Windows a
 program like that gets a NEW TERMINAL WINDOW for every console program it starts, unless
@@ -67,6 +71,7 @@ if os.name == "nt":
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import appwindow  # noqa: E402
 import ask as ask_mod  # noqa: E402
 import build as build_mod  # noqa: E402
 import snapshot as snap_mod  # noqa: E402  (puts the harness engine on the path)
@@ -80,6 +85,10 @@ IDLE_SECONDS = 4 * 3600
 STILL_SECONDS = 300  # how long a read that needs git is reused: such things change with commits, not clicks
 MAX_BODY = 64 * 1024
 STATE_FILE = pathlib.Path(os.environ.get("VIBE_BOARD_STATE") or pathlib.Path.home() / ".vibe" / "board-running.json")
+HOME = STATE_FILE.parent  # the board's own folder, outside every repository
+PROFILE = HOME / "board-window"  # the browser instance that is the board's window, and nothing else's
+UI_FILE = HOME / "board-ui.json"  # folded columns and theme: the window is private, so the page cannot keep them itself
+HANDED_OVER_SECONDS = 5  # a browser process that ends sooner found the board's window already open
 LOG = logging.getLogger("board")
 
 
@@ -93,6 +102,27 @@ class Board:
         self.snap: dict[str, Any] | None = None
         self.seen = time.monotonic()
         self.kept: dict[tuple[str, str], tuple[float, Any]] = {}
+        self.window_open = False  # true while the board's own window is up: then nothing stops the helper but its closing
+        self.persist = False  # set for the real board (and a test's own folder): a trial run keeps nothing
+        self.ui: dict[str, Any] = {}
+        self.icon = appwindow.icon_png(64)
+
+    def load_ui(self) -> None:
+        try:
+            self.set_ui(json.loads(UI_FILE.read_text(encoding="utf-8")), save=False)
+        except (OSError, ValueError):
+            pass
+
+    def set_ui(self, raw: Any, save: bool = True) -> None:
+        """What the reader set on the page, reduced to the three things it may hold."""
+        raw = raw if isinstance(raw, dict) else {}
+        names = lambda v: [str(x)[:20] for x in v][:12] if isinstance(v, list) else None  # noqa: E731
+        ui = {k: names(raw.get(k)) for k in ("folded", "seen") if names(raw.get(k)) is not None}
+        if raw.get("theme") in ("light", "dark"):
+            ui["theme"] = raw["theme"]
+        self.ui = ui
+        if save and self.persist:
+            UI_FILE.write_text(json.dumps(ui), encoding="utf-8")
 
     def hosts(self) -> set[str]:
         return {f"127.0.0.1:{self.port}", f"localhost:{self.port}"}
@@ -218,11 +248,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not self._allowed(post=False, secret=False):
                     return
                 nonce = secrets.token_urlsafe(16)
-                live = {"token": self.board.token, "ask": bool(ask_mod.claude_cmd())}
+                live = {"token": self.board.token, "ask": bool(ask_mod.claude_cmd()), "ui": self.board.ui}
                 page = build_mod.build(self.board.read_all(), live=live, nonce=nonce)
                 policy = (
                     f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; connect-src 'self'; "
-                    "img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+                    "img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
                 )
                 self._send(200, page.encode("utf-8"), "text/html; charset=utf-8", {"Content-Security-Policy": policy})
             elif path == "/api/health":
@@ -231,6 +261,9 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/snapshot":
                 if self._allowed(post=False, secret=True):
                     self._json(200, self.board.read_all())
+            elif path == "/favicon.png":  # the window's and the taskbar button's picture
+                if self._allowed(post=False, secret=False):
+                    self._send(200, self.board.icon, "image/png")
             elif path == "/favicon.ico":
                 self._send(204, b"", "image/x-icon")
             else:
@@ -242,7 +275,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         path = self.path.split("?", 1)[0]
         try:
-            if path not in ("/api/request", "/api/undo", "/api/beat", "/api/ask", "/api/quit"):
+            if path not in ("/api/request", "/api/undo", "/api/beat", "/api/ask", "/api/quit", "/api/ui"):
                 self._json(404, {"error": "Not found."})
                 return
             if not self._allowed(post=True, secret=True):
@@ -262,6 +295,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "Not a request."})
                 return
             if path == "/api/beat":
+                self._json(200, {"ok": True})
+                return
+            if path == "/api/ui":
+                self.board.set_ui(body.get("ui"))
                 self._json(200, {"ok": True})
                 return
             if path == "/api/quit":  # the page's Stop button, and `serve.py --stop`
@@ -323,14 +360,12 @@ def stop_running() -> str:
         return f"board: could not stop it ({exc})"
 
 
-def write_snapshot_file(board: Board) -> None:
-    """Refresh the read-only copy in the Knowledge Base folder, for a look without the helper."""
-    try:
-        out = build_mod.DEFAULT_OUT
-        build_mod.refuse_committable(out)
-        out.write_text(build_mod.build(board.read_all()), encoding="utf-8", newline="\n")
-    except (Exception, SystemExit):  # noqa: BLE001
-        LOG.exception("could not refresh the snapshot file")
+def show(url: str) -> subprocess.Popen | None:
+    """Opens the board: its own window where there is a browser for that, else a tab."""
+    proc = appwindow.open_window(url, PROFILE)
+    if proc is None:
+        webbrowser.open(url)
+    return proc
 
 
 def main() -> None:
@@ -341,19 +376,22 @@ def main() -> None:
     ap.add_argument("--root", default="", help="folder that holds the project checkouts")
     ap.add_argument("--idle", type=int, default=IDLE_SECONDS, help="stop after this many seconds with no page open")
     ap.add_argument("--stop", action="store_true", help="stop the helper that is running")
+    ap.add_argument("--shortcut", action="store_true", help="put a Board icon on the Desktop (Windows) if there is none")
     a = ap.parse_args()
-    log_dir = pathlib.Path.home() / ".vibe"
-    log_dir.mkdir(parents=True, exist_ok=True)
-    logging.basicConfig(filename=str(log_dir / "board.log"), level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    HOME.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(filename=str(pathlib.Path.home() / ".vibe" / "board.log"), level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     if a.stop:
         print(stop_running(), flush=True)
         return
+    if a.shortcut and not (pathlib.Path.home() / "Desktop" / "Board.lnk").is_file():
+        made = appwindow.make_shortcuts(pathlib.Path(__file__), HOME)
+        LOG.info("shortcuts: %s", ", ".join(made) or "none made")
     if running(a.port):
         url = f"http://127.0.0.1:{a.port}/"
         print(f"board: already running at {url}", flush=True)
         if a.open:
-            webbrowser.open(url)
+            show(url)  # another window onto the helper that is up; that helper keeps watching its own
         return
     httpd = None
     for port in [a.port] + ([a.port + i for i in range(1, 21)] if a.port else []):
@@ -369,24 +407,39 @@ def main() -> None:
     root = pathlib.Path(a.root).resolve() if a.root else snap_mod.KB_ROOT.parent
     board = Handler.board = Board(root, port)
     url = f"http://127.0.0.1:{port}/"
-    real = not a.root  # the real projects: a trial root never overwrites the real snapshot file or the state file
-    named = real or bool(os.environ.get("VIBE_BOARD_STATE"))
+    # The real projects, or a test's own folder: a trial root keeps no state file and no settings.
+    named = board.persist = (not a.root) or bool(os.environ.get("VIBE_BOARD_STATE"))
     if named:  # so `--stop` can find this helper and be believed by it; written before the line that says it is up
+        board.load_ui()
         STATE_FILE.write_text(json.dumps({"pid": os.getpid(), "port": port, "token": board.token}), encoding="utf-8")
     LOG.info("started at %s for %s", url, root)
     print(f"board: {url}", flush=True)
 
     def watch() -> None:
-        while time.monotonic() - board.seen < a.idle:
+        # With the board's own window up, only its closing stops the helper (a window left
+        # open overnight goes quiet, it has not gone away). Otherwise: no page for `idle` seconds.
+        while board.window_open or time.monotonic() - board.seen < a.idle:
             time.sleep(min(30, max(1, a.idle / 4)))
         LOG.info("no page open for %ss: stopping", a.idle)
         httpd.shutdown()
 
-    threading.Thread(target=watch, daemon=True).start()
-    if real:
-        threading.Thread(target=write_snapshot_file, args=(board,), daemon=True).start()
+    def until_closed(window: subprocess.Popen) -> None:
+        opened = time.monotonic()
+        window.wait()
+        if time.monotonic() - opened < HANDED_OVER_SECONDS:
+            LOG.info("the board's window was already open: the new one joined it, and the idle rule applies")
+            board.window_open = False
+            board.seen = time.monotonic()
+            return
+        LOG.info("the board's window was closed: stopping")
+        httpd.shutdown()
+
     if a.open:
-        webbrowser.open(url)
+        window = show(url)
+        if window is not None:
+            board.window_open = True
+            threading.Thread(target=until_closed, args=(window,), daemon=True).start()
+    threading.Thread(target=watch, daemon=True).start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

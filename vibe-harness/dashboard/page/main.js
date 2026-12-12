@@ -1,10 +1,15 @@
 /* main.js: the wiring. Clicks, keys, the address bar, and the first render. */
 'use strict';
 
-/* What the reader set on this page, kept in this browser for the next visit: which columns are folded. */
+/* What the reader set on this page: which columns are folded, and the theme. The board's own
+   window is private and forgets everything when it closes, so the helper keeps these; a page
+   without the helper keeps them in the browser. */
 const stored = () => { try { return JSON.parse(localStorage.getItem('board.ui') || '{}'); } catch (e) { return {}; } };
-B.ui = stored();
-B.saveUi = () => { try { localStorage.setItem('board.ui', JSON.stringify(B.ui)); } catch (e) { /* private mode: this visit only */ } };
+B.ui = B.live && B.live.ui && Object.keys(B.live.ui).length ? B.live.ui : stored();
+B.saveUi = () => {
+  try { localStorage.setItem('board.ui', JSON.stringify(B.ui)); } catch (e) { /* private window: the helper has it */ }
+  if (B.live) B.call('/api/ui', { ui: B.ui }).catch(() => {});
+};
 
 /* Any column folds to a slim rail that keeps its name and count. Parked, Later and Done start
    folded: they hold most of the cards, and they are the ones nobody acts on first. A column
@@ -64,7 +69,9 @@ function toggle(set, v) { if (set.has(v)) set.delete(v); else set.add(v); }
 B.$('theme-btn').addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
   document.documentElement.dataset.theme = next;
-  try { localStorage.setItem('board.theme', next); } catch (e) { /* private mode: the choice lasts this visit */ }
+  try { localStorage.setItem('board.theme', next); } catch (e) { /* private window: the helper has it */ }
+  B.ui.theme = next;
+  B.saveUi();
 });
 
 B.$('rail').addEventListener('click', (e) => {

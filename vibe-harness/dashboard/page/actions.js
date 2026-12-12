@@ -84,6 +84,7 @@ B.undo = async (proj, rid) => {
 B.stopHelper = async () => {
   try { await call('/api/quit', {}); } catch (e) { /* already gone: the same banner applies */ }
   banner('stopped');
+  window.close(); // the board's own window goes with it; an ordinary tab stays and shows the banner
 };
 
 /* ---- Toasts ---- */
