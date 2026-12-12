@@ -1,7 +1,7 @@
 ---
 stack: [llm, llm-agents, customer-support, claude-code, prompt-engineering]
 kind: pattern
-last_verified: 2026-12-09
+last_verified: 2026-12-11
 ---
 
 # A supervised support agent: modular knowledge behind a router prompt, one risk test for assumptions, autonomy earned per action
@@ -83,6 +83,10 @@ Three slips from live work, each caught by the person supervising:
 - **A code-aware assistant's arithmetic.** A product bot that can read the code called a due-date shift "about 50 coverage hours" from its own rough calculation and said it was expected; recomputed against the record it was 27 h 22 m, and the right count proved the bug. Recompute any number before repeating it.
 
 The same rule covers subagents: their findings come back as confidently as the main session's, so the load-bearing ones are re-run, from the exact query, before anything is sent.
+
+## Keep the owner fluent: teach on live work (Dec 2026)
+
+When the agent does most of the domain work, the person supervising it slowly stops understanding the domain, and a supervisor who can't follow the reasoning can only rubber-stamp. What worked: a teach mode on live work, where each finished item ends with a short block (the concept it hinged on, where the agent looked, and one optional "your turn" question the owner can skip), plus a short course built from the owner's own past cases as worked examples. Real cases from their own queue landed better than invented ones. Keep it on until the owner says they are fluent.
 
 ## Related
 

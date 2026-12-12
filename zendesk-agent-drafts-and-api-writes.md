@@ -1,7 +1,7 @@
 ---
 stack: [zendesk, customer-support, llm-agents, browser-automation]
 kind: gotcha
-last_verified: 2026-12-09
+last_verified: 2026-12-11
 ---
 
 # Zendesk: AI drafts must leave out the sign-off, and writes through /api/v2 can fire "via API" triggers
@@ -22,7 +22,7 @@ last_verified: 2026-12-09
 
 - Every comment and update carries `via.channel`: `web` for the agent workspace, `api` for REST calls (agent bulk edits count as `api` too), `rule` for triggers.
 - On this instance, six rules belonging to the AI agent's integration (mark solved, mark pending, mark open, courtesy close, rating tag, follow-up counts) were conditioned on updates via API. Any tool that writes through `/api/v2` can set them off on tickets carrying that integration's tags.
-- **Untested:** whether a `fetch` to `/api/v2` from inside a signed-in agent tab is logged as `web` or `api`. Test it once on a throwaway ticket before building tools that write that way. A new ticket can route to the AI agent and send emails, so get the owner's OK first.
+- **Tested (Dec 2026):** a `fetch` to `/api/v2` from inside a signed-in agent tab, with the page's CSRF token, is logged as `api`, not `web`, so it sets off API-conditioned rules exactly like a token-based script.
 
 ## Smaller traps from the same work
 
@@ -76,6 +76,13 @@ Also from that day: an end user's display name in the user profile saves when th
 - **Lists:** typing "2." yourself on the second line gives "2. 2."; type "1. " once and press Enter (see "Lists in the composer" above).
 - **A draft that "isn't in the composer"** was typed in another tab's or browser's composer: drafts live in that browser (see "The composer from a script"). Keep every draft's text somewhere durable so it can be retyped.
 - **Closed tickets can't be tagged or edited**, so a "tag every ticket like this" process starts from today; past cases go on an outside list.
+
+## A Solved ticket still wakes the AI agent on an API save (Dec 2026)
+
+The AI agent's "notify" trigger fired for any ticket assigned to the agent unless the update came from a rule, with one exception: a Solved ticket updated from the agent workspace (via `web`). So a bulk backfill of two fields over the API on 26 solved, agent-assigned tickets fired the webhook on every one, and within seconds the agent posted a public "following up" message on 11 of them; one customer answered and one ticket reopened. The safe split, confirmed on the next day's run (26 tickets, no agent post on any):
+- **Assigned to a person:** the API is fine; the agent's trigger never looks at those tickets.
+- **Assigned to the agent:** edit in the workspace: set the fields, leave the composer empty, Submit as Solved. Re-read each ticket afterwards and stop at the first new public comment.
+- Read the trigger's conditions before each bulk run; they are the whole safety argument. A teammate's own field tool that saves through the API will wake the agent too, so tell them.
 
 ## Related
 

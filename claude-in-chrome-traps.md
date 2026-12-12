@@ -1,7 +1,7 @@
 ---
 stack: [claude-code, claude-in-chrome, chrome, browser-automation, javascript]
 kind: gotcha
-last_verified: 2026-12-09
+last_verified: 2026-12-11
 ---
 
 # Claude in Chrome: pick the right browser first, return no query strings, load local scripts through a file input, use a second profile for a second account, open local pages yourself, record tests as GIFs, switch pages inside the app when a draft is open, and read live data before the site signs you out
@@ -206,6 +206,10 @@ A general-purpose subagent spawned from the session has the Claude in Chrome too
 - to print every query it relies on verbatim (query text plus variables). Subagents that re-ran a page's own captured request could not reproduce it afterwards, so the main session could not re-check the claim;
 - read-only, and no clicks where a fetch works, when several subagents share the browser at once.
 The main session then re-runs the load-bearing reads itself before acting. That second read caught a missing required form field, a button label that changes when rows are ticked, and a claim backed only by an internal note.
+
+## 17. Output truncates near 1,000 characters, and a fast run of reads can freeze Chrome (Dec 2026)
+
+`javascript_tool` results are cut off at about 1,000 characters (the rest becomes `[TRUNCATED]`), so a bulk export of data built in the page has to come out in slices: keep the full string on `window`, return `slice(a, a+950)` per call, ten slices per `browser_batch`, then join them on disk and compare the joined length with the length the page reports. A 29,356-character index came out in 31 slices and joined exactly. The cost: about 30 quick reads in a row froze both connected Chromes (no clicks registered for a minute), then they recovered on their own. Pace the batches, stop browser calls the moment the user says the browser is stuck, and prefer returning a summary over exporting raw data when the summary will do.
 
 ## Related
 

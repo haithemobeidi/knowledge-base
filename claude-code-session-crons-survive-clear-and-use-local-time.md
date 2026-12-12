@@ -1,7 +1,7 @@
 ---
 stack: [claude-code, llm-agents, scheduling, windows]
 kind: gotcha
-last_verified: 2026-12-09
+last_verified: 2026-12-11
 ---
 
 # Claude Code session crons survive /clear and run on the machine's local time
@@ -21,6 +21,10 @@ On Dec 8 the previous session's two recurring jobs kept firing after `/clear`, a
 ## Hours are local time
 
 On Windows, Git Bash's `date` printed GMT while CronCreate read `9-16` as Eastern, the machine's zone: the tool's returned "next run 10:41am" matched Eastern. Trust that returned time, not the shell's clock.
+
+## Each job runs late by a fixed delay of up to 30 minutes (Dec 2026)
+
+CronCreate gives every job a fixed random delay of up to half its period, capped at 30 minutes. A daily job set for `50 16` (4:50 PM) came back with a next run of 5:20 PM, past the 5 PM cutoff it had to beat. The tool result's "Next run" shows the real time: read it, and if it lands too late, delete the job and move the cron minute earlier by the difference (`20 16` then landed on 4:50). Hourly and half-hourly jobs drift the same way, so a "9 to 5" window can fire a last run just after 5: have the prompt itself skip when it is past the cutoff.
 
 ## Related
 
