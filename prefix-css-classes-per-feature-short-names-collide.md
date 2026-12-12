@@ -1,7 +1,7 @@
 ---
 stack: [css, web, design-systems, prototyping]
 kind: gotcha
-last_verified: 2026-11-29
+last_verified: 2026-12-11
 ---
 
 # Short generic class names collide when one page loads many feature stylesheets: prefix them per feature
@@ -24,6 +24,9 @@ Search the stylesheets for each class on the misbehaving element: `grep -n "\.w\
 - A feature prefix on every class a feature owns. The mock renamed the calendar's to `cw` / `cp` / `cmore`; a full word (`cal-week`) reads better later.
 - Or a scope: write the feature's rules under its root element, so a short name can't leak out or in.
 - With a build, CSS Modules or `@scope` do this mechanically. A no-build mock needs the convention, written into its README.
+
+## A shared utility loses to a component's later declaration at equal specificity (2026-12-11)
+A gradient text shimmer (`background-clip: text; color: transparent`) defined as a shared class in an early-loaded stylesheet drew as plain solid text on one surface and worked on another: the component's own `color`, declared later at the same specificity, won. Check the computed `color` is `transparent` on every surface that uses it, not merely that the class is applied, and scope the utility under the app's root (`html[data-ui] .x`) so it wins wherever it lands. Caught over CDP before the user saw it.
 
 ## Related
 

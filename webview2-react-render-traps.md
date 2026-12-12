@@ -1,7 +1,7 @@
 ---
 stack: [tauri, react, webview2]
 kind: gotcha
-last_verified: 2026-12-05
+last_verified: 2026-12-11
 ---
 
 # WebView2 + React render traps — gotchas that don't exist in Chrome dev
@@ -233,6 +233,8 @@ requestAnimationFrame(() => {
   });
 });
 ```
+
+**For a row React itself renders, don't use rAF at all:** scroll or measure in an effect keyed on the state that renders it (see `scrollintoview-scrolls-every-ancestor-use-a-scoped-scrollto.md`, "When to call it", 2026-12-10).
 
 Single-RAF works most of the time but isn't reliable on WebView2 — the layout flush isn't always tied to the next animation frame the way it is in Chrome. Double-RAF is paranoid but robust.
 

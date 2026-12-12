@@ -1,7 +1,7 @@
 ---
 stack: [javascript, dom, react, web]
 kind: gotcha
-last_verified: 2026-10-02
+last_verified: 2026-12-11
 ---
 
 # `stopPropagation` can't stop a second listener on the same target: layered Escape handlers need the capture phase
@@ -30,3 +30,6 @@ useEffect(() => {
 ```
 
 The page's ordinary (bubble) handler never sees that Escape. Removal needs the same capture flag, or the listener leaks. If two overlays can stack, both capturing on `window`, the trap returns one level up: same-step listeners run in registration order, so the one mounted first (the lower overlay) runs first and the topmost can't stop it. Past one overlay, route keys through a single layer stack that hands each key to the topmost entry.
+
+## Keys a text box's own pop-up answers: a native listener on the element (2026-12-10)
+When a textarea owns a pop-up (an @-mention list: Esc closes it, Enter picks, the arrows move), catch those keys with a NATIVE listener on the textarea itself (`ta.addEventListener('keydown', ...)`), and stop them there. A native listener on the target runs before React's handlers (React delegates them at the root) and before any window listener in the bubble phase, so its `stopPropagation` and `preventDefault` keep Esc from also closing the sheet and Enter from adding a newline. This works because the sheet's Esc listener is a bubble-phase window listener. An overlay that listens in the capture phase, as above, runs before the text box can do anything, so it must instead skip keys whose target owns an open pop-up (a `keyBelongsElsewhere(e.target)` check). Tester-proven in Playmoir desktop 2.0's composer.

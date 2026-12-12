@@ -1,7 +1,7 @@
 ---
 stack: [tauri, webview2, chrome-devtools-protocol, video, voice, marketing]
 kind: howto
-last_verified: 2026-11-28
+last_verified: 2026-12-11
 ---
 
 # Filming a Tauri app over the debugging port: fake the microphone in the page, and pick a second window by its URL
@@ -17,6 +17,8 @@ last_verified: 2026-11-28
 3. Use the app normally. Its real recorder, its waveform and its local transcription all run on the fake stream, so the film shows the real feature working.
 4. The voice itself is not in the screen capture, so the video carries its own music track.
 5. **Keep the WAV out of git.** Inlined as base64 in a step file it was about 350 KB.
+
+The same fake microphone tests a voice feature, not only films it: Playmoir's tester drove the real recorder, encoder and transcriber end to end over CDP this way (2026-12-08). For the no-speech path, feed it a silent source (a WAV of silence, or an oscillator at gain 0) and check the app says it heard nothing instead of saving an empty note.
 
 ## 2. A second window is its own page target
 

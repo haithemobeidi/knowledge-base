@@ -1,7 +1,7 @@
 ---
 stack: [any, claude-code, llm-agents, context-engineering, observability]
 kind: gotcha
-last_verified: 2026-10-20
+last_verified: 2026-12-11
 ---
 
 # A budget is only as real as the channel it travels through — Claude Code caps one hook string at 10,000 characters
@@ -57,3 +57,6 @@ The install check compared the text of the import lines with the text it expecte
 Only a quote proves a file is in context.
 
 Related: [shared-budget-caps-relocate-mass.md](./shared-budget-caps-relocate-mass.md) (the budget this cap sat above, and why the total is the only honest number), [handoff-for-a-reader-with-no-memory.md](./handoff-for-a-reader-with-no-memory.md) (why a truncated handoff reads as complete).
+
+## Measuring the whole start: `/context` in a fresh session (2026-12-11)
+To see what a Claude Code session pays before any work, run `/context` as the very first thing in a FRESH session, before any message, and do not estimate from file sizes. On Playmoir it showed 61.8k tokens: the built-in core 21.9k, the CLAUDE.md files and memory index 18.7k, MCP connectors 9.8k, skills 6.7k. Two traps in reading it: the "deferred" MCP and system tools it lists (93k there) are NOT in the total; and markdown docs ran about 3 characters per token, not 4 (55 KB of memory files came to 18.7k tokens). Three per-project switches in `.claude/settings.local.json` cut the connector side: `enableArtifact: false`, `disableClaudeAiConnectors: true` (all claude.ai connectors at once; `/mcp` toggles one), `syncClaudeAiSkills: false` (ignored in the committed `settings.json`). The first two took effect in the running session (Claude Code words it "blocked by the organization's managed policy"). Claude in Chrome cannot be switched off per project. And typing `/start` where a SessionStart hook already loads the state pays for the procedure twice.

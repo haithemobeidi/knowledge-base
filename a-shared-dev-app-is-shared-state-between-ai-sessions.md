@@ -1,7 +1,7 @@
 ---
 stack: [process, multi-agent, testing, chrome-devtools-protocol]
 kind: gotcha
-last_verified: 2026-12-02
+last_verified: 2026-12-11
 ---
 
 # When AI sessions share one running dev app, the app is shared state like the git index
@@ -23,6 +23,9 @@ A session set a CDP device-metrics override for about 1.5 s to take a screenshot
 ## The user is a driver too
 
 Same rule, third party (Playmoir desktop, 2026-12-02): a session ran a timed capture over CDP (hover a cover, move off, screenshot every few hundred ms) while the founder, back from a break, was using the same app. Real mouse moves and the script's synthetic ones interleaved; a screenshot showed a game the script never pointed at, and the run had to be thrown away. The founder had not known a test was running. Before any measurement that depends on where the pointer is or what is on screen: say so in chat and wait for "hands off", or run it while the user is away; and read every capture for something the script did not do before trusting it.
+
+## A second incident: typing over a restored draft (2026-12-11)
+A tester agent typed into Home's composer while it showed an "Unsaved draft found" banner; the draft autosave then overwrote the user's own unsent text with the test's. Tester briefs must say: before typing into any composer, check for a restored draft, and start a fresh entry or stop and report it.
 
 ## Related
 

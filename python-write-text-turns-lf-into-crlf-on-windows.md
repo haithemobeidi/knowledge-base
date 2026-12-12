@@ -1,7 +1,7 @@
 ---
 stack: [python, pathlib, windows, git, line-endings, scripting]
 kind: gotcha
-last_verified: 2026-11-03
+last_verified: 2026-12-11
 ---
 
 # `Path.write_text()` on Windows turns every `\n` into `\r\n`, and `read_text()` hides it from you
@@ -44,3 +44,6 @@ The more serious version is a file that ends up on Linux. A CRLF shell script fa
 - **Read for exact matching:** `p.read_bytes().decode("utf-8")` shows the file as it really is. If the file might already be CRLF, normalise it explicitly first (`.replace("\r\n", "\n")`) and write LF back. Don't let the API decide quietly.
 - **Repo guard:** a `.gitattributes` with `* text=auto eol=lf` makes git check out LF on every platform, so a Windows working copy matches what Linux gets.
 - **Check before a byte-exact edit:** `file x.md` says `with CRLF line terminators` when it is.
+
+## Reading, too (2026-12-11)
+In a repo normalized to LF (`* text=auto eol=lf`) the working copy on Windows can still hold CRLF, so a scripted exact-match replace on a `"\n"` string fails, or (read with `newline=''`) keeps CRLF and mixes endings with the lines you add. Read with Python's default universal newlines and write with `newline='\n'`; git stores LF either way, so the diff stays clean.

@@ -1,7 +1,7 @@
 ---
 stack: [tauri, rust, windows, desktop]
 kind: gotcha
-last_verified: 2026-11-01
+last_verified: 2026-12-11
 ---
 
 # A Tauri window hidden to the tray ignores `setFocus()` and `unminimize()`, and the webview may not be allowed to call `show()`
@@ -28,6 +28,9 @@ Minimized and hidden are separate states on Windows. A window can be hidden with
 The ledger's prescribed fix was "add `show()` next to `unminimize()` in the frontend". Reading the app's capability file before writing that line showed it would fail. `capabilities/default.json` listed `core:window:default`, and that set holds only the read-only permissions (`allow-is-visible`, `allow-title`, `allow-get-all-windows` and the other getters, per `gen/schemas/acl-manifests.json`). Nothing granted `core:window:allow-show`, so the JS `show()` would have been refused at the IPC layer. The existing `.catch(() => {})` would have hidden that refusal exactly as it had hidden the first bug.
 
 App-defined Rust commands are allowed by default (as long as `build.rs` is plain `tauri_build::build()` with no app-manifest restriction), so a command is the route that needs no new grant.
+
+## Why, gate three: window-state's restore maximizes the hidden window, and maximizing shows it (2026-12-08)
+On Windows, maximizing a hidden window SHOWS it (tao calls `ShowWindow(SW_MAXIMIZE)`). So `tauri-plugin-window-state` restoring a saved MAXIMIZED state at creation pops a `visible: false` window open before its page is ready, and breaks a login launch that should stay in the tray. Fix: `.skip_initial_state(<label>)` on the plugin's Builder, then apply the state once, just before the app shows the window (`window.restore_state(flags)`, or `maximize()` when nothing was saved yet). The plugin also writes to disk only on `RunEvent::Exit`, so a close-to-tray app must call `app.save_window_state(flags)` when it hides. Check the plugin's own tauri requirement before adding it (window-state 2.5 needs tauri 2.13; see `resolve-versions-from-the-registry-not-a-search-index.md`). Playmoir desktop, `window_size.rs`.
 
 ## The fix
 

@@ -1,7 +1,7 @@
 ---
 stack: [dom, react, ui, web]
 kind: gotcha
-last_verified: 2026-08-15
+last_verified: 2026-12-11
 ---
 
 # A layout shift between mousedown and mouseup silently eats the click
@@ -36,6 +36,9 @@ Properties that make it evil to diagnose: it reproduces **only when the vanishin
 ## How to recognize it from a bug report
 
 "I had to click twice," "the button ignored me once," "maybe I missed it lol" — combined with any state that saves on blur or any content that loads/clears near the button. Before blaming focus handling or event propagation, ask: *what changed height above that button between press and release?*
+
+## The reverse: an overlay removed on pointerdown hands the click to what lies under it (2026-12-08)
+Close a backdrop on `pointerdown` and it is gone by `pointerup`, so the click lands on whatever was under it, and opens or toggles it. Close backdrops and scrims on `click`. An overlay that wakes on any input (a screensaver-style dim) should swallow the click that woke it (`onClickCapture` with `preventDefault` and `stopPropagation`) and keep catching clicks through its fade-out. See also `overlay-lifts-pointer-events-children-must-follow.md`. Playmoir desktop 2.0.
 
 ## Related
 
