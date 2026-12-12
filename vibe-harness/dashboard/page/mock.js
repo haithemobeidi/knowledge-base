@@ -1,8 +1,8 @@
-/* mock.js: the review controls. Only in the mock: A/B toggles, slow motion, a reduced-motion
-   preview, replay, and a note on each option. The built page drops this file and keeps the picks. */
+/* mock.js: the review controls. Only in the mock: slow motion, a reduced-motion preview and
+   replay, plus any A/B toggle still waiting on a pick. The built page drops this file.
+   Picked 2026-12-12 (their toggles and the losing halves are gone): every column folds,
+   a card expands into a sheet, cards glide. */
 'use strict';
-
-try { B.ui = JSON.parse(localStorage.getItem('board.ui') || '{}'); } catch (e) { B.ui = {}; }
 
 const MOCK_CSS = `
 .mock { position: fixed; left: 16px; bottom: 16px; z-index: 60; width: 318px; color: #e8e8e8;
@@ -26,29 +26,13 @@ const MOCK_CSS = `
 .mock-notes b { color: #f0f0f0; }
 .mock-hint { color: #8a8a8a; margin: 8px 0 0; }`;
 
+/* An A/B toggle is a group here plus a line per option in NOTES; none is waiting on a pick now. */
 const GROUPS = [
-  { k: 'layout', label: 'Layout', opts: [['five', 'A · Five columns'], ['focus', 'B · Focus']] },
-  { k: 'detail', label: 'Details', opts: [['drawer', 'A · Side panel'], ['sheet', 'B · Expand']] },
-  { k: 'motion', label: 'Motion', opts: [['glide', 'A · Glide'], ['cascade', 'B · Cascade']] },
   { k: 'spd', label: 'Slow-mo', opts: [[1, '1×'], [2, '2×'], [4, '4×']] },
 ];
+const NOTES = {};
 
-const NOTES = {
-  layout: {
-    five: 'Every column the same width: one look shows everything, in the same shape every day. Risk: Parked and Later hold most of the cards and take as much room as the three you act on.',
-    focus: 'Now, Problems and Your calls get the room; Parked and Later fold to slim rails that keep their counts, and a click opens one. Risk: a folded column hides what is in it until you open it.',
-  },
-  detail: {
-    drawer: 'Slides in from the right and leaves the board live: click another card, or step with J and K, and the panel changes in place. Risk: covers the right-hand columns while open.',
-    sheet: 'The card itself grows into a page in the middle: the clearest sense of where you came from, and it shrinks back into its card on close. Risk: hides the whole board while open.',
-  },
-  motion: {
-    glide: 'Everything moves together and entering cards follow a beat later. Calm, and the quickest to settle.',
-    cascade: 'Cards move in a short wave down each column, left to right. More expressive; a big filter change takes a moment longer to settle.',
-  },
-};
-
-const save = () => { try { localStorage.setItem('board.ui', JSON.stringify(B.ui)); } catch (e) { /* this visit only */ } };
+const save = () => B.saveUi();
 
 B.mockPanel = () => {
   const st = document.createElement('style');
@@ -84,7 +68,7 @@ B.mockPanel = () => {
   replay.type = 'button';
   actions.append(rm, replay);
   const notes = B.el('div', 'mock-notes');
-  const hint = B.el('p', 'mock-hint', 'Try: click a project, a kind or a track, or type in the search, and watch the cards move. Slow-mo 4× to judge it.');
+  const hint = B.el('p', 'mock-hint', 'Try: collapse a column and open it again, open a card, click a project, a kind or a track, or type in the search. Slow-mo 4× to judge the motion.');
   body.append(actions, notes, hint);
   panel.append(tab, body);
   document.body.append(panel);
@@ -94,7 +78,8 @@ B.mockPanel = () => {
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(String(B.ui[seg.dataset.k]) === b.dataset.v)));
     });
     notes.replaceChildren();
-    for (const k of ['layout', 'detail', 'motion']) {
+    notes.hidden = !Object.keys(NOTES).length;
+    for (const k of Object.keys(NOTES)) {
       const p = B.el('p');
       const g = GROUPS.find((x) => x.k === k), opt = g.opts.find((o) => o[0] === B.ui[k]);
       p.append(B.el('b', null, opt[1] + ': '), NOTES[k][B.ui[k]]);
@@ -106,9 +91,7 @@ B.mockPanel = () => {
     const b = e.target.closest('.seg button');
     if (b) {
       const k = b.parentElement.dataset.k;
-      if (B.view.open && k === 'detail') B.closeDetail();
       B.ui[k] = k === 'spd' ? Number(b.dataset.v) : b.dataset.v;
-      if (k === 'layout') B.unfolded.clear();
       B.applyUi();
       save();
       sync();

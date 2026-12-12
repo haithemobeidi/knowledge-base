@@ -1,16 +1,33 @@
 /* main.js: the wiring. Clicks, keys, the address bar, and the first render. */
 'use strict';
 
-/* Display choices. The mock panel (mock.js) changes these; the built page keeps the picks. */
-B.ui = Object.assign({ layout: 'five', detail: 'drawer', motion: 'glide', spd: 1, reduced: false }, B.ui || {});
-B.unfolded = new Set();
+/* What the reader set on this page, kept in this browser for the next visit: which columns
+   are folded, and the mock panel's review controls. */
+const stored = () => { try { return JSON.parse(localStorage.getItem('board.ui') || '{}'); } catch (e) { return {}; } };
+B.ui = Object.assign({ spd: 1, reduced: false }, stored());
+B.saveUi = () => { try { localStorage.setItem('board.ui', JSON.stringify(B.ui)); } catch (e) { /* private mode: this visit only */ } };
+
+/* Any column folds to a slim rail that keeps its name and count. Parked and Later start
+   folded: they hold most of the cards, and they are the two nobody acts on first. */
+const colKeys = new Set(B.COLS.map((c) => c.key));
+B.folded = new Set((Array.isArray(B.ui.folded) ? B.ui.folded : ['parked', 'later']).filter((k) => colKeys.has(k)));
 
 B.applyFold = () => {
-  for (const k of ['parked', 'later']) B.cols[k].col.classList.toggle('fold', B.ui.layout === 'focus' && !B.unfolded.has(k));
+  for (const c of B.COLS) {
+    const { col } = B.cols[c.key], on = B.folded.has(c.key);
+    col.classList.toggle('fold', on);
+    // A folded column is one button (click, Enter or Space opens it); an open one is a plain region.
+    if (on) { col.tabIndex = 0; col.setAttribute('role', 'button'); col.title = `Open ${c.label}`; }
+    else { col.removeAttribute('tabindex'); col.removeAttribute('role'); col.removeAttribute('title'); }
+  }
 };
+function setFolded(key, on) {
+  if (on) B.folded.add(key); else B.folded.delete(key);
+  B.ui.folded = [...B.folded];
+  B.saveUi();
+  B.applyFold();
+}
 B.applyUi = () => {
-  document.body.classList.toggle('lay-focus', B.ui.layout === 'focus');
-  B.motion.style = B.ui.motion;
   B.motion.spd = B.ui.spd;
   B.motion.forced = !!B.ui.reduced;
   document.documentElement.style.setProperty('--spd', B.ui.spd);
@@ -32,8 +49,10 @@ B.render = (animate = true) => {
 
 /* Opening a folded column: it widens, then its cards rise in. */
 function unfold(key) {
-  B.unfolded.add(key);
-  B.applyFold();
+  const { col } = B.cols[key], held = document.activeElement === col;
+  setFolded(key, false);
+  // Open, the column is no longer a button: hand the keyboard to its collapse button, or it falls to the page.
+  if (held) col.querySelector('.fold-btn').focus({ preventScroll: true });
   const body = B.cols[key].body, red = B.motion.reduced;
   let i = 0;
   for (const el of body.children) {
@@ -104,12 +123,16 @@ B.$('board').addEventListener('click', (e) => {
   const g = e.target.closest('.grp');
   if (g) { toggle(B.state.closed, g.dataset.until); B.renderBoard(); return; }
   const fb = e.target.closest('.fold-btn');
-  if (fb) { B.unfolded.delete(fb.closest('.col').dataset.col); B.applyFold(); return; }
+  if (fb) {
+    const col = fb.closest('.col');
+    setFolded(col.dataset.col, true);
+    col.focus({ preventScroll: true }); // its button is gone: keep the keyboard on the column it folded
+    return;
+  }
   const folded = e.target.closest('.col.fold');
   if (folded) { unfold(folded.dataset.col); return; }
   const card = e.target.closest('.card');
-  if (card && !card.classList.contains('ghost')) { B.openDetail(card.dataset.key); return; }
-  if (e.target.classList.contains('col-body') && B.view.open) B.closeDetail();
+  if (card && !card.classList.contains('ghost')) B.openDetail(card.dataset.key);
 });
 
 const detailClick = (e) => {
@@ -123,7 +146,6 @@ const detailClick = (e) => {
     if (navigator.clipboard) navigator.clipboard.writeText(c.dataset.copy).then(done, () => { c.textContent = 'Select it'; });
   }
 };
-B.$('drawer').addEventListener('click', detailClick);
 B.$('sheet').addEventListener('click', detailClick);
 B.$('scrim').addEventListener('click', () => B.closeDetail());
 
@@ -140,9 +162,13 @@ document.addEventListener('keydown', (e) => {
   if (typing(e)) return;
   if (B.view.open && (e.key === 'j' || e.key === 'ArrowDown')) { e.preventDefault(); B.step(1); return; }
   if (B.view.open && (e.key === 'k' || e.key === 'ArrowUp')) { e.preventDefault(); B.step(-1); return; }
-  if ((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.classList.contains('card')) {
+  const at = document.activeElement;
+  if ((e.key === 'Enter' || e.key === ' ') && at && at.classList.contains('card')) {
     e.preventDefault();
-    B.openDetail(document.activeElement.dataset.key);
+    B.openDetail(at.dataset.key);
+  } else if ((e.key === 'Enter' || e.key === ' ') && at && at.classList.contains('fold')) {
+    e.preventDefault();
+    unfold(at.dataset.col);
   }
 });
 

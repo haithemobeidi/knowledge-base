@@ -1,9 +1,9 @@
-/* detail.js: a card's whole text. Two ways to show it (the mock's toggle): a side panel that
-   keeps the board in view (A), or the card itself expanding into a sheet (B). J / K or the
-   arrow keys step through the same column without closing. */
+/* detail.js: a card's whole text. The card itself expands into a sheet in the middle of the
+   page and shrinks back into its card on close. J / K or the arrow keys step through the same
+   column without closing. */
 'use strict';
 
-B.view = { mode: 'drawer', open: null, srcEl: null, busy: null };
+B.view = { open: null, srcEl: null };
 
 /* ---- Content ---- */
 const sec = (title, node) => {
@@ -129,48 +129,34 @@ const fade = (el, on, ms) => {
 };
 const settle = (...els) => els.forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
 
+/* A card that is not drawn (its column folded, its group closed) has no place to grow from. */
+const drawn = (el) => !!el && el.getClientRects().length > 0;
+
 B.openDetail = (key) => {
   const v = B.view, src = B.cardOf(key);
   if (v.open === key) return;
   if (v.open) return swap(key);
   v.open = key;
-  v.mode = B.ui ? B.ui.detail : 'drawer';
-  if (v.mode === 'sheet') {
-    // The side panel leaves the board live (another card swaps the content); the sheet covers it.
-    scrim().hidden = false;
-    fade(scrim(), true, 280);
-  }
-  if (v.mode === 'sheet' && src && !B.motion.reduced) openSheet(key, src);
-  else if (v.mode === 'sheet') openSheet(key, null);
-  else openDrawer(key);
+  scrim().hidden = false;
+  fade(scrim(), true, 280);
+  openSheet(key, drawn(src) && !B.motion.reduced ? src : null);
   B.markSelected();
 };
 
-function scroller() { return B.view.mode === 'sheet' ? B.$('sheet-scroll') : B.$('drawer-scroll'); }
-
 /* Another card while open: the content changes in place, the frame stays. */
 function swap(key) {
-  const sc = scroller();
+  const sc = B.$('sheet-scroll');
   B.view.open = key;
   const red = B.motion.reduced;
   sc.animate(red ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: B.ms(220), easing: B.EASE });
   sc.replaceChildren(B.buildDetail(key));
   sc.scrollTop = 0;
-  if (B.view.mode === 'sheet') { if (B.view.srcEl) B.view.srcEl.style.opacity = ''; B.view.srcEl = B.cardOf(key); if (B.view.srcEl) B.view.srcEl.style.opacity = '0'; }
+  if (B.view.srcEl) B.view.srcEl.style.opacity = '';
+  B.view.srcEl = B.cardOf(key);
+  if (B.view.srcEl) B.view.srcEl.style.opacity = '0';
   const c = B.cardOf(key);
   if (c) c.scrollIntoView({ block: 'nearest', behavior: B.motion.reduced ? 'auto' : 'smooth' });
   B.markSelected();
-}
-
-function openDrawer(key) {
-  const d = B.$('drawer'), sc = B.$('drawer-scroll');
-  settle(d, sc);
-  sc.replaceChildren(B.buildDetail(key));
-  sc.scrollTop = 0;
-  d.hidden = false;
-  const red = B.motion.reduced;
-  d.animate(red ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: B.ms(red ? 160 : 420), easing: B.EASE });
-  sc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: B.ms(260), delay: B.ms(red ? 0 : 120), easing: B.EASE, fill: 'backwards' });
 }
 
 /* A look-alike of the card for the shell's first and last frames: not focusable, not findable. */
@@ -199,7 +185,7 @@ function openSheet(key, src) {
   sc.scrollTop = 0;
   Object.assign(s.style, px(end));
   s.hidden = false;
-  if (!src) { fade(s, true, 180); return; }
+  if (!src) { s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: B.ms(180), easing: B.EASE }); return; }
   const r = src.getBoundingClientRect();
   ghost.replaceChildren(copyCard(src));
   ghost.style.width = r.width + 'px';
@@ -218,22 +204,14 @@ B.closeDetail = () => {
   v.open = null;
   B.markSelected();
   if (!scrim().hidden) fade(scrim(), false, 220).onfinish = () => { if (!B.view.open) scrim().hidden = true; };
-  if (v.mode === 'sheet') closeSheet(key);
-  else closeDrawer();
+  closeSheet(key);
 };
-
-function closeDrawer() {
-  const d = B.$('drawer'), red = B.motion.reduced;
-  settle(d);
-  const a = d.animate(red ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: B.ms(red ? 140 : 260), easing: B.EASE_IN, fill: 'forwards' });
-  a.onfinish = () => { if (!B.view.open) { d.hidden = true; a.cancel(); } };
-}
 
 function closeSheet(key) {
   const s = B.$('sheet'), sc = B.$('sheet-scroll'), ghost = B.$('sheet-ghost');
   const src = B.cardOf(key) || B.view.srcEl;
   const body = src && src.closest('.col-body');
-  const r = src && src.isConnected ? src.getBoundingClientRect() : null;
+  const r = src && src.isConnected && drawn(src) ? src.getBoundingClientRect() : null;
   const inView = r && body && r.bottom > body.getBoundingClientRect().top && r.top < body.getBoundingClientRect().bottom;
   const done = () => {
     if (B.view.open) return;

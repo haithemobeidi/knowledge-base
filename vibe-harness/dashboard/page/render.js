@@ -21,6 +21,7 @@ B.ICON = {
   bug: '<path d="M8 1.6 15 14H1L8 1.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6v3.6M8 11.4v.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   call: '<circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4M8 11.4v.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   chev: '<path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  fold: '<path d="M2.5 4.5 6 8l-3.5 3.5M13.5 4.5 10 8l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 B.svg = svg;
 
@@ -143,8 +144,11 @@ B.buildBoard = () => {
     if (c.key === 'calls') h2.append(svg(B.ICON.call, 'ico'));
     h2.append(c.label);
     const count = B.el('span', 'count', '0');
-    const fold = B.el('button', 'fold-btn', 'Fold');
+    const fold = B.el('button', 'fold-btn');
     fold.type = 'button';
+    fold.title = 'Collapse this column';
+    fold.setAttribute('aria-label', `Collapse ${c.label}`);
+    fold.append(svg(B.ICON.fold));
     head.append(h2, count, B.el('span', 'hint', c.hint), fold);
     const body = B.el('div', 'col-body');
     col.append(head, body);

@@ -7,7 +7,6 @@
 
 B.motion = {
   spd: 1,
-  style: 'glide',
   osReduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   forced: false,
   get reduced() { return this.osReduced || this.forced; },
@@ -33,7 +32,7 @@ B.flip = (bodies, mutate) => {
     }
   }
   const { entered, leaving } = mutate();
-  const red = B.motion.reduced, cascade = B.motion.style === 'cascade';
+  const red = B.motion.reduced;
 
   // Leaving cards stop taking room but stay where they stood while they fade.
   const ghosts = [];
@@ -51,27 +50,24 @@ B.flip = (bodies, mutate) => {
     el.style.top = r.top - v.top + scrolls[i][1] + 'px';
   });
 
-  bodies.forEach((body, ci) => {
+  bodies.forEach((body) => {
     const v = body.getBoundingClientRect();
-    let i = 0;
     for (const el of body.children) {
       if (!isEntry(el)) continue;
       const f = first.get(el), last = el.getBoundingClientRect();
       const seen = near(last, v) || near(f, v);
       if (!seen) continue;
-      const wave = cascade ? Math.min(i, 14) * 24 + ci * 34 : 0;
-      i++;
       if (!f || entered.includes(el)) {
         const kf = red
           ? [{ opacity: 0 }, { opacity: 1 }]
           : [{ opacity: 0, transform: 'translateY(10px) scale(.985)' }, { opacity: 1, transform: 'none' }];
-        el.animate(kf, { duration: B.ms(red ? 160 : DUR.enter), delay: B.ms((cascade ? wave : 0) + (red ? 60 : 110)), easing: B.EASE, fill: 'backwards' });
+        el.animate(kf, { duration: B.ms(red ? 160 : DUR.enter), delay: B.ms(red ? 60 : 110), easing: B.EASE, fill: 'backwards' });
         continue;
       }
       const dx = f.left - last.left, dy = f.top - last.top;
       if (red || (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5)) continue;
       el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
-        duration: B.ms(DUR.move), delay: B.ms(wave), easing: B.EASE, fill: 'backwards',
+        duration: B.ms(DUR.move), easing: B.EASE, fill: 'backwards',
       });
     }
   });

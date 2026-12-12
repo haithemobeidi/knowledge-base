@@ -2,12 +2,14 @@
 """
 build.py: the board as ONE self-contained HTML file (data, styles and scripts inlined).
 
-The output holds every project's real work, so it is written OUTSIDE every repository
-(default ~/.vibe/board.html): the Knowledge Base is public, and no project should carry
-another's items. Nothing here writes into a project.
+The output holds every project's real work and the Knowledge Base is public, so the page
+may only be written where git cannot pick it up: outside every repository, or at a path the
+repository ignores. The default is `board.html` at the Knowledge Base root (the founder,
+2026-12-12: "move the board to the kb folder"), which `.gitignore` names; the build stops
+if that is ever not so. Nothing here writes into a project.
 
 Usage:
-  python build.py                      # snapshot every project, write ~/.vibe/board.html
+  python build.py                      # snapshot every project, write <Knowledge Base>/board.html
   python build.py --out <file.html>    # somewhere else
   python build.py --snapshot <s.json>  # build from a saved snapshot instead of reading projects
   python build.py --no-mock            # leave out the mock's review panel
@@ -26,7 +28,7 @@ sys.path.insert(0, str(HERE))
 import snapshot as snap_mod  # noqa: E402
 
 JS_ORDER = ["model.js", "flip.js", "render.js", "detail.js", "mock.js", "main.js"]
-DEFAULT_OUT = pathlib.Path.home() / ".vibe" / "board.html"
+DEFAULT_OUT = snap_mod.KB_ROOT / "board.html"
 COLOUR_SLOTS = 3  # the most project colours that stay distinguishable side by side (dataviz validator)
 
 
@@ -55,6 +57,26 @@ def build(snap: dict, mock: bool = True) -> str:
     return html
 
 
+def refuse_committable(out: pathlib.Path) -> None:
+    """Stop before writing the page anywhere a commit could carry it.
+
+    Inside a repository the path must be one git ignores (a tracked file never counts as
+    ignored), so the page cannot ride `git add` into a public repo. Outside every repository
+    there is nothing to check.
+    """
+    rc, top = snap_mod.git_run(out.parent, "rev-parse", "--show-toplevel")
+    if rc != 0 or not top.strip():
+        return
+    rc, _ = snap_mod.git_run(out.parent, "check-ignore", "-q", "--", str(out))
+    if rc != 0:
+        raise SystemExit(
+            f"build: refusing to write {out}\n"
+            f"  It is inside the repository {top.strip()} and git does not ignore it, so a commit could\n"
+            "  publish every project's items. Add the path to that repository's .gitignore, or pass --out\n"
+            "  a path outside every repository."
+        )
+
+
 def main() -> None:
     snap_mod.configure_utf8()
     ap = argparse.ArgumentParser(description="Build the board as one self-contained HTML file")
@@ -68,8 +90,9 @@ def main() -> None:
         if a.snapshot
         else snap_mod.snapshot(pathlib.Path(a.root))
     )
-    out = pathlib.Path(a.out).expanduser()
+    out = pathlib.Path(a.out).expanduser().resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
+    refuse_committable(out)
     out.write_text(build(snap, mock=not a.no_mock), encoding="utf-8", newline="\n")
     items = sum(len(p["items"]) for p in snap["projects"])
     print(f"board: {out} ({out.stat().st_size:,} bytes; {len(snap['projects'])} projects, {items} items)")

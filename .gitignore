@@ -19,3 +19,8 @@ __pycache__/
 
 # Generated fragment for publishing the site as a hosted page (regenerate with build-kb-browser.py)
 kb-browser.artifact.html
+
+# The cross-project board (vibe-harness/dashboard/build.py). It holds every project's real
+# items and this repository is public: it must never be committed. build.py refuses to write
+# it anywhere git does not ignore, so removing this line stops the build rather than leaking.
+/board.html
