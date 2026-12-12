@@ -5,6 +5,11 @@
         "type": "command",
         "command": "python ../.vibe/hooks.py session-start",
         "timeout": 45
+      },
+      {
+        "type": "command",
+        "command": "python ../.vibe/hooks.py rules",
+        "timeout": 20
       }
     ],
     "PostToolUse": [

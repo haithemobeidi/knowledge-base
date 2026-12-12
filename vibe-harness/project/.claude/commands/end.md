@@ -1,18 +1,16 @@
-# /end — Deterministic Session Wrap
+# /end — Session Wrap (vibe-harness)
 
-Close the current session cleanly in under 10 seconds. Do not start new feature work during `/end` (fix only a small defect in what this session just built).
+Close the session cleanly. **No new work during `/end`**: a message that arrives mid-wrap is a note or a question; only a small defect in what this session just built is fixed before the wrap closes.
 
-1. **Update Baton & Run All Guards in One Step:**
+1. **Vault at the moment, checked once more.** Every loop this session deferred has a Vault item (`vibe defer`), every one it resolved is closed (`vibe done <ID> --reason "..."`). `vibe list --track <yours>` to look. A lesson that would be true in another app is queued (`vibe lesson "..."`) or named `KB: none` in the report.
+2. **Update the Baton and run every guard in one step** (`vibe` = `python .vibe/vibe.py`):
    ```bash
-   python .vibe/vibe.py end --did "<what was verified>" --next "<exact first move next session>" --if-fails "<1-line contingency>"
+   vibe end --track <yours> --status "<green|yellow|red: what was verified, on what>" --did "<the delta this session>" --next "<the first move, with enough context to make it>" --if-fails "<the contingency>" --confirm "<the one thing the next session restates before starting>"
    ```
-   *(Multi-track: include `--track <yours>`. You can also update `--context` / `--add-context` / `--files` via `python .vibe/vibe.py save` first if working context changed.)*
-   - **Non-zero exit → STOP.** Fix the reported check failure, secret leak, >800-line hard cap breach, or missing/phantom `docs/CODEBASE_INDEX.md` row, then re-run `vibe.py end`.
-2. **Commit & Push Explicitly:**
-   - Stage **only** the explicit paths printed by `vibe.py end` (never `git add -A`, never another track's files or baton).
-   - Commit as `Session: <summary>` (or `Session (<track>): <summary>`).
-   - Push only if `push_policy` in `.vibe/config.json` is `"standing"` or the user asked to push.
-3. **Flush `*kbdoc` Lessons in Background (if reported):**
-   - If `vibe.py end` reports queued lessons in `.vibe/lessons.jsonl`, spawn the `kb-writer` subagent (or flush to the Knowledge Base clone and run `python .vibe/vibe.py lessons --pop <IDs>`).
-4. **Report in 3 Lines:** Accomplished · Next session's first move · Sync/clean-tree status.
-   *(If work continues after `/end`, run `vibe.py save` + `vibe.py end` for the delta only and commit `Session followup:`.)*
+   It runs the check command, the secret scan, the file caps and the codebase-index check. **Non-zero exit → STOP** and fix what it names (a failing check, a secret, an 800-line file, a missing or phantom index row), then run it again. If It Fails and Confirm are required: they are the two parts handovers most often leave out.
+3. **Commit and push explicitly.** Stage only the paths `vibe end` prints, in one command with the commit: never `git add -A`, never another track's files or Baton, nothing left staged, no reset, amend or rebase. `.vibe/vault.jsonl` and `.vibe/lessons.jsonl` are shared: if `git diff` shows another track's rows, commit only your own. Subject `Session (<track>): <summary>` (single track: `Session: ...`). Before pushing, `git log origin/main..HEAD`: name every commit that is not yours, tell any running session whose commits ride along, then push per `push_policy` in `.vibe/config.json` (`standing` = push now; `ask` = ask).
+4. **Clean tree.** `git status --porcelain` after the commit: each remaining path is this session's (commit it as `Session followup (<track>): ...`), another track's (leave it, say so), or unknown (ask: commit, stash or discard).
+5. **Lessons into the Knowledge Base, by this session** (never a subagent: one writer). `git pull --ff-only` in the KB clone first (stale by default; never merge or force there). For each of your track's queued lessons (`vibe lessons --track <yours>`) and any older than 7 days: check the KB does not already hold it (the `kb` agent answers that), extend an existing article before writing a new one, add new files to its `README.md`, run `python build-kb-browser.py`, commit explicit paths and push. Then `vibe lessons --pop <IDs>` here and commit that as `Session followup (<track>): lessons written to the KB`.
+6. **Report:** what was done · the next session's first move · what to watch (another track's files left, others' commits pushed) · the Vault count line · KB articles written (or none) · sync and clean-tree status.
+
+Work after a completed `/end` closes with a mini-wrap: `vibe save` (and `vibe end` for the delta only), one `Session followup (<track>):` commit, push, clean tree. Never a second full re-summary.

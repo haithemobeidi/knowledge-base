@@ -163,6 +163,14 @@ class TestLosslessMigration(unittest.TestCase):
             self.assertIn(".vibe/statusline.py", st["statusLine"]["command"])
             self.assertIn(".vibe/hooks.py", json.dumps(st["hooks"]))
             self.assertNotIn("session-start-context", json.dumps(st["hooks"]))
+            self.assertEqual(json.dumps(st["hooks"]).count("hooks.py\\\" rules"), 2)  # at start and after compaction
+            rules = subprocess.run(
+                [sys.executable, str(repo / ".vibe" / "hooks.py"), "rules"], input=json.dumps({"cwd": str(repo)}),
+                capture_output=True, text=True, encoding="utf-8", timeout=30,
+            )
+            card = json.loads(rules.stdout)["hookSpecificOutput"]["additionalContext"]
+            self.assertTrue(card.startswith("## Session rules (vibe-harness)"))
+            self.assertLess(len(card), 9000)
             sl = subprocess.run(
                 [sys.executable, str(repo / ".vibe" / "statusline.py")], input=json.dumps({"workspace": {"current_dir": str(repo)}}),
                 capture_output=True, text=True, encoding="utf-8", timeout=30,

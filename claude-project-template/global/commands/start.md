@@ -1,6 +1,6 @@
 # /start — Session Start Protocol
 
-Begin a development session. **Applies only to repos with `.claude/protocol.json`** (or `docs/CURRENT_STATE.md`); otherwise say "this repo has no session protocol" and stop.
+Begin a development session. **A repo with `.vibe/config.json` runs vibe-harness: follow its own `.claude/commands/start.md` instead and stop reading here.** Otherwise this **applies only to repos with `.claude/protocol.json`** (or `docs/CURRENT_STATE.md`); without one, say "this repo has no session protocol" and stop.
 
 > **Normally you do not need to type this.** The `SessionStart` hook runs Steps 0–6 automatically and injects the state docs. Use `/start` when the hook did not fire (python missing, hook disabled, global rules not installed) or to redo the check mid-session.
 

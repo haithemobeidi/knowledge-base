@@ -1,7 +1,7 @@
-# /start — Load Active Baton
+# /start — Load the Baton (vibe-harness)
 
-Normally automatic via the `SessionStart` hook. Run manually if the hook did not fire or to switch/reload tracks:
+**Normally you never type this.** The `SessionStart` hook already ran: it fetched origin, printed the start (single track: the Baton; several tracks: one line per track) and the session rules card. Typing `/start` on top pays for it twice. Use it only when the hook did not fire (no "Vibe Session Start" or "Active Baton" in context), or to switch tracks.
 
-1. Run `python .vibe/vibe.py start` (or `python .vibe/vibe.py load <track>` in a multi-track repo once the track is known).
-2. If `UNWRAPPED WORK DETECTED` appears at the top, inspect those commits (`git show <sha>`) before trusting `Next Step`.
-3. Give a **3-line read-back** — (1) active thread + key working context, (2) exact next move + what would make it wrong, (3) sync & working-tree status — and wait for confirmation if anything is ambiguous. Do **not** load `.vibe/vault.jsonl` unless the active thread is empty.
+1. `python .vibe/vibe.py start` (single track), or `python .vibe/vibe.py load <track>` once the track is known (several tracks: take it from the user's message, or ask with the picker, one option per track).
+2. If `UNWRAPPED WORK DETECTED` is at the top, read those commits (`git show <sha>`) before trusting the next step.
+3. Give a **3-line read-back**: (1) the active thread and its key working context; (2) the next step **in your own words**, the Confirm item restated, and what would make it wrong; (3) sync and working-tree status. Wait if anything is ambiguous. Open a Vault item only when the work calls for it (`vibe show <ID>`); never load the whole Vault.

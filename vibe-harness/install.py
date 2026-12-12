@@ -6,7 +6,7 @@ Modes:
   python vibe-harness/install.py --project <repo>       Bootstrap or sync `.vibe/`, `.claude/`, `.agents/` in a repo
   python vibe-harness/install.py --migrate <repo>       Dry-run v1/v2 -> vibe-harness migration (add `--apply` to execute)
   python vibe-harness/install.py --sandbox <dest_dir>   Create a ready-to-run Git project to test live in Claude Code or Antigravity
-  python vibe-harness/install.py --global [--check]     Install slim WORK_STYLE + global subagents for Claude Code & Antigravity
+  python vibe-harness/install.py --global [--check]     Mirror the template work style for Antigravity (Claude Code gets it from install-global.py)
 """
 
 from __future__ import annotations
@@ -26,61 +26,43 @@ MANAGED_START = "<!-- VIBE-HARNESS:START -->"
 MANAGED_END = "<!-- VIBE-HARNESS:END -->"
 
 
-def escape_claude_import_path(p: pathlib.Path) -> str:
-    return p.resolve().as_posix().replace(" ", "\\ ")
-
-
 def install_global(check_only: bool = False) -> int:
+    """One work style everywhere: the template's, which `install-global.py` already imports
+    into ~/.claude/CLAUDE.md for Claude Code. This only mirrors it for Antigravity, and
+    removes a duplicate block an earlier version of this installer may have added. It never
+    touches ~/.claude/agents/: the template installs those (one writer: no writing agent)."""
     home = pathlib.Path.home()
-    ws_path = HARNESS_ROOT / "global" / "WORK_STYLE.md"
-    escaped_ws = escape_claude_import_path(ws_path)
-    claude_block = (
-        f"{MANAGED_START}\n"
-        f"# Knowledge Base root: {HARNESS_ROOT.parent.resolve().as_posix()}\n"
-        f"@{escaped_ws}\n"
-        f"{MANAGED_END}\n"
-    )
-
+    ws_path = HARNESS_ROOT.parent / "claude-project-template" / "global" / "WORK_STYLE.md"
     claude_md = home / ".claude" / "CLAUDE.md"
     agy_agents_md = home / ".gemini" / "config" / "AGENTS.md"
+    claude_text = claude_md.read_text(encoding="utf-8") if claude_md.is_file() else ""
+    c_ok = "kb-global:start" in claude_text and "WORK_STYLE.md" in claude_text
+    agy_text = agy_agents_md.read_text(encoding="utf-8") if agy_agents_md.is_file() else ""
 
     if check_only:
-        c_ok = claude_md.is_file() and escaped_ws in claude_md.read_text(encoding="utf-8")
-        a_ok = agy_agents_md.is_file() and "Baton + Vault" in agy_agents_md.read_text(encoding="utf-8")
-        print(f"Claude Code global: {'OK' if c_ok else 'NOT INSTALLED'} ({claude_md})")
-        print(f"Antigravity global: {'OK' if a_ok else 'NOT INSTALLED'} ({agy_agents_md})")
+        a_ok = MANAGED_START in agy_text and ws_path.read_text(encoding="utf-8").strip() in agy_text
+        print(f"Claude Code global (template work style via install-global.py): {'OK' if c_ok else 'NOT INSTALLED'} ({claude_md})")
+        print(f"Antigravity global (same work style): {'OK' if a_ok else 'NOT INSTALLED'} ({agy_agents_md})")
         return 0 if (c_ok and a_ok) else 1
 
-    # 1. Claude Code ~/.claude/CLAUDE.md + ~/.claude/agents/
-    claude_md.parent.mkdir(parents=True, exist_ok=True)
-    existing = claude_md.read_text(encoding="utf-8") if claude_md.is_file() else ""
-    if MANAGED_START in existing and MANAGED_END in existing:
-        pre, _, rest = existing.partition(MANAGED_START)
+    if MANAGED_START in claude_text and MANAGED_END in claude_text:
+        pre, _, rest = claude_text.partition(MANAGED_START)
         _, _, post = rest.partition(MANAGED_END)
-        updated = pre.rstrip() + ("\n\n" if pre.strip() else "") + claude_block + post.lstrip()
-    else:
-        updated = (existing.rstrip() + "\n\n" if existing.strip() else "") + claude_block
-    claude_md.write_text(updated, encoding="utf-8", newline="\n")
+        claude_md.write_text(pre.rstrip() + "\n" + post.lstrip(), encoding="utf-8", newline="\n")
+        print(f"Removed the duplicate vibe-harness block from `{claude_md}`.")
+    if not c_ok:
+        print("Claude Code: run `python claude-project-template/install-global.py` first; it imports the work style.")
 
-    claude_agents = home / ".claude" / "agents"
-    claude_agents.mkdir(parents=True, exist_ok=True)
-    for agent_file in (HARNESS_ROOT / "global" / "agents").glob("*.md"):
-        shutil.copy2(agent_file, claude_agents / agent_file.name)
-
-    # 2. Antigravity ~/.gemini/config/AGENTS.md
     agy_agents_md.parent.mkdir(parents=True, exist_ok=True)
-    agy_body = ws_path.read_text(encoding="utf-8")
-    agy_existing = agy_agents_md.read_text(encoding="utf-8") if agy_agents_md.is_file() else ""
-    agy_block = f"{MANAGED_START}\n{agy_body.strip()}\n{MANAGED_END}\n"
-    if MANAGED_START in agy_existing and MANAGED_END in agy_existing:
-        pre, _, rest = agy_existing.partition(MANAGED_START)
+    agy_block = f"{MANAGED_START}\n{ws_path.read_text(encoding='utf-8').strip()}\n{MANAGED_END}\n"
+    if MANAGED_START in agy_text and MANAGED_END in agy_text:
+        pre, _, rest = agy_text.partition(MANAGED_START)
         _, _, post = rest.partition(MANAGED_END)
         agy_updated = pre.rstrip() + ("\n\n" if pre.strip() else "") + agy_block + post.lstrip()
     else:
-        agy_updated = (agy_existing.rstrip() + "\n\n" if agy_existing.strip() else "") + agy_block
+        agy_updated = (agy_text.rstrip() + "\n\n" if agy_text.strip() else "") + agy_block
     agy_agents_md.write_text(agy_updated, encoding="utf-8", newline="\n")
-
-    print(f"Installed global WORK_STYLE + agents into `{claude_md}` and `{agy_agents_md}`.")
+    print(f"Antigravity: the template work style mirrored into `{agy_agents_md}`.")
     return 0
 
 
@@ -184,7 +166,7 @@ def main() -> None:
     ap.add_argument("--migrate", help="Migrate an existing v1/v2 repo (dry-run unless --apply)")
     ap.add_argument("--apply", action="store_true", help="Apply migration when used with --migrate")
     ap.add_argument("--sandbox", help="Create a ready-to-test Git sandbox directory")
-    ap.add_argument("--global", dest="do_global", action="store_true", help="Install global WORK_STYLE + subagents")
+    ap.add_argument("--global", dest="do_global", action="store_true", help="Mirror the template work style for Antigravity")
     ap.add_argument("--check", action="store_true", help="Check global installation status")
     args = ap.parse_args()
 

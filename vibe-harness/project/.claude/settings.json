@@ -30,6 +30,11 @@
             "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/.vibe/hooks.py\" session-start",
             "timeout": 45
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.vibe/hooks.py\" rules",
+            "timeout": 20
           }
         ]
       },
@@ -39,6 +44,11 @@
           {
             "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/.vibe/hooks.py\" compact",
+            "timeout": 20
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.vibe/hooks.py\" rules",
             "timeout": 20
           }
         ]

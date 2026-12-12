@@ -3,9 +3,6 @@ name: vibe-queue
 description: Inspect, defer, park, or close tasks, bugs, ideas, and DECIDE items in `.vibe/vault.jsonl` when the user asks about the backlog/queue or says `/queue`.
 ---
 
-# Manage Vault Queue
+# The Vault (`vibe-harness`)
 
-Use `python .vibe/vibe.py`:
-- `list` (`--track <name>`, `--status open|parked|done|all`, `--all`)
-- `defer "<title>" --kind task|bug|idea|decide [--until "<event>"] [--blocker]`
-- `done <ID> --reason "..."`, `park <ID> --until "..."`, `unpark <ID>`, `retag <ID> --to <track>`
+Follow `.claude/commands/queue.md` in this repo, step by step: it is the one copy of this procedure, shared by Claude Code and Antigravity so the two can never drift apart.

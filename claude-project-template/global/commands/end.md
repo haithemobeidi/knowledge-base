@@ -1,6 +1,6 @@
 # /end — Session End Protocol
 
-Wrap up the development session cleanly. **Execute every step in order. Do not skip.** Applies only to repos with `.claude/protocol.json` (or `docs/CURRENT_STATE.md`); otherwise say so and stop.
+Wrap up the development session cleanly. **A repo with `.vibe/config.json` runs vibe-harness: follow its own `.claude/commands/end.md` instead and stop reading here.** Otherwise: **execute every step in order. Do not skip.** Applies only to repos with `.claude/protocol.json` (or `docs/CURRENT_STATE.md`); otherwise say so and stop.
 
 Read `.claude/protocol.json` once at the top: `check_command`, `secret_scan`, `push_policy`, `ledger` caps, `file_caps`, `tracks`, `shared_paths`. In a multi-track repo, you declared your track at start; every step below is scoped to it.
 

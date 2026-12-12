@@ -9,6 +9,7 @@ Auto-detects the calling harness from stdin JSON:
 Events:
   python .vibe/hooks.py session-start
   python .vibe/hooks.py compact
+  python .vibe/hooks.py rules          (the session rules card, its own hook string)
   python .vibe/hooks.py post-tool
   python .vibe/hooks.py stop
 """
@@ -94,8 +95,20 @@ def handle_session_start(data: dict[str, Any], compact: bool = False) -> int:
     if text:
         # Guard against Claude Code's 10,000-char per-hook-string truncation ceiling:
         if len(text) > 9200:
-            text = text[:9000] + "\n\n_(Hook output trimmed at 9,000 chars — run `python .vibe/vibe.py status` for full output.)_"
+            # Claude Code shows only a preview of a hook string over 10,000 chars: point at the whole instead.
+            text = text[:9000] + "\n\n_(Cut at 9,000 chars for the hook; nothing is lost on disk. Run `python .vibe/vibe.py load <track>` to read it whole.)_"
         emit_session_context(text, agy=agy)
+    elif agy:
+        sys.stdout.write("{}")
+    return 0
+
+
+def handle_rules(data: dict[str, Any]) -> int:
+    agy = is_antigravity(data)
+    root = resolve_hook_root(data)
+    card = root / ".vibe" / "RULES.md"
+    if (root / ".vibe" / "config.json").is_file() and card.is_file():
+        emit_session_context(card.read_text(encoding="utf-8").strip(), agy=agy)
     elif agy:
         sys.stdout.write("{}")
     return 0
@@ -244,6 +257,8 @@ def main() -> None:
             sys.exit(handle_session_start(data, compact=False))
         if event == "compact":
             sys.exit(handle_session_start(data, compact=True))
+        if event == "rules":
+            sys.exit(handle_rules(data))
         if event == "post-tool":
             sys.exit(handle_post_tool(data))
         if event == "stop":
