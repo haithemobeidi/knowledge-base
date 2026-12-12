@@ -8,6 +8,7 @@ from __future__ import annotations
 import pathlib
 from typing import Any
 
+from vault_ops import vault_count_line
 from core import (
     discover_versions,
     git_run,
@@ -16,6 +17,7 @@ from core import (
     path_owner,
     read_baton,
     read_jsonl,
+    track_map,
     unwrapped_commits,
 )
 
@@ -103,11 +105,15 @@ def render_baton_brief(
         if idx == 0:
             out.append("- **Working Context (temporary, not yet in permanent docs):**")
         out.append(f"  - {bullet}")
+    if baton.get("status"):
+        out.append(f"- **Status:** {baton['status']}")
     if baton.get("last_did"):
         out.append(f"- **Last Verified:** {baton['last_did']}")
     out.append(f"- **Next Step:** {baton.get('next_step') or '(Not set)'}")
     if baton.get("if_fails"):
         out.append(f"- **If It Fails:** {baton['if_fails']}")
+    if baton.get("confirm"):
+        out.append(f"- **Confirm:** {baton['confirm']}")
     if baton.get("active_files"):
         out.append("- **Active Files:** " + ", ".join(f"`{f}`" for f in baton["active_files"]))
 
@@ -122,9 +128,25 @@ def render_baton_brief(
         else:
             out.append(f"- **Thread Spec:** `{tdoc}` _(file not found)_")
 
+    vault = read_jsonl(root / ".vibe" / "vault.jsonl")
+    counts = vault_count_line(vault, track if is_multi_track(cfg) else None)
+    if counts:
+        out.append(
+            f"- **Vault:** {counts} _(titles: `python .vibe/vibe.py list`; one item whole: `python .vibe/vibe.py show <ID>`)_"
+        )
+
+    # A track's own standing rules load only in that track's sessions, whole,
+    # and come back after a compaction with the rest of the baton.
+    rules_rel = str(track_map(cfg).get(track.lower(), {}).get("rules") or "").strip()
+    if rules_rel:
+        rules_path = root / rules_rel
+        if rules_path.is_file():
+            out.append(f"\n### 📘 Track Rules (`{rules_rel}`)\n{rules_path.read_text(encoding='utf-8', errors='replace').strip()}")
+        else:
+            out.append(f"- **Track Rules:** `{rules_rel}` _(file not found)_")
+
     blocker_ids = {str(b).upper() for b in (baton.get("blockers") or [])}
     if blocker_ids:
-        vault = read_jsonl(root / ".vibe" / "vault.jsonl")
         active_blockers = [v for v in vault if str(v.get("id", "")).upper() in blocker_ids and v.get("status") != "done"]
         if active_blockers:
             out.append("- **Explicit Blockers on This Thread:**")
@@ -132,8 +154,9 @@ def render_baton_brief(
 
     if not compact:
         out.append(
-            "\n**Start Action:** Give a 3-line read-back (1: active thread + key context, 2: exact next move + what would make it wrong, "
-            "3: sync/tree health) and wait for confirmation if anything is ambiguous. Save Baton at every Pause-Point commit "
+            "\n**Start Action:** Give a 3-line read-back (1: active thread + key context, 2: the exact next move in your own words, "
+            "the Confirm item restated, and what would make it wrong, 3: sync/tree health) and wait for confirmation if anything is "
+            "ambiguous. Save Baton at every Pause-Point commit "
             f"(`python .vibe/vibe.py save --track {track} ...`); send side-thoughts to Vault (`python .vibe/vibe.py defer ...`)."
         )
     return "\n".join(out) + "\n"

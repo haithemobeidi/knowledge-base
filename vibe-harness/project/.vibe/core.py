@@ -298,9 +298,11 @@ def default_baton(track: str) -> dict[str, Any]:
         "active_goal": "",
         "ephemeral_context": [],
         "thread_doc": "",
+        "status": "",
         "last_did": "",
         "next_step": "",
         "if_fails": "",
+        "confirm": "",
         "active_files": [],
         "blockers": [],
         "pings": [],
@@ -332,6 +334,8 @@ def write_baton(root: pathlib.Path, track: str, baton: dict[str, Any], stamp_hea
         sha = head_sha(root)
         if sha:
             baton["checkpoint_commit"] = sha
+        # The track has saved for itself: the watermark a migration set no longer applies.
+        baton.pop("imported", None)
     p.write_text(json.dumps(baton, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return baton
 
@@ -345,16 +349,22 @@ def unwrapped_commits(root: pathlib.Path, cfg: dict[str, Any], track: str, baton
     after code commits catches 100% of unwrapped work.
     """
     b_rel = f".vibe/batons/{track.lower()}.json"
-    rc, baton_commit = git_run(root, "log", "-1", "--format=%H", "--", b_rel)
-    watermark = baton_commit.strip() if (rc == 0 and baton_commit.strip()) else str(baton.get("checkpoint_commit") or "").strip()
-    if not watermark:
-        return []
-    # If checkpoint_commit is strictly newer than baton_commit (e.g. baton saved on disk, not yet committed), prefer it:
     cp = str(baton.get("checkpoint_commit") or "").strip()
-    if cp and cp != watermark:
-        rc_anc, _ = git_run(root, "merge-base", "--is-ancestor", watermark, cp)
-        if rc_anc == 0:
-            watermark = cp
+    if baton.get("imported") and cp:
+        # A migration stamped this baton at the track's last handoff, not at the
+        # migration commit, so work that last session never wrapped stays visible
+        # until the track saves for itself.
+        watermark = cp
+    else:
+        rc, baton_commit = git_run(root, "log", "-1", "--format=%H", "--", b_rel)
+        watermark = baton_commit.strip() if (rc == 0 and baton_commit.strip()) else cp
+        if not watermark:
+            return []
+        # If checkpoint_commit is strictly newer than baton_commit (e.g. baton saved on disk, not yet committed), prefer it:
+        if cp and cp != watermark:
+            rc_anc, _ = git_run(root, "merge-base", "--is-ancestor", watermark, cp)
+            if rc_anc == 0:
+                watermark = cp
 
     pathspecs: list[str] = []
     if is_multi_track(cfg):

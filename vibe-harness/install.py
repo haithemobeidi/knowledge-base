@@ -158,6 +158,7 @@ def create_sandbox(dest: pathlib.Path) -> int:
             "--next", "Add a clickable Settings view toggle inside `prototypes/redesign.html`",
             "--if-fails", "Keep Settings inline below Home if tab toggle needs extra JS",
             "--context", "User picked Variant B fixed 240px sidebar; rejected floating bottom pill",
+            "--confirm", "Variant B's fixed sidebar is locked; Settings joins it, not a new layout",
             "--files", "prototypes/redesign.html",
         ],
         cwd=str(dest), check=True,

@@ -27,6 +27,45 @@ from core import (
 )
 
 
+def item_tracks(row: dict[str, Any]) -> set[str]:
+    """An item can be tagged for several tracks (`ios/desktop/android`): it belongs to each."""
+    return {t.strip().lower() for t in str(row.get("track") or "").split("/") if t.strip()}
+
+
+def item_is_for(row: dict[str, Any], track: str | None) -> bool:
+    if not track:
+        return True
+    tags = item_tracks(row)
+    return not tags or track.lower() in tags or "all" in tags
+
+
+def vault_count_line(rows: list[dict[str, Any]], track: str | None) -> str:
+    """One line, no titles: keeps known problems in sight without loading the Vault."""
+    mine = [r for r in rows if item_is_for(r, track)]
+    open_rows = [r for r in mine if r.get("status") == "open"]
+    parked = sum(1 for r in mine if r.get("status") == "parked")
+    parked_calls = sum(1 for r in mine if r.get("status") == "parked" and r.get("kind") == "decide")
+    if not open_rows and not parked:
+        return ""
+    kinds: dict[str, int] = {}
+    for r in open_rows:
+        k = str(r.get("kind") or "task")
+        kinds[k] = kinds.get(k, 0) + 1
+    label = {"bug": "bug", "task": "task", "idea": "idea", "decide": "your call"}
+    order = ["bug", "decide", "task", "idea"]
+    parts = []
+    for k in order + sorted(set(kinds) - set(order)):
+        n = kinds.get(k, 0)
+        if n:
+            word = label.get(k, k)
+            parts.append(f"{n} {word}{'' if n == 1 else 's'}")
+    if parked:
+        # A parked call is still the user's to make: say so, without its title.
+        calls = f" ({parked_calls} your call{'' if parked_calls == 1 else 's'})" if parked_calls else ""
+        parts.append(f"{parked} parked{calls}")
+    return ", ".join(parts)
+
+
 def cmd_defer(root: pathlib.Path, cfg: dict[str, Any], track: str, args: argparse.Namespace) -> int:
     vpath = root / ".vibe" / "vault.jsonl"
     rows = read_jsonl(vpath)
@@ -72,7 +111,7 @@ def cmd_list(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Namespace) 
         else (None if is_multi_track(cfg) else (resolve_track(cfg, None) or "main"))
     )
     if track and not args.all_tracks:
-        rows = [r for r in rows if str(r.get("track", "")).lower() in (track, "all")]
+        rows = [r for r in rows if item_is_for(r, track)]
     if args.status != "all":
         rows = [r for r in rows if r.get("status") == args.status]
     if not rows:
@@ -96,6 +135,26 @@ def cmd_list(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Namespace) 
             )
             print(f"  - `{r['id']}` [{st}, {r.get('kind', 'task')}, {r.get('track')}] {r.get('title')}{extra}")
     return 0
+
+
+def cmd_show(root: pathlib.Path, args: argparse.Namespace) -> int:
+    """Prints items whole: the Vault keeps every word, so this is how a session reads one."""
+    rows = read_jsonl(root / ".vibe" / "vault.jsonl")
+    wanted = [x.strip().upper() for x in args.ids if x.strip()]
+    missing = 0
+    for vid in wanted:
+        r = next((x for x in rows if str(x.get("id", "")).upper() == vid), None)
+        if not r:
+            sys.stderr.write(f"Vault ID `{vid}` not found.\n")
+            missing += 1
+            continue
+        until = f" until {r['until']}" if r.get("until") else ""
+        print(f"## `{r['id']}` [{r.get('status', 'open')}{until}, {r.get('kind', 'task')}, {r.get('track')}] {r.get('title', '')}")
+        if r.get("resolution"):
+            print(f"Resolution: {r['resolution']}")
+        print((r.get("body") or "").rstrip() or "(no body)")
+        print()
+    return 1 if missing else 0
 
 
 def cmd_mutate_vault(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Namespace, op: str) -> int:

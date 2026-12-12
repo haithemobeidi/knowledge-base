@@ -42,7 +42,7 @@ from guards import (  # noqa: E402
     run_check_commands,
     scan_secrets,
 )
-from vault_ops import cmd_defer, cmd_lesson, cmd_list, cmd_mutate_vault  # noqa: E402
+from vault_ops import cmd_defer, cmd_lesson, cmd_list, cmd_mutate_vault, cmd_show  # noqa: E402
 
 
 def _require_track(root: pathlib.Path, cfg: dict[str, Any], raw: str | None, session_id: str = "") -> str:
@@ -115,7 +115,7 @@ def cmd_start(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Namespace)
         pings = b.get("pings") or []
         flags = ([f"⚠️ {len(uw)} unwrapped commit(s)"] if uw else []) + ([f"📬 {len(pings)} ping(s)"] if pings else [])
         flag_str = f"  _[{', '.join(flags)}]_" if flags else ""
-        lines.append(f"  - `{name}`: **{b.get('active_goal') or '(idle)'}** → Next: {b.get('next_step') or '—'}{flag_str}")
+        lines.append(f"  - `{name}`: {b.get('active_goal') or '(idle)'}{flag_str}")
     lines.append(
         "\n**Start Action:** Take the track from the user's message (or ask which track), then run:\n"
         "`python .vibe/vibe.py load <track>`"
@@ -151,6 +151,10 @@ def cmd_save(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Namespace) 
         baton["next_step"] = args.next_step.strip()
     if args.if_fails is not None:
         baton["if_fails"] = args.if_fails.strip()
+    if args.status is not None:
+        baton["status"] = args.status.strip()
+    if args.confirm is not None:
+        baton["confirm"] = args.confirm.strip()
     if args.doc is not None:
         baton["thread_doc"] = args.doc.strip().replace("\\", "/")
     if args.clear_context:
@@ -238,11 +242,21 @@ def cmd_end(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Namespace) -
         baton["next_step"] = args.next_step.strip()
     if args.if_fails is not None:
         baton["if_fails"] = args.if_fails.strip()
+    if args.status is not None:
+        baton["status"] = args.status.strip()
+    if args.confirm is not None:
+        baton["confirm"] = args.confirm.strip()
     if args.doc is not None:
         baton["thread_doc"] = args.doc.strip().replace("\\", "/")
-    if not baton.get("next_step") and baton.get("active_goal"):
-        print("STOP: Active Baton has no `next_step`. Pass `--next \"...\"` so the next session knows its exact move.")
-        return 1
+    if baton.get("active_goal"):
+        # The handover's two most-often-missing parts are required, not optional.
+        missing = [flag for flag, key in (("--next", "next_step"), ("--if-fails", "if_fails"), ("--confirm", "confirm")) if not baton.get(key)]
+        if missing:
+            print(
+                f"STOP: the Baton has no {', '.join('`' + m + '`' for m in missing)}. Pass them so the next session knows its "
+                "exact move, what to do if it fails, and the one thing to restate before starting."
+            )
+            return 1
 
     failures: list[str] = []
     notes: list[str] = []
@@ -310,7 +324,7 @@ def build_parser() -> argparse.ArgumentParser:
         s.set_defaults(compact=is_cmp)
 
     s = sub.add_parser("save")
-    for flg in ("--track", "--goal", "--did", "--if-fails", "--doc"):
+    for flg in ("--track", "--goal", "--did", "--if-fails", "--doc", "--status", "--confirm"):
         s.add_argument(flg, default=None)
     s.add_argument("--next", dest="next_step", default=None)
     for flg in ("--context", "--add-context", "--files", "--add-blocker", "--remove-blocker"):
@@ -331,6 +345,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--until", default="")
     s.add_argument("--id", default="")
     s.add_argument("--blocker", action="store_true")
+
+    s = sub.add_parser("show")
+    s.add_argument("ids", nargs="+")
 
     s = sub.add_parser("list")
     s.add_argument("--track", default=None)
@@ -370,7 +387,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--activate", default="")
 
     s = sub.add_parser("end")
-    for flg in ("--track", "--did", "--if-fails", "--doc"):
+    for flg in ("--track", "--did", "--if-fails", "--doc", "--status", "--confirm"):
         s.add_argument(flg, default=None)
     s.add_argument("--next", dest="next_step", default=None)
     s.add_argument("--skip-check", action="store_true")
@@ -400,6 +417,8 @@ def main() -> None:
         sys.exit(cmd_defer(root, cfg, _require_track(root, cfg, args.track), args))
     if args.cmd == "list":
         sys.exit(cmd_list(root, cfg, args))
+    if args.cmd == "show":
+        sys.exit(cmd_show(root, args))
     if args.cmd in ("done", "park", "unpark", "retag"):
         sys.exit(cmd_mutate_vault(root, cfg, args, args.cmd))
     if args.cmd in ("lesson", "lessons"):

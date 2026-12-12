@@ -192,7 +192,8 @@ class TestVibeEngine(unittest.TestCase):
             cfg_path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
 
             vibe(repo, "start", "--no-fetch")
-            vibe(repo, "save", "--goal", "Auth", "--did", "Built login", "--next", "Add MFA")
+            vibe(repo, "save", "--goal", "Auth", "--did", "Built login", "--next", "Add MFA",
+                 "--if-fails", "Ship TOTP alone", "--confirm", "MFA sits behind the login form")
 
             # 1. RED: Failing check_command + leaked secret + >800-line file + unindexed file + phantom row!
             fake_key = "sk_live_" + "A1b2C3d4E5f6G7h8I9j0K1l2"
