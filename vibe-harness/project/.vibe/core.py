@@ -179,9 +179,12 @@ def path_owner(cfg: dict[str, Any], rel_posix: str) -> tuple[str, str]:
 
 def git_run(root: pathlib.Path, *args: str, timeout: int = 15) -> tuple[int, str]:
     try:
+        # No window of its own, ever: called from a program that has no console (the board's
+        # helper), Windows otherwise opens a terminal window for every single git command.
         r = subprocess.run(
             ["git", *args], cwd=str(root), capture_output=True, text=True,
             encoding="utf-8", errors="replace", timeout=timeout, check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         return r.returncode, r.stdout.rstrip("\r\n")
     except (OSError, subprocess.SubprocessError):

@@ -121,6 +121,7 @@ B.$('board').addEventListener('click', (e) => {
 
 B.$('new-btn').addEventListener('click', () => B.openNew());
 B.$('wait-btn').addEventListener('click', () => B.openWaiting());
+B.$('stop-btn').addEventListener('click', () => B.stopHelper());
 
 const detailClick = (e) => {
   if (openRef(e) || B.actClick(e)) return;

@@ -80,6 +80,12 @@ B.undo = async (proj, rid) => {
   } catch (e) { /* the banner says why */ }
 };
 
+/* The Stop button: the helper shuts down, and the page says what that means. */
+B.stopHelper = async () => {
+  try { await call('/api/quit', {}); } catch (e) { /* already gone: the same banner applies */ }
+  banner('stopped');
+};
+
 /* ---- Toasts ---- */
 function toast(text, action, bad) {
   const box = B.$('toasts'), el = B.el('div', 'toast' + (bad ? ' bad' : ''));

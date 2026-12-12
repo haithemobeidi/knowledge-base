@@ -257,7 +257,15 @@ B.renderHeader = () => {
   const when = new Date(B.data.built).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   B.$('built').textContent = B.live
     ? `Live. Read ${when} from ${n} projects, ${moved} of them on the harness.`
-    : `A snapshot from ${when}: ${n} projects, ${moved} of them on the harness. Read-only. For the live board, double-click Board in the Knowledge Base folder.`;
+    : `A snapshot from ${when}: ${n} projects, ${moved} of them on the harness.`;
+  if (!B.live) {
+    // Said where it cannot be missed: opened as a file, the page looks the same and nothing on it can be changed.
+    const go = B.el('a', 'link', 'open the live board');
+    go.href = 'http://127.0.0.1:47615/';
+    const b = B.$('banner');
+    b.hidden = false;
+    b.replaceChildren('This is a snapshot: you can read it, but nothing on it can be changed. To change things or ask questions, double-click Board in the Knowledge Base folder, or', go, 'if it is already running.');
+  }
   const e = B.$('errors'), errs = B.data.errors || [];
   e.hidden = !errs.length;
   e.textContent = errs.length ? `Could not read: ${errs.map((x) => x.project).join(', ')}` : '';
@@ -268,6 +276,7 @@ B.renderHeader = () => {
   wb.textContent = waiting ? `${waiting} waiting` : `${skipped} not applied`;
   wb.title = 'Changes you made here that no session has applied yet';
   B.$('new-btn').hidden = !B.projects.some(B.canAct);
+  B.$('stop-btn').hidden = !B.live;
 };
 
 /* ---- Rail ---- */

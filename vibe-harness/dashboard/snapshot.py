@@ -43,7 +43,7 @@ def _commit_time(repo: pathlib.Path, rev: str = "HEAD") -> str:
     return out.strip() if rc == 0 else ""
 
 
-def _activity(repo: pathlib.Path) -> dict[str, Any]:
+def activity(repo: pathlib.Path) -> dict[str, Any]:
     rc, n = git_run(repo, "rev-list", "--count", "--since=30.days", "HEAD")
     return {"last_commit": _commit_time(repo), "commits_30d": int(n) if rc == 0 and n.strip().isdigit() else 0}
 
@@ -76,7 +76,9 @@ def _now(project: str, track: str, b: dict[str, Any], updated: str) -> dict[str,
     return card
 
 
-def harness_project(repo: pathlib.Path) -> dict[str, Any]:
+def harness_project(repo: pathlib.Path, known_activity: dict[str, Any] | None = None) -> dict[str, Any]:
+    """`known_activity`: the project's git activity when the caller already has it. Without
+    it this is the only part of a harness project's read that starts another program."""
     cfg, _ = load_config(repo)
     name = cfg.get("project_name") or repo.name
     tracks = [str(t["name"]).lower() for t in cfg.get("tracks") or []] or ["main"]
@@ -96,7 +98,7 @@ def harness_project(repo: pathlib.Path) -> dict[str, Any]:
         if r.get("status") != "done" or r.get("_waiting") or str(r.get("updated_at", "")) >= cutoff
     ]
     return {
-        "name": name, "source": "vault", "tracks": tracks, **_activity(repo), "items": items, "now": now,
+        "name": name, "source": "vault", "tracks": tracks, **(known_activity or activity(repo)), "items": items, "now": now,
         "can_act": True,
         # A project whose own copy of the engine predates the outbox can be asked, but nothing there applies it yet.
         "engine": (repo / ".vibe" / "board_outbox.py").is_file(),
@@ -121,7 +123,7 @@ def ledger_project(repo: pathlib.Path, source: str = "ledger") -> dict[str, Any]
         now.append(_now(name, t, b, updated))
     tracks = list(batons.keys())
     return {
-        "name": name, "source": source, "tracks": tracks, **_activity(repo), "items": [_item(name, r) for r in rows], "now": now,
+        "name": name, "source": source, "tracks": tracks, **activity(repo), "items": [_item(name, r) for r in rows], "now": now,
         "can_act": False, "engine": False, "waiting": [], "skipped": [],
     }
 

@@ -23,7 +23,17 @@ Usage:
   python serve.py                    start it without opening anything
   python serve.py --port 47615       another port (0: any free one)
   python serve.py --root <folder>    the folder that holds the project checkouts
-It stops by itself after four hours with no page open.
+  python serve.py --stop             stop the one that is running
+It stops by itself after four hours with no page open, and the page has a Stop button.
+
+The helper runs with no window of its own (the launcher starts it with pythonw). On Windows a
+program like that gets a NEW TERMINAL WINDOW for every console program it starts, unless
+each one is started with "no window". The first real launch did exactly that: about 45 git
+commands per read of the projects, a read a minute and at every click back into the page
+(2026-12-12). So: every program this process starts is forced to have no window (below),
+and a read starts as few as possible (a project not on the harness is re-read every five
+minutes, not on every refresh; a harness project's read starts none once its git activity
+is known).
 """
 
 from __future__ import annotations
@@ -33,8 +43,10 @@ import datetime as dt
 import hmac
 import json
 import logging
+import os
 import pathlib
 import secrets
+import subprocess
 import sys
 import threading
 import time
@@ -42,6 +54,16 @@ import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+
+if os.name == "nt":
+    class _QuietPopen(subprocess.Popen):
+        """Whatever this helper starts, now or in code not written yet, has no window of its own."""
+
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            kwargs["creationflags"] = kwargs.get("creationflags", 0) | subprocess.CREATE_NO_WINDOW
+            super().__init__(*args, **kwargs)
+
+    subprocess.Popen = _QuietPopen  # type: ignore[misc]  # subprocess.run looks the name up at each call
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -55,7 +77,9 @@ from vault_ops import VaultError  # noqa: E402
 APP = "vibe-board"
 DEFAULT_PORT = 47615
 IDLE_SECONDS = 4 * 3600
+STILL_SECONDS = 300  # how long a read that needs git is reused: such things change with commits, not clicks
 MAX_BODY = 64 * 1024
+STATE_FILE = pathlib.Path(os.environ.get("VIBE_BOARD_STATE") or pathlib.Path.home() / ".vibe" / "board-running.json")
 LOG = logging.getLogger("board")
 
 
@@ -68,12 +92,35 @@ class Board:
         self.lock = threading.Lock()
         self.snap: dict[str, Any] | None = None
         self.seen = time.monotonic()
+        self.kept: dict[tuple[str, str], tuple[float, Any]] = {}
 
     def hosts(self) -> set[str]:
         return {f"127.0.0.1:{self.port}", f"localhost:{self.port}"}
 
+    def _kept(self, what: str, repo: pathlib.Path, make: Any) -> Any:
+        """A read that needs git, reused for STILL_SECONDS."""
+        key, now = (what, str(repo)), time.monotonic()
+        hit = self.kept.get(key)
+        if hit and now - hit[0] < STILL_SECONDS:
+            return hit[1]
+        value = make()
+        self.kept[key] = (now, value)
+        return value
+
+    def _harness(self, repo: pathlib.Path) -> dict[str, Any]:
+        return snap_mod.harness_project(repo, self._kept("activity", repo, lambda: snap_mod.activity(repo)))
+
     def read_all(self) -> dict[str, Any]:
-        snap = snap_mod.snapshot(self.root)
+        projects, errors = [], []
+        for kind, repo in snap_mod.discover(self.root):
+            try:
+                if kind == "vault":  # the Vault and the batons are plain files: always read fresh
+                    projects.append(self._harness(repo))
+                else:
+                    projects.append(self._kept(kind, repo, lambda k=kind, r=repo: snap_mod.ledger_project(r, k)))
+            except Exception as exc:  # noqa: BLE001  (one broken project must not blank the board)
+                errors.append({"project": repo.name, "error": f"{type(exc).__name__}: {exc}"})
+        snap = {"built": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "projects": projects, "errors": errors}
         build_mod.assign_colours(snap["projects"])
         with self.lock:
             self.snap = snap
@@ -88,7 +135,7 @@ class Board:
 
     def reread(self, repo: pathlib.Path) -> dict[str, Any]:
         """After a change: read that one project again and return the whole picture."""
-        fresh = snap_mod.project("vault", repo)
+        fresh = self._harness(repo)
         with self.lock:
             old = self.snap or {"projects": [], "errors": []}
             snap = {
@@ -195,7 +242,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         path = self.path.split("?", 1)[0]
         try:
-            if path not in ("/api/request", "/api/undo", "/api/beat", "/api/ask"):
+            if path not in ("/api/request", "/api/undo", "/api/beat", "/api/ask", "/api/quit"):
                 self._json(404, {"error": "Not found."})
                 return
             if not self._allowed(post=True, secret=True):
@@ -216,6 +263,11 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/beat":
                 self._json(200, {"ok": True})
+                return
+            if path == "/api/quit":  # the page's Stop button, and `serve.py --stop`
+                self._json(200, {"ok": True})
+                LOG.info("stopped on request")
+                threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return
             if path == "/api/ask":
                 answer = ask_mod.ask(
@@ -250,6 +302,27 @@ def running(port: int) -> bool:
         return False
 
 
+def stop_running() -> str:
+    """Asks the helper named in the state file to stop. Returns a line saying what happened."""
+    try:
+        state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        port, token = int(state["port"]), str(state["token"])
+    except (OSError, ValueError, KeyError):
+        return "board: no helper is running"
+    if not running(port):
+        return "board: no helper is running"
+    host = f"127.0.0.1:{port}"
+    req = urllib.request.Request(
+        f"http://{host}/api/quit", data=b"{}", method="POST",
+        headers={"Host": host, "Origin": f"http://{host}", "Content-Type": "application/json", "X-Board-Token": token},
+    )
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=5) as r:
+            return "board: stopped" if r.status == 200 else f"board: it answered {r.status}"
+    except Exception as exc:  # noqa: BLE001
+        return f"board: could not stop it ({exc})"
+
+
 def write_snapshot_file(board: Board) -> None:
     """Refresh the read-only copy in the Knowledge Base folder, for a look without the helper."""
     try:
@@ -267,11 +340,15 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     ap.add_argument("--root", default="", help="folder that holds the project checkouts")
     ap.add_argument("--idle", type=int, default=IDLE_SECONDS, help="stop after this many seconds with no page open")
+    ap.add_argument("--stop", action="store_true", help="stop the helper that is running")
     a = ap.parse_args()
     log_dir = pathlib.Path.home() / ".vibe"
     log_dir.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(filename=str(log_dir / "board.log"), level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
+    if a.stop:
+        print(stop_running(), flush=True)
+        return
     if running(a.port):
         url = f"http://127.0.0.1:{a.port}/"
         print(f"board: already running at {url}", flush=True)
@@ -292,6 +369,10 @@ def main() -> None:
     root = pathlib.Path(a.root).resolve() if a.root else snap_mod.KB_ROOT.parent
     board = Handler.board = Board(root, port)
     url = f"http://127.0.0.1:{port}/"
+    real = not a.root  # the real projects: a trial root never overwrites the real snapshot file or the state file
+    named = real or bool(os.environ.get("VIBE_BOARD_STATE"))
+    if named:  # so `--stop` can find this helper and be believed by it; written before the line that says it is up
+        STATE_FILE.write_text(json.dumps({"pid": os.getpid(), "port": port, "token": board.token}), encoding="utf-8")
     LOG.info("started at %s for %s", url, root)
     print(f"board: {url}", flush=True)
 
@@ -302,7 +383,7 @@ def main() -> None:
         httpd.shutdown()
 
     threading.Thread(target=watch, daemon=True).start()
-    if not a.root:  # the real projects only: a trial root never overwrites the real snapshot file
+    if real:
         threading.Thread(target=write_snapshot_file, args=(board,), daemon=True).start()
     if a.open:
         webbrowser.open(url)
@@ -312,6 +393,11 @@ def main() -> None:
         pass
     finally:
         httpd.server_close()
+        if named:
+            try:
+                STATE_FILE.unlink()
+            except OSError:
+                pass
 
 
 if __name__ == "__main__":
