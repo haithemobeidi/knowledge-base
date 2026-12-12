@@ -43,7 +43,7 @@ The template is the KB's real deliverable. This table is what "where do we stand
 
 How any of them catches up: in that project's own session the user says **"integrate the protocol"** (`PROTOCOL.md`, top) — the agent pulls the KB, reruns the install script, syncs, adopts, commits. What runs per machine vs per project: template `README.md` → "Rolling out a template change".
 
-**Other machines after the 2026-12-12 move** (the ARM laptop, the Linux laptop, the Mac): `git pull --ff-only` here, then `python claude-project-template/install-global.py` (the global /start and /end learn the harness); in Checkpoint, pull, then add `"enableArtifact": false, "disableClaudeAiConnectors": true, "syncClaudeAiSkills": false` to its gitignored `.claude/settings.local.json` if that machine should drop the unused connectors (about 14.8k tokens a session on this desktop); optionally `python vibe-harness/install.py --global` where Antigravity runs.
+**Other machines after the 2026-12-12 move** (the ARM laptop, the Linux laptop, the Mac): follow `vibe-harness/README.md` → "Setting up another machine", numbered steps with the exact commands and lines.
 
 **Machines:** global layer installed and current on this Windows desktop
 (`install-global.py` rerun 2026-11-18, the first run here whose imports load:

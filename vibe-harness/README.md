@@ -49,3 +49,25 @@ python vibe-harness/install.py --global [--check]
 3. Give the open problems their kind (`bug`), so the count line separates them.
 4. Slim `AGENTS.md` by moving, never deleting: a track's own section moves to `docs/tracks/<track>.md`, named as `tracks[].rules`, so only that track loads it; standing facts go where the work that needs them reads them.
 5. Commit as one migration commit, push, and measure a fresh session with `/context`.
+
+## Setting up another machine
+
+Once a project has moved to the harness, every other machine that works on it needs this, once (for Playmoir: the ARM laptop, the Linux laptop, the Mac).
+
+1. **Update the Knowledge Base and reinstall the global layer.** In the Knowledge Base clone (its path differs per machine; the project's `AGENTS.md` → "Where things live" lists them):
+   ```bash
+   git pull --ff-only
+   python claude-project-template/install-global.py
+   ```
+   This teaches the global `/start` and `/end` to hand over to a harness repo's own commands. Restart any Claude Code session that was open.
+2. **Update the project.** In the project folder: `git pull --ff-only`. The harness lives inside the repo, so nothing else installs. Open a fresh session and name the track: the start shows that track's baton, the rules card and the Vault count line.
+3. **Optional: switch off the connectors the project never uses** (about 14.8k tokens a session on the Windows desktop). In the project's `.claude/settings.local.json` (gitignored, so it is per machine), add these three lines beside whatever is already there; if the file does not exist, create it with just these inside `{ }`:
+   ```json
+   "enableArtifact": false,
+   "disableClaudeAiConnectors": true,
+   "syncClaudeAiSkills": false
+   ```
+   To undo, delete the three lines. Claude in Chrome stays available either way.
+4. **Optional, where Antigravity runs:** `python vibe-harness/install.py --global` (mirrors the work style into `~/.gemini/config/AGENTS.md`).
+
+**Check it worked:** run `/context` first in a fresh session. The project's file shows as `AGENTS.md` (not a long `CLAUDE.md`), and no "Session protocol rules — part 1 of 4" arrives at start.
