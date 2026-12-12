@@ -12,6 +12,7 @@ import sys
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from board_outbox import applied_block, drain, pending  # noqa: E402
 from brief import partition_dirty, render_baton_brief, sync_line  # noqa: E402
 from core import (  # noqa: E402
     append_jsonl,
@@ -103,8 +104,9 @@ def cmd_start(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Namespace)
         return 1
     if not is_multi_track(cfg):
         track = resolve_track(cfg, None) or "main"
+        applied, dirty = _apply_board(root, cfg, track, sync["dirty"])
         record_active_session(root, track, session_id=args.session_id or "")
-        sys.stdout.write(render_baton_brief(root, cfg, track, s_text, sync["dirty"]))
+        sys.stdout.write(render_baton_brief(root, cfg, track, s_text, dirty, applied=applied))
         return 0
 
     proj_title = cfg.get("project_name") or root.name
@@ -113,9 +115,17 @@ def cmd_start(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Namespace)
         b = read_baton(root, name)
         uw = unwrapped_commits(root, cfg, name, b)
         pings = b.get("pings") or []
-        flags = ([f"⚠️ {len(uw)} unwrapped commit(s)"] if uw else []) + ([f"📬 {len(pings)} ping(s)"] if pings else [])
+        picks = b.get("picks") or []
+        flags = (
+            ([f"⚠️ {len(uw)} unwrapped commit(s)"] if uw else [])
+            + ([f"⭐ {len(picks)} picked by the user"] if picks else [])
+            + ([f"📬 {len(pings)} ping(s)"] if pings else [])
+        )
         flag_str = f"  _[{', '.join(flags)}]_" if flags else ""
         lines.append(f"  - `{name}`: {b.get('active_goal') or '(idle)'}{flag_str}")
+    waiting = len(pending(root))
+    if waiting:
+        lines.append(f"- **Board:** {waiting} change(s) the user made on the board are waiting; the track's load applies them.")
     lines.append(
         "\n**Start Action:** Take the track from the user's message (or ask which track), then run:\n"
         "`python .vibe/vibe.py load <track>`"
@@ -135,8 +145,25 @@ def cmd_load(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Namespace) 
     if block_msg:
         print(block_msg)
         return 1
+    applied, dirty = _apply_board(root, cfg, track, sync["dirty"])
     record_active_session(root, track, session_id=args.session_id or "")
-    sys.stdout.write(render_baton_brief(root, cfg, track, s_text, sync["dirty"], compact=args.compact))
+    sys.stdout.write(render_baton_brief(root, cfg, track, s_text, dirty, compact=args.compact, applied=applied))
+    return 0
+
+
+def _apply_board(root: pathlib.Path, cfg: dict[str, Any], track: str, dirty: list[str]) -> tuple[list[str], list[str]]:
+    """Applies what the user changed on the board, after the sync so a pull is never blocked by it."""
+    applied = drain(root, cfg, own_track=track)
+    if applied:  # the Vault (and maybe a baton) just changed: show the tree as it is now
+        dirty = check_remote_sync(root, do_fetch=False)["dirty"]
+    return applied, dirty
+
+
+def cmd_board(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Namespace) -> int:
+    """Mid-session: apply what the user changed on the board since the start, and say what it was."""
+    track = resolve_track(cfg, args.track) if args.track else (read_active_session(root).get("track") if is_multi_track(cfg) else resolve_track(cfg, None))
+    applied = drain(root, cfg, own_track=track or None)
+    print("\n".join(applied_block(applied)) if applied else "Board: nothing waiting.")
     return 0
 
 
@@ -234,6 +261,9 @@ def cmd_end(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Namespace) -
         return 1
     track = _require_track(root, cfg, args.track)
     since = read_active_session(root, track=track).get("started_commit") or ""
+    applied = drain(root, cfg, own_track=track)  # before the wrap's commit, so it carries them
+    if applied:
+        print("\n".join(applied_block(applied)))
 
     baton = read_baton(root, track)
     if args.did is not None:
@@ -354,9 +384,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--status", choices=["open", "parked", "done", "all"], default="open")
     s.add_argument("--all", dest="all_tracks", action="store_true")
 
-    for op in ("done", "park", "unpark", "retag", "kind", "note"):
+    for op in ("done", "park", "unpark", "retag", "kind", "note", "pick", "unpick"):
         s = sub.add_parser(op)
         s.add_argument("id")
+        if op in ("pick", "unpick"):
+            s.add_argument("--track", default=None)
         if op == "done":
             s.add_argument("--reason", default="")
         elif op == "park":
@@ -397,6 +429,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--next", dest="next_step", default=None)
     s.add_argument("--skip-check", action="store_true")
 
+    s = sub.add_parser("board")
+    s.add_argument("--track", default=None)
+
     sub.add_parser("status")
     return p
 
@@ -424,8 +459,12 @@ def main() -> None:
         sys.exit(cmd_list(root, cfg, args))
     if args.cmd == "show":
         sys.exit(cmd_show(root, args))
-    if args.cmd in ("done", "park", "unpark", "retag", "kind", "note"):
+    if args.cmd in ("pick", "unpick"):
+        args.track = _require_track(root, cfg, args.track)  # a session picks for its own track unless told
+    if args.cmd in ("done", "park", "unpark", "retag", "kind", "note", "pick", "unpick"):
         sys.exit(cmd_mutate_vault(root, cfg, args, args.cmd))
+    if args.cmd == "board":
+        sys.exit(cmd_board(root, cfg, args))
     if args.cmd in ("lesson", "lessons"):
         t = _require_track(root, cfg, args.track) if getattr(args, "text", None) else resolve_track(cfg, args.track)
         sys.exit(cmd_lesson(root, t, args))
@@ -452,4 +491,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except TimeoutError as exc:  # another vibe command held the Vault's lock for the whole wait
+        sys.stderr.write(f"{exc}\n")
+        sys.exit(1)

@@ -25,7 +25,7 @@ python vibe-harness/install.py --migrate "<repo>"
 python vibe-harness/install.py --migrate "<repo>" --apply
 
 # A brand-new project:
-python vibe-harness/install.py --project "<repo>" --name "MyApp" [--tracks "desktop:D:apps/desktop/;android:M:platforms/android/"]
+python vibe-harness/install.py --project "<repo>" --name "MyApp" [--tracks "desktop:D:apps/desktop/,android:M:platforms/android/"]   # tracks split by a comma; a track's several paths by a semicolon
 
 # Antigravity only: mirror the template's work style into ~/.gemini/config/AGENTS.md
 # (Claude Code already imports it through claude-project-template/install-global.py).

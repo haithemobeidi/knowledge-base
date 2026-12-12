@@ -11,6 +11,7 @@ Events:
   python .vibe/hooks.py compact
   python .vibe/hooks.py rules          (the session rules card, its own hook string)
   python .vibe/hooks.py post-tool
+  python .vibe/hooks.py prompt         (the user's message: what they changed on the board since)
   python .vibe/hooks.py stop
 """
 
@@ -36,6 +37,7 @@ from core import (  # noqa: E402
     path_owner,
     skip_prefixes,
 )
+from board_outbox import drain, notice_block, outbox_dir  # noqa: E402
 from guards import ANCHORED_PATH_RE, BINARY_SUFFIXES, BOOKKEEPING_NAMES  # noqa: E402
 
 WRAP_SUBJECT_RE = re.compile(r"^Session(?: followup)?(?:\s*\((?P<track>[^)]+)\))?\s*:")
@@ -185,6 +187,28 @@ def handle_post_tool(data: dict[str, Any]) -> int:
     return 0
 
 
+def handle_board(data: dict[str, Any], event: str) -> int:
+    """A running session hears what the user changed on the board, without waiting for its next start.
+
+    Runs after a tool call and with each message the user sends. The usual case costs one
+    directory listing (nothing waits). When something does wait it is applied here, exactly
+    as a start would apply it, and the report is handed to the model. The session's track is
+    not known from here, so every track a change concerns also gets it in its inbox.
+    """
+    if is_antigravity(data):
+        return 0  # its hooks take no added context here; its next start applies and reports
+    root = resolve_hook_root(data)
+    cfg, exists = load_config(root)
+    d = outbox_dir(root) if exists else None
+    if d is None or not d.is_dir() or not any(d.glob("*.json")):
+        return 0
+    lines = drain(root, cfg)
+    if lines:
+        out = {"hookSpecificOutput": {"hookEventName": event, "additionalContext": notice_block(lines)[:9000]}}
+        sys.stdout.write(json.dumps(out, ensure_ascii=False))
+    return 0
+
+
 def handle_stop(data: dict[str, Any]) -> int:
     agy = is_antigravity(data)
     if data.get("stop_hook_active") or data.get("continuationActive"):
@@ -260,7 +284,10 @@ def main() -> None:
         if event == "rules":
             sys.exit(handle_rules(data))
         if event == "post-tool":
-            sys.exit(handle_post_tool(data))
+            handle_post_tool(data)
+            sys.exit(handle_board(data, "PostToolUse"))
+        if event == "prompt":
+            sys.exit(handle_board(data, "UserPromptSubmit"))
         if event == "stop":
             sys.exit(handle_stop(data))
     except Exception:  # noqa: BLE001 — hook must never wedge IDE

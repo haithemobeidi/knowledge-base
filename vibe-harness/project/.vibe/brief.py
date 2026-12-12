@@ -8,6 +8,7 @@ from __future__ import annotations
 import pathlib
 from typing import Any
 
+from board_outbox import applied_block, picked_block
 from vault_ops import vault_count_line
 from core import (
     discover_versions,
@@ -64,9 +65,11 @@ def partition_dirty(cfg: dict[str, Any], dirty: list[str], track: str) -> tuple[
 
 
 def render_baton_brief(
-    root: pathlib.Path, cfg: dict[str, Any], track: str, sync_text: str, dirty: list[str], compact: bool = False
+    root: pathlib.Path, cfg: dict[str, Any], track: str, sync_text: str, dirty: list[str], compact: bool = False,
+    applied: list[str] | None = None,
 ) -> str:
     baton = read_baton(root, track)
+    vault = read_jsonl(root / ".vibe" / "vault.jsonl")
     unwrapped = unwrapped_commits(root, cfg, track, baton)
     mine_dirty, other_dirty = partition_dirty(cfg, dirty, track)
     versions = discover_versions(root, cfg, track)
@@ -80,6 +83,10 @@ def render_baton_brief(
         out.append(
             "👉 Last session closed without updating its Baton. Inspect `git show` on those commits BEFORE trusting `Next Step`!\n"
         )
+
+    # What the user did on the board comes before everything the last session wrote.
+    out.extend(applied_block(applied or []))
+    out.extend(picked_block(track, baton, vault))
 
     pings = baton.get("pings") or []
     if pings:
@@ -128,7 +135,6 @@ def render_baton_brief(
         else:
             out.append(f"- **Thread Spec:** `{tdoc}` _(file not found)_")
 
-    vault = read_jsonl(root / ".vibe" / "vault.jsonl")
     counts = vault_count_line(vault, track if is_multi_track(cfg) else None)
     if counts:
         out.append(
@@ -154,7 +160,8 @@ def render_baton_brief(
 
     if not compact:
         out.append(
-            "\n**Start Action:** Give a 3-line read-back (1: active thread + key context, 2: the exact next move in your own words, "
+            "\n**Start Action:** Give a 3-line read-back (1: active thread + key context, and anything the user picked or changed "
+            "on the board, 2: the exact next move in your own words, "
             "the Confirm item restated, and what would make it wrong, 3: sync/tree health) and wait for confirmation if anything is "
             "ambiguous. Save Baton at every Pause-Point commit "
             f"(`python .vibe/vibe.py save --track {track} ...`); send side-thoughts to Vault (`python .vibe/vibe.py defer ...`)."

@@ -305,6 +305,7 @@ def default_baton(track: str) -> dict[str, Any]:
         "confirm": "",
         "active_files": [],
         "blockers": [],
+        "picks": [],
         "pings": [],
         "checkpoint_commit": "",
         "updated_at": "",
