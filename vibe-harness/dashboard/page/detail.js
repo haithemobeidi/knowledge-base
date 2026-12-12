@@ -61,6 +61,7 @@ B.buildDetail = (key) => {
     const title = B.el('h2', 'd-title');
     B.inline(title, x.next_step || x.active_goal || 'No next step written.', p);
     frag.append(title, facts([['Last saved', `${B.fmtDate(x.updated)} (${B.agoWords(x.updated)})`], ['From', B.SOURCES[p.source][1]]]));
+    if (x.picks && x.picks.length) frag.append(sec('You picked these first', pickList(x)));
     if (x.active_goal && x.active_goal !== x.next_step) frag.append(sec('Goal', paras(x.active_goal, p)));
     if (x.status) frag.append(sec('Status', paras(x.status, p)));
     if (x.last_did) frag.append(sec('Last session', paras(x.last_did, p)));
@@ -73,29 +74,71 @@ B.buildDetail = (key) => {
     return frag;
   }
 
-  meta.append(B.el('span', 'id', x.id));
-  const badge = B.badge(x);
-  if (badge) meta.append(badge);
+  meta.append(B.el('span', 'id', x.new ? 'new' : x.id));
+  for (const b of [B.badge(x), B.pickBadge(x)]) if (b) meta.append(b);
   if (x.status === 'parked') meta.append(B.el('span', 'badge parked', 'Parked'));
+  if (x.status === 'done') meta.append(B.el('span', 'badge closed', B.closedAs(x)));
   const title = B.el('h2', 'd-title');
   B.inline(title, x.title.replace(/^DECIDE:\s*/i, ''), p);
   frag.append(title);
   frag.append(facts([
     ['Tracks', x.tracks.filter((t) => t !== 'main').join(', ')],
     ['Waiting until', x.status === 'parked' ? x.until || 'no event named' : ''],
+    ['Closed', x.status === 'done' ? `${B.fmtDate(x.updated)}: ${x.resolution || 'done'}` : ''],
     ['Opened', B.fmtDate(x.created)],
-    ['Last changed', x.updated && x.updated !== x.created ? `${B.fmtDate(x.updated)} (${B.agoWords(x.updated)})` : ''],
+    ['Last changed', x.status !== 'done' && x.updated && x.updated !== x.created ? `${B.fmtDate(x.updated)} (${B.agoWords(x.updated)})` : ''],
     ['From', B.SOURCES[p.source][1]],
   ]));
-  frag.append(sec('The whole item', paras(x.body, p, true)));
-  frag.append(foot(p, `vibe show ${x.id}`));
+  const wait = waitingLines(x);
+  if (wait) frag.append(wait);
+  if (B.canAct(p)) frag.append(B.actionsFor(x));
+  if (x.body) frag.append(sec('The whole item', paras(x.body, p, true)));
+  if (!x.new) frag.append(foot(p, `vibe show ${x.id}`));
   return frag;
 };
+
+/* What you changed on this item that no session has applied yet, each with a way back. */
+function waitingLines(x) {
+  const p = x.proj, ws = p.waiting.filter((w) => x.waiting.includes(w.rid));
+  if (!ws.length) return null;
+  const box = B.el('div', 'd-wait');
+  for (const w of ws) {
+    const line = B.el('p');
+    line.append(B.svg(B.ICON.clock, 'ico'), `Waiting for a ${p.name} session: ${B.plain(w.text)}.`);
+    if (B.live) {
+      const u = B.el('button', 'link', 'Undo');
+      u.type = 'button'; u.dataset.act = 'undo'; u.dataset.rid = w.rid;
+      line.append(u);
+    }
+    box.append(line);
+  }
+  if (!p.engine) box.append(B.el('p', 'd-wait-note', B.needsUpdate(p)));
+  return box;
+}
+B.needsUpdate = (p) => `${p.name} cannot apply board changes yet: its harness needs one update. In a ${p.name} session, say "update the harness from the Knowledge Base".`;
+
+/* A track's picks, in the order its next session will meet them. */
+function pickList(x) {
+  const p = x.proj, wrap = B.el('div', 'd-body');
+  for (const id of x.picks) {
+    const it = B.findRef(p, id), line = B.el('p', 'pick-line');
+    B.inline(line, `[[${id}]] `, p);
+    line.append(it ? it.title.replace(/^DECIDE:\s*/i, '') : '(closed, or not on this board)');
+    if (B.canAct(p)) {
+      const u = B.el('button', 'link', 'Remove');
+      u.type = 'button'; u.dataset.act = 'unpick-now'; u.dataset.id = id;
+      u.title = 'Take it off this list. The item itself stays as it is.';
+      line.append(u);
+    }
+    wrap.append(line);
+  }
+  return wrap;
+}
 
 function foot(p, cmd) {
   const f = B.el('div', 'd-foot');
   if (p.source === 'vault') {
-    f.append('Read-only. In a session:', B.el('code', null, cmd));
+    f.append(B.live ? 'In a session:' : 'Read-only snapshot. In a session:', B.el('code', null, cmd));
     const b = B.el('button', null, 'Copy');
     b.type = 'button'; b.dataset.copy = cmd;
     f.append(b);
@@ -245,4 +288,24 @@ B.step = (dir) => {
   if (!v.open) return;
   const n = B.neighbour(v.open, dir);
   if (n) swap(n.dataset.key);
+};
+
+/* A fresh read came in while a card is open: draw it again in place. Whatever was being
+   typed, the form left open, the caret and the scroll position all stay. */
+B.redrawDetail = () => {
+  const key = B.view.open;
+  if (!key) return;
+  if (!B.byKey.has(key)) { B.closeDetail(); return; }
+  const sc = B.$('sheet-scroll'), top = sc.scrollTop;
+  const at = document.activeElement && sc.contains(document.activeElement) ? document.activeElement.dataset.field : null;
+  const drafts = new Map([...sc.querySelectorAll('[data-field]')].map((f) => [f.dataset.field, f.value]));
+  const shown = [...sc.querySelectorAll('[data-form]:not([hidden])')].map((f) => f.dataset.form);
+  sc.replaceChildren(B.buildDetail(key));
+  for (const f of sc.querySelectorAll('[data-form]')) if (shown.includes(f.dataset.form)) f.hidden = false;
+  for (const f of sc.querySelectorAll('[data-field]')) {
+    if (drafts.get(f.dataset.field)) f.value = drafts.get(f.dataset.field);
+    if (f.dataset.field === at) f.focus({ preventScroll: true });
+  }
+  sc.scrollTop = top;
+  if (B.view.srcEl && !B.view.srcEl.isConnected) B.view.srcEl = null; // its card moved columns: a new element now
 };

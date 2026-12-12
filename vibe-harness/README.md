@@ -38,9 +38,37 @@ python vibe-harness/install.py --global [--check]
 - **At the moment:** `vibe defer "<title>" --kind bug|task|idea|decide [--until "<event>"]`; `vibe done <ID> --reason "..."`; `vibe park <ID> --until "..."`; `vibe show <ID>` reads one item whole; `vibe lesson "..."` queues a `*kbdoc` lesson.
 - **At each verified pause-point commit:** `vibe save --did "..." --next "..." --if-fails "..." --confirm "..."`.
 - **Cross-track:** `vibe ping <track> "..."` (lands in that track's Baton inbox).
+- **What the user wants first:** `vibe pick <ID>` / `vibe unpick <ID>` (a per-track list every start of that track shows first, until the item is done or unpicked). The user usually sets it on the board; `vibe board` applies what they changed there since the start.
 - **Feature close:** `/finish` (`vibe finish --summary "..."`).
 - **Wrap:** `/end` (`vibe end` requires If-it-fails and Confirm; it runs the check command, the secret scan, the 500/800 file caps and the codebase-index check).
 - **Status line:** `track | branch | tree | Vault counts`.
+
+## The board: every project on one page, and the owner's way to steer the agents
+
+**Open it:** double-click `Board` in the Knowledge Base folder (`Board.cmd` on Windows, `Board.command` on a Mac; anywhere: `python vibe-harness/dashboard/serve.py --open`). That starts a small helper on this computer and opens the page; a second double-click finds the one already running. The helper stops by itself after four hours with no page open. `board.html` beside the launcher is a read-only snapshot, rewritten at each start, for a look without the helper.
+
+**What it reads** (`dashboard/snapshot.py`, about a second for fifteen projects, on every page load and once a minute while the page is in view): a harness project's Vault and batons; a project not yet moved through the move's own parser, read-only; the Knowledge Base's own next action. Columns: Now (each track's next step), Problems, Your calls, Parked, Later, Done (closed in the last 14 days). Any column folds to a rail.
+
+**What the owner can do on it** (harness projects only), and what the sessions get:
+
+| On the board | What it does | What the sessions get |
+|---|---|---|
+| **Do this next** | picks the item for a track | it leads every start of that track, above the baton's own next step, until it is done or unpicked |
+| **Done already** / **Don't do this** | closes it (fixed / won't do) | the change in the start report; in the inbox of the item's track |
+| **Not now** | parks it, until a named event or until the owner brings it back | the same |
+| **Tell the agent** | a dated note on the item | the same; on a picked item the note is shown under it at start |
+| **Your decision** (on a "your call") | writes the ruling on the item and picks it | the ruling leads the track's next start |
+| **Kind**, **Track** | reclassifies it, moves it to another track | the old and the new track hear of a move |
+| **New item** (`C`) | adds an item, optionally to do next | the same |
+| **Reopen** (in Done) | brings a closed item back | the same |
+
+**How a change lands.** The board never writes a project's tracked files. Each change is one request file in the project's `.vibe/.local/board-outbox/` (ignored by git), checked when it is written and again when it is applied. A session's own command applies it through the same code as the typed verbs: at `vibe start` / `load` / `end`, after a running session's next tool call, and with the user's next message to a session (the `PostToolUse` and `UserPromptSubmit` hooks), and `vibe board` on demand. The session is told what changed, with a warning when its own thread names the item, and commits it with its work; every other track the change concerns finds it in its inbox. Until a session applies it the board shows the item as it will be, marked Waiting, and **Undo** takes it back without a trace. A change no session could apply is listed on the board, not dropped.
+
+**Ask the board** (the button in the corner): a question in plain words ("open tasks about the homepage") is handed to Claude Code on this computer (`dashboard/ask.py`): its existing login, **Sonnet at most** (`VIBE_BOARD_MODEL=haiku` for cheaper), read-only, over a copy of what the board shows (`~/.vibe/board-ask/`) and nothing else: never a project's code or secrets. Items in the answer link to their cards.
+
+**What keeps it safe.** The helper listens on `127.0.0.1` only; every request must carry the secret made at that launch, come under the helper's own address (Host) and from its own page (Origin), and be JSON; the page runs under a content policy that allows only its own script. A page can name a project on the board, one of ten changes and their fields, or a question: never a path or a command. The page with every project's items is never written where git could pick it up (`dashboard/build.py` refuses). Log: `~/.vibe/board.log`.
+
+**A moved project needs the current engine** before its sessions can apply board changes (the board says so on the item and in the waiting list until then). In that project, with every other session there wrapped and closed: `python "<Knowledge Base>/vibe-harness/install.py" --project .`, read the diff, commit it as one commit. The same command is how any later engine change reaches a project.
 
 ## Moving a project over: the per-project steps the script cannot do
 

@@ -1,16 +1,18 @@
 /* main.js: the wiring. Clicks, keys, the address bar, and the first render. */
 'use strict';
 
-/* What the reader set on this page, kept in this browser for the next visit: which columns
-   are folded, and the mock panel's review controls. */
+/* What the reader set on this page, kept in this browser for the next visit: which columns are folded. */
 const stored = () => { try { return JSON.parse(localStorage.getItem('board.ui') || '{}'); } catch (e) { return {}; } };
-B.ui = Object.assign({ spd: 1, reduced: false }, stored());
+B.ui = stored();
 B.saveUi = () => { try { localStorage.setItem('board.ui', JSON.stringify(B.ui)); } catch (e) { /* private mode: this visit only */ } };
 
-/* Any column folds to a slim rail that keeps its name and count. Parked and Later start
-   folded: they hold most of the cards, and they are the two nobody acts on first. */
-const colKeys = new Set(B.COLS.map((c) => c.key));
-B.folded = new Set((Array.isArray(B.ui.folded) ? B.ui.folded : ['parked', 'later']).filter((k) => colKeys.has(k)));
+/* Any column folds to a slim rail that keeps its name and count. Parked, Later and Done start
+   folded: they hold most of the cards, and they are the ones nobody acts on first. A column
+   this browser has not met before (Done arrived later) starts in its default state too. */
+const FOLDED_AT_FIRST = ['parked', 'later', 'done'];
+const colKeys = B.COLS.map((c) => c.key);
+const met = Array.isArray(B.ui.seen) ? B.ui.seen : Array.isArray(B.ui.folded) ? ['now', 'problems', 'calls', 'parked', 'later'] : [];
+B.folded = new Set([...(B.ui.folded || []), ...FOLDED_AT_FIRST.filter((k) => !met.includes(k))].filter((k) => colKeys.includes(k)));
 
 B.applyFold = () => {
   for (const c of B.COLS) {
@@ -24,16 +26,10 @@ B.applyFold = () => {
 function setFolded(key, on) {
   if (on) B.folded.add(key); else B.folded.delete(key);
   B.ui.folded = [...B.folded];
+  B.ui.seen = colKeys;
   B.saveUi();
   B.applyFold();
 }
-B.applyUi = () => {
-  B.motion.spd = B.ui.spd;
-  B.motion.forced = !!B.ui.reduced;
-  document.documentElement.style.setProperty('--spd', B.ui.spd);
-  document.documentElement.classList.toggle('rm', !!B.ui.reduced);
-  B.applyFold();
-};
 
 B.render = (animate = true) => {
   // A picked track whose project is no longer shown would hide everything: drop it.
@@ -64,18 +60,6 @@ function unfold(key) {
 
 function toggle(set, v) { if (set.has(v)) set.delete(v); else set.add(v); }
 
-function header() {
-  const n = B.projects.length, moved = B.projects.filter((p) => p.source === 'vault').length;
-  const when = new Date(B.data.built).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-  B.$('built').textContent = `Built ${when} from ${n} projects, ${moved} of them on the harness. Read-only.`;
-  if (B.data.errors && B.data.errors.length) {
-    const e = B.$('errors');
-    e.hidden = false;
-    e.textContent = `Could not read: ${B.data.errors.map((x) => x.project).join(', ')}`;
-    e.title = B.data.errors.map((x) => `${x.project}: ${x.error}`).join('\n');
-  }
-}
-
 /* ---- Events ---- */
 B.$('theme-btn').addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
@@ -98,7 +82,7 @@ B.$('filters').addEventListener('click', (e) => {
   if (c) { toggle(B.state[c.dataset.f], c.dataset.v); B.render(); return; }
   if (e.target.closest('#clear')) {
     const s = B.state;
-    s.projects.clear(); s.tracks.clear(); s.kinds.clear(); s.statuses.clear(); s.q = '';
+    s.projects.clear(); s.tracks.clear(); s.kinds.clear(); s.statuses.clear(); s.flags.clear(); s.q = '';
     B.$('q').value = '';
     B.render();
   }
@@ -135,8 +119,11 @@ B.$('board').addEventListener('click', (e) => {
   if (card && !card.classList.contains('ghost')) B.openDetail(card.dataset.key);
 });
 
+B.$('new-btn').addEventListener('click', () => B.openNew());
+B.$('wait-btn').addEventListener('click', () => B.openWaiting());
+
 const detailClick = (e) => {
-  if (openRef(e)) return;
+  if (openRef(e) || B.actClick(e)) return;
   const s = e.target.closest('[data-step]');
   if (s) { B.step(Number(s.dataset.step)); return; }
   if (e.target.closest('[data-close]')) { B.closeDetail(); return; }
@@ -151,10 +138,15 @@ B.$('scrim').addEventListener('click', () => B.closeDetail());
 
 const typing = (e) => e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]');
 document.addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog[open]')) return; // a dialog has the keyboard
+  if (B.actKey(e)) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const q = B.$('q');
   if (e.key === '/' && !typing(e)) { e.preventDefault(); q.focus(); q.select(); return; }
+  if (e.key === 'c' && !typing(e) && !B.view.open && !B.$('new-btn').hidden) { e.preventDefault(); B.openNew(); return; }
   if (e.key === 'Escape') {
+    // Escape in a box you are writing in leaves the box first; a second one closes the card.
+    if (typing(e) && e.target.closest('#sheet')) { e.target.blur(); return; }
     if (B.view.open) { B.closeDetail(); return; }
     if (document.activeElement === q) { if (q.value) { q.value = ''; B.state.q = ''; B.render(); } else q.blur(); }
     return;
@@ -177,9 +169,10 @@ addEventListener('hashchange', () => { B.readHash(); B.$('q').value = B.state.q;
 /* ---- Start ---- */
 B.readHash();
 B.$('q').value = B.state.q;
-header();
 B.buildBoard();
-B.applyUi();
+B.applyFold();
+B.renderHeader();
 B.render(false);
-if (B.mockPanel) B.mockPanel();
+B.goLive();
+B.buddy();
 requestAnimationFrame(() => B.intro());

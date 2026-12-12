@@ -6,10 +6,13 @@ Writes nothing anywhere: it reads files and runs read-only git commands.
 
 Where each project's data comes from:
   - a harness project (`.vibe/config.json`): its `.vibe/vault.jsonl` and `.vibe/batons/*.json`,
-    structured fields only, nothing parsed from prose;
+    structured fields only, nothing parsed from prose; shown as it WILL be once the changes
+    waiting in its board outbox are applied (the engine's own `board_outbox.preview`, so the
+    board and a session can never disagree on what a change does), each such item marked
+    as waiting. Items closed in the last 14 days stay visible, so a fix can be seen to land;
   - a protocol project not yet moved (`.claude/protocol.json`): the SAME parser the move uses
     (`migrate_v2.parse_ledger_to_vault` and `parse_state_and_handoffs`), run dry, so a project
-    shows the same items before and after it moves;
+    shows the same items before and after it moves. Read-only on the board until it moves;
   - the Knowledge Base itself (no ledger): its NEXT ACTION and newest handoff only.
 
 Usage: python snapshot.py [--root <folder holding the projects>] [--out <file.json>]
@@ -27,23 +30,12 @@ from typing import Any
 HARNESS_ROOT = pathlib.Path(__file__).resolve().parent.parent
 KB_ROOT = HARNESS_ROOT.parent
 sys.path.insert(0, str(HARNESS_ROOT))
-import migrate_v2  # noqa: E402  (also puts the harness core on the path)
-from core import configure_utf8, git_run  # noqa: E402
+import migrate_v2  # noqa: E402  (also puts the harness engine on the path)
+import board_outbox  # noqa: E402
+from core import configure_utf8, git_run, load_config, read_jsonl  # noqa: E402
 
-BATON_FIELDS = ("active_goal", "next_step", "status", "last_did", "if_fails", "confirm", "blockers", "pings", "ephemeral_context")
-
-
-def _read_jsonl(p: pathlib.Path) -> list[dict[str, Any]]:
-    if not p.is_file():
-        return []
-    rows = []
-    for ln in p.read_text(encoding="utf-8").splitlines():
-        if ln.strip():
-            try:
-                rows.append(json.loads(ln))
-            except ValueError:
-                continue
-    return rows
+BATON_FIELDS = ("active_goal", "next_step", "status", "last_did", "if_fails", "confirm", "blockers", "picks", "pings", "ephemeral_context")
+DONE_DAYS = 14  # how long a closed item stays on the board
 
 
 def _commit_time(repo: pathlib.Path, rev: str = "HEAD") -> str:
@@ -56,7 +48,7 @@ def _activity(repo: pathlib.Path) -> dict[str, Any]:
     return {"last_commit": _commit_time(repo), "commits_30d": int(n) if rc == 0 and n.strip().isdigit() else 0}
 
 
-def _item(project: str, r: dict[str, Any]) -> dict[str, Any]:
+def _item(project: str, r: dict[str, Any], picked: list[str] | None = None) -> dict[str, Any]:
     return {
         "p": project,
         "id": str(r.get("id", "")),
@@ -68,6 +60,10 @@ def _item(project: str, r: dict[str, Any]) -> dict[str, Any]:
         "until": r.get("until", ""),
         "created": r.get("created_at", ""),
         "updated": r.get("updated_at", ""),
+        "resolution": r.get("resolution", ""),
+        "picked": picked or [],  # the tracks whose next session starts with it
+        "waiting": list(r.get("_waiting") or []),  # ids of board requests not yet applied
+        "new": bool(r.get("_new")),  # exists only as a waiting request so far
     }
 
 
@@ -81,17 +77,32 @@ def _now(project: str, track: str, b: dict[str, Any], updated: str) -> dict[str,
 
 
 def harness_project(repo: pathlib.Path) -> dict[str, Any]:
-    cfg = json.loads((repo / ".vibe" / "config.json").read_text(encoding="utf-8"))
+    cfg, _ = load_config(repo)
     name = cfg.get("project_name") or repo.name
-    tracks = [str(t["name"]) for t in cfg.get("tracks") or []] or ["main"]
-    items = [_item(name, r) for r in _read_jsonl(repo / ".vibe" / "vault.jsonl") if r.get("status") != "done"]
+    tracks = [str(t["name"]).lower() for t in cfg.get("tracks") or []] or ["main"]
+    rows, batons, waiting = board_outbox.preview(repo, cfg, read_jsonl(repo / ".vibe" / "vault.jsonl"))
+    picked: dict[str, list[str]] = {}
     now = []
     for t in tracks:
-        p = repo / ".vibe" / "batons" / f"{t}.json"
-        if p.is_file():
-            b = json.loads(p.read_text(encoding="utf-8"))
+        b = batons.get(t)
+        for vid in b.get("picks") or []:
+            picked.setdefault(str(vid).upper(), []).append(t)
+        if (repo / ".vibe" / "batons" / f"{t}.json").is_file():
             now.append(_now(name, t, b, b.get("updated_at", "")))
-    return {"name": name, "source": "vault", "tracks": tracks, **_activity(repo), "items": items, "now": now}
+    cutoff = (dt.date.today() - dt.timedelta(days=DONE_DAYS)).isoformat()
+    items = [
+        _item(name, r, picked.get(str(r.get("id", "")).upper()))
+        for r in rows
+        if r.get("status") != "done" or r.get("_waiting") or str(r.get("updated_at", "")) >= cutoff
+    ]
+    return {
+        "name": name, "source": "vault", "tracks": tracks, **_activity(repo), "items": items, "now": now,
+        "can_act": True,
+        # A project whose own copy of the engine predates the outbox can be asked, but nothing there applies it yet.
+        "engine": (repo / ".vibe" / "board_outbox.py").is_file(),
+        "waiting": waiting,
+        "skipped": board_outbox.recent_skips(repo),
+    }
 
 
 def ledger_project(repo: pathlib.Path, source: str = "ledger") -> dict[str, Any]:
@@ -109,7 +120,10 @@ def ledger_project(repo: pathlib.Path, source: str = "ledger") -> dict[str, Any]
         updated = _commit_time(repo, b["checkpoint_commit"]) if b.get("imported") else _commit_time(repo)
         now.append(_now(name, t, b, updated))
     tracks = list(batons.keys())
-    return {"name": name, "source": source, "tracks": tracks, **_activity(repo), "items": [_item(name, r) for r in rows], "now": now}
+    return {
+        "name": name, "source": source, "tracks": tracks, **_activity(repo), "items": [_item(name, r) for r in rows], "now": now,
+        "can_act": False, "engine": False, "waiting": [], "skipped": [],
+    }
 
 
 def discover(root: pathlib.Path) -> list[tuple[str, pathlib.Path]]:
@@ -124,11 +138,15 @@ def discover(root: pathlib.Path) -> list[tuple[str, pathlib.Path]]:
     return found
 
 
+def project(kind: str, repo: pathlib.Path) -> dict[str, Any]:
+    return harness_project(repo) if kind == "vault" else ledger_project(repo, kind)
+
+
 def snapshot(root: pathlib.Path) -> dict[str, Any]:
     projects, errors = [], []
     for kind, repo in discover(root):
         try:
-            projects.append(harness_project(repo) if kind == "vault" else ledger_project(repo, kind))
+            projects.append(project(kind, repo))
         except Exception as exc:  # one broken project must not blank the board
             errors.append({"project": repo.name, "error": f"{type(exc).__name__}: {exc}"})
     return {"built": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "projects": projects, "errors": errors}
@@ -144,7 +162,7 @@ def main() -> None:
     if a.out:
         pathlib.Path(a.out).write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8", newline="\n")
     for p in snap["projects"]:
-        print(f"{p['name']:<36} {p['source']:<6} items={len(p['items']):>3} now={len(p['now'])} 30d={p['commits_30d']}")
+        print(f"{p['name']:<36} {p['source']:<6} items={len(p['items']):>3} now={len(p['now'])} 30d={p['commits_30d']} waiting={len(p['waiting'])}")
     for e in snap["errors"]:
         print(f"ERROR {e['project']}: {e['error']}")
 

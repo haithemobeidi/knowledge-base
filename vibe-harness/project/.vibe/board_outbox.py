@@ -47,7 +47,8 @@ THREAD_WARNING = " ⚠ Your current thread names this item: reconcile its next s
 
 
 def outbox_dir(root: pathlib.Path) -> pathlib.Path:
-    return local_dir(root) / "board-outbox"
+    # Named, never created here: the board's read-only snapshot calls this in every project.
+    return root / ".vibe" / ".local" / "board-outbox"
 
 
 def _line(value: Any, cap: int) -> str:
@@ -379,7 +380,7 @@ def recent_skips(root: pathlib.Path, days: int = 7) -> list[dict[str, Any]]:
     """Requests a session could not apply lately: the board says so instead of losing them silently."""
     cutoff = time.time() - days * 86400
     out = []
-    for r in read_jsonl(local_dir(root) / "board-applied.jsonl"):
+    for r in read_jsonl(root / ".vibe" / ".local" / "board-applied.jsonl"):
         try:
             rid_ms = int(str(r.get("rid", ""))[:13])
         except ValueError:

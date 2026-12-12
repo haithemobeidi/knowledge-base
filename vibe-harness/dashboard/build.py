@@ -12,7 +12,10 @@ Usage:
   python build.py                      # snapshot every project, write <Knowledge Base>/board.html
   python build.py --out <file.html>    # somewhere else
   python build.py --snapshot <s.json>  # build from a saved snapshot instead of reading projects
-  python build.py --no-mock            # leave out the mock's review panel
+
+The file this writes is a SNAPSHOT: read-only, true as of the moment it was built. The live
+board, where changes can be made, is the same page served by `serve.py` (start it with the
+`Board` launcher in the Knowledge Base folder).
 """
 
 from __future__ import annotations
@@ -27,7 +30,7 @@ PAGE = HERE / "page"
 sys.path.insert(0, str(HERE))
 import snapshot as snap_mod  # noqa: E402
 
-JS_ORDER = ["model.js", "flip.js", "render.js", "detail.js", "mock.js", "main.js"]
+JS_ORDER = ["model.js", "flip.js", "render.js", "detail.js", "actions.js", "buddy.js", "main.js"]
 DEFAULT_OUT = snap_mod.KB_ROOT / "board.html"
 COLOUR_SLOTS = 3  # the most project colours that stay distinguishable side by side (dataviz validator)
 
@@ -40,14 +43,18 @@ def assign_colours(projects: list[dict]) -> None:
         p["slot"] = slots.get(p["name"], 0)
 
 
-def build(snap: dict, mock: bool = True) -> str:
+def build(snap: dict, live: dict | None = None, nonce: str = "") -> str:
+    """The page as one string. `live` (the helper's token) makes it the live board; without it
+    the page is a read-only snapshot. `nonce` marks the page's own inline style and scripts,
+    so the helper's content policy can refuse any other."""
     assign_colours(snap["projects"])
+    snap = {**snap, "live": live}
     html = (PAGE / "board.html").read_text(encoding="utf-8")
+    if nonce:  # on the template, before any project text is in the page
+        html = html.replace("<script>", f'<script nonce="{nonce}">').replace("<style>", f'<style nonce="{nonce}">')
     css = (PAGE / "board.css").read_text(encoding="utf-8")
     # Each file in its own scope: they share only window.B, never a top-level name.
-    js = "\n".join(
-        f"/* {f} */\n(() => {{\n{(PAGE / f).read_text(encoding='utf-8')}\n}})();" for f in JS_ORDER if mock or f != "mock.js"
-    )
+    js = "\n".join(f"/* {f} */\n(() => {{\n{(PAGE / f).read_text(encoding='utf-8')}\n}})();" for f in JS_ORDER)
     # "<" only ever appears inside JSON strings, so < keeps a "</script>" in any item harmless.
     data = json.dumps(snap, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     for marker, value in (("/*__CSS__*/", css), ("/*__JS__*/", js), ("__DATA__", data)):
@@ -83,7 +90,6 @@ def main() -> None:
     ap.add_argument("--out", default=str(DEFAULT_OUT))
     ap.add_argument("--root", default=str(snap_mod.KB_ROOT.parent), help="folder that holds the project checkouts")
     ap.add_argument("--snapshot", help="build from this saved snapshot JSON")
-    ap.add_argument("--no-mock", action="store_true", help="leave out the review panel")
     a = ap.parse_args()
     snap = (
         json.loads(pathlib.Path(a.snapshot).read_text(encoding="utf-8"))
@@ -93,7 +99,7 @@ def main() -> None:
     out = pathlib.Path(a.out).expanduser().resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     refuse_committable(out)
-    out.write_text(build(snap, mock=not a.no_mock), encoding="utf-8", newline="\n")
+    out.write_text(build(snap), encoding="utf-8", newline="\n")
     items = sum(len(p["items"]) for p in snap["projects"])
     print(f"board: {out} ({out.stat().st_size:,} bytes; {len(snap['projects'])} projects, {items} items)")
     for e in snap.get("errors", []):
