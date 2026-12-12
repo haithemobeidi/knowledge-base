@@ -354,7 +354,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--status", choices=["open", "parked", "done", "all"], default="open")
     s.add_argument("--all", dest="all_tracks", action="store_true")
 
-    for op in ("done", "park", "unpark", "retag"):
+    for op in ("done", "park", "unpark", "retag", "kind"):
         s = sub.add_parser(op)
         s.add_argument("id")
         if op == "done":
@@ -363,6 +363,8 @@ def build_parser() -> argparse.ArgumentParser:
             s.add_argument("--until", required=True)
         elif op == "retag":
             s.add_argument("--to", dest="to_track", required=True)
+        elif op == "kind":
+            s.add_argument("kind", choices=["task", "bug", "idea", "decide"])
 
     s = sub.add_parser("lesson")
     s.add_argument("text")
@@ -419,7 +421,7 @@ def main() -> None:
         sys.exit(cmd_list(root, cfg, args))
     if args.cmd == "show":
         sys.exit(cmd_show(root, args))
-    if args.cmd in ("done", "park", "unpark", "retag"):
+    if args.cmd in ("done", "park", "unpark", "retag", "kind"):
         sys.exit(cmd_mutate_vault(root, cfg, args, args.cmd))
     if args.cmd in ("lesson", "lessons"):
         t = _require_track(root, cfg, args.track) if getattr(args, "text", None) else resolve_track(cfg, args.track)

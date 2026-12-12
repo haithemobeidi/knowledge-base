@@ -181,6 +181,8 @@ def cmd_mutate_vault(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Nam
     elif op == "unpark":
         matched["status"] = "open"
         matched["until"] = ""
+    elif op == "kind":
+        matched["kind"] = args.kind
     elif op == "retag":
         new_t = resolve_track(cfg, args.to_track)
         if not new_t:

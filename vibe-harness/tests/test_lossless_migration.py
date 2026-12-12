@@ -132,6 +132,11 @@ class TestLosslessMigration(unittest.TestCase):
             s9 = next(r for r in rows if r["id"] == "S-9")
             self.assertEqual((s9["status"], s9["until"]), ("parked", "the Odin test build passes"))
 
+            rc_k, _, _ = run(repo, *vibe, "kind", "M-104", "bug")
+            self.assertEqual(rc_k, 0)
+            _, bl, _ = run(repo, *vibe, "load", "ios")
+            self.assertIn("1 bug", bl)
+
             # 2. A multi-track item is in each named track:
             for t in ("ios", "desktop", "android"):
                 _, lst, _ = run(repo, *vibe, "list", "--track", t)
@@ -176,7 +181,8 @@ class TestLosslessMigration(unittest.TestCase):
                 capture_output=True, text=True, encoding="utf-8", timeout=30,
             )
             self.assertEqual(sl.returncode, 0, sl.stderr)
-            self.assertEqual(sl.stdout, "desktop | main | clean | 1 your call, 2 tasks")
+            # M-104 became a bug above, and that change is not committed yet:
+            self.assertEqual(sl.stdout, "desktop | main | 1 dirty | 1 bug, 1 your call, 1 task")
 
             # 6. steamos's unwrapped commit is still flagged, desktop's is not; a save clears it:
             _, s_brief, _ = run(repo, *vibe, "load", "steamos")
