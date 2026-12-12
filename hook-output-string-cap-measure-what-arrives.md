@@ -1,7 +1,7 @@
 ---
 stack: [any, claude-code, llm-agents, context-engineering, observability]
 kind: gotcha
-last_verified: 2026-12-11
+last_verified: 2026-12-12
 ---
 
 # A budget is only as real as the channel it travels through — Claude Code caps one hook string at 10,000 characters
@@ -60,3 +60,9 @@ Related: [shared-budget-caps-relocate-mass.md](./shared-budget-caps-relocate-mas
 
 ## Measuring the whole start: `/context` in a fresh session (2026-12-11)
 To see what a Claude Code session pays before any work, run `/context` as the very first thing in a FRESH session, before any message, and do not estimate from file sizes. On Playmoir it showed 61.8k tokens: the built-in core 21.9k, the CLAUDE.md files and memory index 18.7k, MCP connectors 9.8k, skills 6.7k. Two traps in reading it: the "deferred" MCP and system tools it lists (93k there) are NOT in the total; and markdown docs ran about 3 characters per token, not 4 (55 KB of memory files came to 18.7k tokens). Three per-project switches in `.claude/settings.local.json` cut the connector side: `enableArtifact: false`, `disableClaudeAiConnectors: true` (all claude.ai connectors at once; `/mcp` toggles one), `syncClaudeAiSkills: false` (ignored in the committed `settings.json`). The first two took effect in the running session (Claude Code words it "blocked by the organization's managed policy"). Claude in Chrome cannot be switched off per project. And typing `/start` where a SessionStart hook already loads the state pays for the procedure twice.
+
+## Compare start costs after the track loads, not only before the first message (2026-12-12)
+On Playmoir, `/context` run before any message showed 3.9k then 2.0k tokens of messages while the v2 start hook was injecting about 32,000 characters of protocol rules and start summary (the session received all of it: it was in that session's own context). After the move to the vibe harness the same snapshot showed 4.3k, with a much smaller hook text inside it. Why the old hook text did not show in that snapshot is not established. What it means in practice: compare two setups after the first message (here, after naming the track, which also brings the track's own load), and read the injected sizes in characters from the hook itself; a pre-message snapshot alone made a 20,000-character saving look like 2k.
+
+## A running session keeps the hooks it started with (2026-12-12)
+Migrating a repo's session harness from inside a session (moving `.claude/scripts/` to an archive and rewriting `.claude/settings.json`) left that session firing the old hooks: every tool call reported "can't open file .../track-new-file.py" until the session ended, while a new session picked up the new hooks at once. Harmless, but expect it; or run the migration from a plain terminal, then start fresh.
