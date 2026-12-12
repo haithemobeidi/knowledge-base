@@ -23,6 +23,7 @@ A migration lands as ONE commit, so one `git revert` undoes it.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import pathlib
 import re
@@ -48,6 +49,8 @@ LEDGER_ITEM_RE = re.compile(
     r"^- \[( |x|-|~)\]\s+([A-Za-z]{1,5}-\d+)\s*(?:(?:→|->)\s*([\w/-]+)\s*)?(?:\((\d{4}-\d{2}-\d{2})[^)]*\))?\s*(.*)"
 )
 PARKED_RE = re.compile(r"(?:→|->)\s*PARKED\b[^\n]*?\buntil\b\s*(\S.*)", re.IGNORECASE)
+# A dated progress line under an item: "  → 2026-12-10 (desktop): ...", "  → PARKED 2026-11-02 until ...".
+DATED_LINE_RE = re.compile(r"^\s+(?:→|->)\s*(?:[A-Z]+\s+)?(\d{4}-\d{2}-\d{2})\b")
 BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
 FIELD_RE = re.compile(r"^\*\*(Status|Changed|Next|If it fails|Confirm):\*\*\s*(.*)$", re.IGNORECASE)
 ARCHIVE_PREFIX = "docs/archive-v2/"
@@ -115,6 +118,29 @@ def ledger_blocks(text: str) -> list[list[str]]:
     return blocks
 
 
+def last_changed(blk: list[str], created: str | None) -> str:
+    """The day an item last changed: its newest dated progress line, else the day it was opened.
+
+    Never the day the move ran: stamped with that, every imported item reads "changed today"
+    and nothing can be sorted or aged by its last change.
+    """
+    today = today_str()
+    days = [created] if created else []
+    for ln in blk[1:]:
+        m = DATED_LINE_RE.match(ln)
+        if m:
+            days.append(m.group(1))
+    real = []
+    for d in days:
+        try:
+            dt.date.fromisoformat(d)
+        except ValueError:
+            continue  # a mistyped date is not a day
+        if d <= today:
+            real.append(d)
+    return max(real, default=today)
+
+
 def parse_ledger_to_vault(text: str, cfg: dict[str, Any]) -> list[dict[str, Any]]:
     prefix_to_track, alias_to_track = _alias_map(cfg)
     vault_rows: list[dict[str, Any]] = []
@@ -158,7 +184,7 @@ def parse_ledger_to_vault(text: str, cfg: dict[str, Any]) -> list[dict[str, Any]
             "body": "\n".join(blk),  # the whole original item, every line
             "until": until,
             "created_at": created or today_str(),
-            "updated_at": today_str(),
+            "updated_at": last_changed(blk, created),
         })
     return vault_rows
 

@@ -11,6 +11,8 @@ The migration keeps every word (Checkpoint D-124, 2026-12-11): each promise as a
      commit, until that track saves for itself.
   7. `end` refuses a baton with no If-it-fails or Confirm.
   8. Lessons keep their track, their continuation lines and their waiting state.
+  9. An item's last-changed day is its newest dated line, else the day it was opened:
+     never the day the move ran (found by the board, 2026-12-12).
 """
 
 from __future__ import annotations
@@ -135,6 +137,18 @@ class TestLosslessMigration(unittest.TestCase):
             self.assertIn("word449", shown2)
             s9 = next(r for r in rows if r["id"] == "S-9")
             self.assertEqual((s9["status"], s9["until"]), ("parked", "the Odin test build passes"))
+
+            # 9. Last-changed is each item's own newest dated line, else the day it was opened;
+            #    grouped by that day, the rows do not pile up on the day the move ran:
+            by_day: dict[str, list[str]] = {}
+            for r in rows:
+                by_day.setdefault(r["updated_at"], []).append(r["id"])
+            self.assertEqual(by_day, {
+                "2026-12-10": ["D-117"],  # its newest progress line, not its first
+                "2026-09-27": ["M-104"],  # no progress line: the day it was opened
+                "2026-11-19": ["D-110"],
+                "2026-11-02": ["S-9"],  # the PARKED line is a dated line too
+            })
 
             rc_k, _, _ = run(repo, *vibe, "kind", "M-104", "bug")
             self.assertEqual(rc_k, 0)
