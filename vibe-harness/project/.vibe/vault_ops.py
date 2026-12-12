@@ -183,6 +183,10 @@ def cmd_mutate_vault(root: pathlib.Path, cfg: dict[str, Any], args: argparse.Nam
         matched["until"] = ""
     elif op == "kind":
         matched["kind"] = args.kind
+    elif op == "note":
+        # Progress on an open loop is appended, dated, never rewritten: the item keeps its history.
+        who = f" ({args.track})" if getattr(args, "track", None) else ""
+        matched["body"] = (matched.get("body") or "").rstrip() + f"\n  → {today_str()}{who}: {args.text.strip()}"
     elif op == "retag":
         new_t = resolve_track(cfg, args.to_track)
         if not new_t:

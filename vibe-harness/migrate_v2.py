@@ -50,6 +50,7 @@ LEDGER_ITEM_RE = re.compile(
 PARKED_RE = re.compile(r"(?:→|->)\s*PARKED\b[^\n]*?\buntil\b\s*(\S.*)", re.IGNORECASE)
 BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
 FIELD_RE = re.compile(r"^\*\*(Status|Changed|Next|If it fails|Confirm):\*\*\s*(.*)$", re.IGNORECASE)
+ARCHIVE_PREFIX = "docs/archive-v2/"
 FIELD_KEYS = {"status": "status", "changed": "last_did", "next": "next_step", "if it fails": "if_fails", "confirm": "confirm"}
 
 
@@ -79,6 +80,9 @@ def convert_protocol_json(repo: pathlib.Path) -> dict[str, Any]:
         for k in ("soft", "hard", "skip_prefixes", "twin_exempt"):
             if k in old["file_caps"]:
                 cfg["file_caps"][k] = old["file_caps"][k]
+    # The archive is frozen history: no index rows, no file caps.
+    for key, holder in (("index_skip_prefixes", cfg), ("skip_prefixes", cfg["file_caps"])):
+        holder[key] = [*(holder.get(key) or []), *([] if ARCHIVE_PREFIX in (holder.get(key) or []) else [ARCHIVE_PREFIX])]
     return cfg
 
 

@@ -129,6 +129,10 @@ class TestLosslessMigration(unittest.TestCase):
             self.assertIn("First-line remainder after the title must survive.", shown)
             self.assertIn("word449", shown)
             self.assertIn("AF built and tester-proven.", shown)
+            run(repo, *vibe, "note", "D-117", "AG passed.", "--track", "desktop")
+            _, shown2, _ = run(repo, *vibe, "show", "D-117")
+            self.assertTrue(shown2.rstrip().endswith("(desktop): AG passed."))
+            self.assertIn("word449", shown2)
             s9 = next(r for r in rows if r["id"] == "S-9")
             self.assertEqual((s9["status"], s9["until"]), ("parked", "the Odin test build passes"))
 
