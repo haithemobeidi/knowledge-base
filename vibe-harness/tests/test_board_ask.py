@@ -10,7 +10,9 @@ Questions about the board (2026-12-12): each promise as a test, with a stand-in 
   4. The briefing holds what the board shows (each item whole, each track's next step) and
      drops a project that left the board.
   5. A run that fails, or no Claude Code at all, comes back as a plain sentence.
-  6. Through the helper: the same guards as every other request, and the answer comes back.
+  6. Through the helper: the same guards as every other request, and the answer comes back;
+     the briefing is written in a folder of its own for that helper's projects, so two boards
+     on one machine never answer from each other's files.
 """
 
 from __future__ import annotations
@@ -152,6 +154,10 @@ class TestAskTheBoard(unittest.TestCase):
             self.assertEqual(status, 200, text)
             self.assertEqual(json.loads(text)["answer"], "One match:\n[[Solo:V-1]] Crash on save")
             self.assertIn("The owner asks: find homepage tasks", self.seen()["stdin"])
+            own = ask.brief_dir(root)
+            self.assertEqual(pathlib.Path(self.seen()["cwd"]).resolve(), (self.folder / own.name).resolve())
+            self.assertNotEqual(own.name, ask.brief_dir(root.parent).name)  # another projects folder, another briefing
+            self.assertEqual([p.name for p in self.folder.iterdir()], [own.name])  # nothing written beside it
             self.assertEqual(send("POST", "/api/ask", {"question": ""}, **good), (400, '{"error": "Ask something first."}'))
         finally:
             proc.terminate()

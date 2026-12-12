@@ -9,8 +9,8 @@ pay for or store.
 
 What it can see, and do:
   - only what the board shows. Before each question the board's fresh read is written to a
-    briefing folder outside every repository (`~/.vibe/board-ask/`: an index line per item,
-    and a file per project with every item whole); that folder is the run's working
+    briefing folder outside every repository (`~/.vibe/board-ask/<one per projects folder>/`:
+    an index line per item, and a file per project with every item whole); it is the run's working
     directory, and reading files is the only tool it has (Read, Grep, Glob). It never sees a
     project's code or its secrets, and it cannot change anything;
   - Sonnet at most (the owner's rule, 2026-12-12). `VIBE_BOARD_MODEL=haiku` makes it cheaper;
@@ -21,6 +21,7 @@ What it can see, and do:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import pathlib
@@ -33,6 +34,15 @@ from typing import Any
 MODELS = ("sonnet", "haiku")
 # Outside every repository: it holds every project's items. (The variable is for tests.)
 BRIEF_DIR = pathlib.Path(os.environ.get("VIBE_BOARD_ASK_DIR") or pathlib.Path.home() / ".vibe" / "board-ask")
+
+
+def brief_dir(root: pathlib.Path) -> pathlib.Path:
+    """The briefing folder for the board of one projects folder.
+
+    One each: a second helper on another folder (a trial board beside the real one) rewrote
+    the shared briefing under a question in flight, and the answer mixed two boards (2026-12-12).
+    """
+    return BRIEF_DIR / hashlib.sha1(str(root.resolve()).lower().encode("utf-8")).hexdigest()[:12]
 TIMEOUT = 150  # seconds, then the run is stopped
 MAX_QUESTION = 2000
 SESSION_RE = re.compile(r"^[0-9a-fA-F-]{8,64}$")

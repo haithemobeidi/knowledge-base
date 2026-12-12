@@ -218,7 +218,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {"ok": True})
                 return
             if path == "/api/ask":
-                answer = ask_mod.ask(self.board.read_all(), str(body.get("question") or ""), str(body.get("session") or ""))
+                answer = ask_mod.ask(
+                    self.board.read_all(), str(body.get("question") or ""), str(body.get("session") or ""),
+                    folder=ask_mod.brief_dir(self.board.root),
+                )
                 self._json(400 if "error" in answer else 200, answer)
                 return
             try:
