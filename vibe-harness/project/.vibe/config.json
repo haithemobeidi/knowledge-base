@@ -1,0 +1,21 @@
+{
+  "$comment": "Per-project settings for vibe-harness. Edit this file per repo; never edit .vibe/*.py scripts.",
+  "project_name": "",
+  "check_command": "",
+  "push_policy": "ask",
+  "protected_branches": [],
+  "secret_scan": true,
+  "codebase_index": true,
+  "index_skip_prefixes": [],
+  "index_skip_suffixes": [],
+  "version_files": [],
+  "file_caps": {
+    "soft": 500,
+    "hard": 800,
+    "skip_prefixes": [],
+    "twin_exempt": []
+  },
+  "tracks": [],
+  "shared_paths": [],
+  "shared_owner": ""
+}

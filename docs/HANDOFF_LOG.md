@@ -133,3 +133,27 @@ Format and rationale: `claude-project-template/project/docs/HANDOFF_LOG.md`. Sam
 **Next:** ask the founder which half to start (A, B or both) and for the two numbers (the shared cap 5,000 → 3,000; the excerpt length 1,200 → 600). A is a Checkpoint session's work, with no other session open in that checkout: give it FINDINGS.md, "The plan", A. B starts here with a rehearsal on a copy of Checkpoint's documents, the directive first.
 **If it fails:** if A frees less than about 5,000 per track, rerun `split.py` on fresh dumps before touching anything else: the savings were read off 2026-12-01's documents and never rehearsed. If the loads climb back to the limit within weeks of A and B, the ledger's titles are the part that grows (answer 3) and desktop's server items are where to look. If a rehearsal of B changes a single-track project's start load anywhere but the directive, stop: only the directive was meant to move there.
 **Confirm:** restate that nothing was built or changed in the template or in Checkpoint, that raising the 25,000 or a ceiling is still not approved, and that the per-track savings are estimates until rehearsed.
+
+
+## 2026-12-03 01:22 | Clean-slate harness design ("Baton + Vault" for Claude Code + Antigravity) — approved, saved for next session
+
+**Status:** green, nothing built. `claude-project-template/` untouched. Full architecture and 3-Pause build plan saved in `docs/vibe-harness-2026-12-03/PLAN.md`.
+**Changed:**
+- Audited why `claude-project-template` still drifts at start and misfires at `/end` after 10 rounds of v1/v2 fixes: (1) four overlapping prose files acting as a copy-forward database across parallel tracks; (2) `session-start-context.py` (lines 753–805) force-promoting every `DECIDE:` item in a track (e.g., `D-110` during an unrelated mock redesign) to `#1` at startup alongside all open track items, `ROADMAP` history, and `Shared services` bullets; (3) ~88KB total startup load (~63KB uncounted rules + ~25KB state) causing attention dilution; (4) mid-session auto-compaction wiping track state before `/end`; (5) `/end` acting as the sole save button behind a 16-step prose gauntlet and character gate.
+- Founder rulings: start the harness engine fresh (`vibe-harness/` alongside `claude-project-template/`), support **both Claude Code and Antigravity** natively, and adopt **"Baton + Vault"** — startup loads ONLY `.vibe/batons/<track>.json` (~2KB overwritten in place at every Pause-Point commit and re-injected on compaction), while deferred tasks/bugs/unrelated `DECIDE:` items stay in `.vibe/vault.jsonl` (0 startup tokens, surfaced only on `vibe finish` or `vibe list`).
+**Next:** Start **Pause A** in `docs/vibe-harness-2026-12-03/PLAN.md` — build core `vibe.py` CLI (`init`, `start`, `load`, `save`, `defer`, `done`, `park`, `list`, `ping`, `finish`, `end` + unwrapped-commit detector + guards) and verify with automated tests on synthetic 1-track and 5-track repos, then stop at Pause A for review before Pause B (Claude Code + Antigravity hooks/skills + `install.py`) and Pause C (`import-v2` dry-run on a copy of Checkpoint / BuddySystem).
+**If it fails:** Do not edit `claude-project-template/` or any live project checkout during Pauses A–C; build entirely inside `vibe-harness/` and rehearse `import-v2` on a temp copy first.
+**Confirm:** Restate that `claude-project-template/` stays untouched while `vibe-harness/` is built, that the Vault is never injected at session start, and that we begin at Pause A.
+
+
+## 2026-12-03 12:21 | `vibe-harness/` built end-to-end (Pauses A, B, C complete) — ready for live Claude Code & Antigravity test
+
+**Status:** green — 5/5 integration & negative-control test suites pass (`python -m unittest discover -s vibe-harness/tests -v`); all 28 files in `vibe-harness/` audited under the 500-line soft cap (`core.py` 396, `guards.py` 408, `vibe.py` 384, `migrate_v2.py` 294, `hooks.py` 224, `install.py` 175, `vault_ops.py` 145, `brief.py` 122); `claude-project-template/` untouched.
+**Changed:**
+- Built the complete clean-slate **"Baton + Vault"** harness in `vibe-harness/`:
+  - Core CLI & guards (`vibe.py`, `core.py`, `brief.py`, `vault_ops.py`, `guards.py`), including optional `--doc` (`thread_doc`) spec inlining for rich multi-session mock/architecture threads, unwrapped-commit recovery at Line 1, cross-track `ping` inbox, session-ID compaction restore, and fingerprinted `check_command` receipts.
+  - Dual Claude Code + Antigravity adapter (`hooks.py`), `.claude/settings.json` + `.claude/commands/{start,end,queue,finish}.md`, `.agents/hooks.json` + `.agents/skills/vibe-{start,end,queue,finish}/SKILL.md`, shared `AGENTS.md` + `CLAUDE.md` (`@AGENTS.md`), and slim `global/WORK_STYLE.md` (~3.5KB) + `kb`/`kb-writer`/`tester` subagents.
+  - Non-destructive `migrate_v2.py` (`--apply` archives v1/v2 docs & scripts into `docs/archive-v2/`, imports open/parked/`DECIDE:` ledger items into `.vibe/vault.jsonl` and newest I-PASS handoffs into `.vibe/batons/`) and `install.py` (`--sandbox`, `--project`, `--migrate`, `--global`).
+**Next:** Founder runs the live 2-session round-trip test in Claude Code (via `install.py --sandbox` or `--migrate` on a pilot repo), then cuts over pilot repo / Checkpoint once satisfied.
+**If it fails:** In any migrated repo, all original v1/v2 state files and scripts sit intact inside `docs/archive-v2/`.
+**Confirm:** `claude-project-template/` was not modified, so unmigrated repos keep their existing global/project behavior undisturbed while `vibe-harness` is tested.

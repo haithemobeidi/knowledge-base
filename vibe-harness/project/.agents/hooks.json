@@ -1,0 +1,30 @@
+{
+  "vibe-harness": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python ../.vibe/hooks.py session-start",
+        "timeout": 45
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ../.vibe/hooks.py post-tool",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python ../.vibe/hooks.py stop",
+        "timeout": 15
+      }
+    ]
+  }
+}
