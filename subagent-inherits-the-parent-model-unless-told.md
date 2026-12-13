@@ -52,7 +52,7 @@ The rule saved after the first case covered spawns with no model. It did not cov
 What this adds:
 
 - **`inherit` is not a neutral default.** It was a reasonable line when the main model was the mid tier; it became the expensive path the day the session's model changed, with no edit to the agent files. Read the frontmatter of every agent type before the first spawn of a session that runs on the top tier, or pass the model anyway.
-- **Check what seeds the definitions.** These three came from a project template that still ships `model: inherit`, so every project started from it has the same setting. Fix the template, not just the project that noticed.
+- **Check what seeds the definitions.** These three came from a project template that shipped `model: inherit`, so every project started from it had the same setting. Fix the template, not just the project that noticed (done 2026-12-12: the template's planner, explorer and kb agents say sonnet, its reviewer opus; a project picks that up at its next template sync).
 - **The harness's own advice ("a costlier model only when asked") does not catch this**: nobody asked for a costlier model; the session's model simply flowed down.
 
 Related: [[hook-output-string-cap-measure-what-arrives]] (another harness behaviour that only shows up when you measure what actually happened), [[third-party-claude-skills-are-context-not-capability]].

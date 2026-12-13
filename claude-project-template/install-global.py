@@ -27,7 +27,7 @@ What it does (idempotent — rerun after every Knowledge Base pull):
      project-level commands — which is what lets un-migrated projects keep
      their old commands untouched.
 
-  3. Copies global/agents/*.md (the `tester` subagent) into ~/.claude/agents/.
+  3. Copies global/agents/*.md (the `tester` and `kb` subagents) into ~/.claude/agents/.
      Claude Code reads user-level subagents from there in every project;
      a project's own .claude/agents/<name>.md wins on a name clash.
 
@@ -73,7 +73,7 @@ IMPORTS = ("global/WORK_STYLE.md", "global/PROTOCOL_ENTRY.md")
 RULES = "global/PROTOCOL.md"
 FENCE = "```"
 COMMANDS = ("start.md", "end.md")
-AGENTS = ("tester.md",)
+AGENTS = ("tester.md", "kb.md")
 SKILLS = tuple(
     sorted(str(p.relative_to(TEMPLATE_DIR / "global" / "skills")).replace("\\", "/")
            for p in (TEMPLATE_DIR / "global" / "skills").rglob("*") if p.is_file())
