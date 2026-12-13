@@ -1,7 +1,7 @@
 ---
 stack: [process, multi-agent, git]
 kind: gotcha
-last_verified: 2026-11-29
+last_verified: 2026-12-12
 ---
 
 # `git commit -- <path>` commits the working tree, not your staging — a folder pathspec sweeps in a concurrent session's edits
@@ -61,3 +61,12 @@ The rules those sessions agreed afterwards:
 
 - [parallel-writers-minting-ids-collide.md](./parallel-writers-minting-ids-collide.md): the same one-checkout, two-sessions setting, colliding on ledger IDs instead of files.
 - `claude-project-template/global/PROTOCOL.md` → Parallel tracks, rule 5 ("The tree is not yours alone").
+
+## The opposite slip: a silenced `git add` that staged nothing
+
+Found 2026-12-12 (Playmoir). A commit line of the form `git add -- a b c d 2>/dev/null; git commit -m "..."` listed one path that no longer existed (a file just moved with `git mv`). `git add` refuses the WHOLE list when one pathspec matches nothing ("fatal: pathspec ... did not match any files") and stages none of the others. With its error thrown away and a `;` instead of `&&`, the commit ran anyway and recorded only what was already in the index: the lone rename from the earlier `git mv`. The result was a commit that did not build, under a message describing the whole change, and it was pushed before anyone read it.
+
+- Never redirect `git add`'s errors, and chain with `&&` so a failed add stops the commit.
+- A moved file is one path now: name the new path only (the old one is gone, and the rename is already staged by `git mv`).
+- Read `git show --stat HEAD` (or `git status --short` before committing) every time; the file list is the check, the message is not.
+- When it has happened and the history is shared, do not amend or reset: commit the rest at once, and say in that message that the two commits are one change, so a bisect skips between them.
