@@ -72,3 +72,17 @@ The *trigger* is dev-only: shipped builds have no Vite and no live-reload. But t
 ## HMR leaves startup-registered subscriptions on the old copy of a module
 
 Found 2026-12-12: after a hot reload changed a shared guard registry (a module-level `Map`), the sync mirror, registered once at app start, kept calling the OLD copy of that module, while the status buttons marked the NEW copy. The mirror saw no guard at all, and a tester's run measured "the fix does not hold" when the fix had never been loaded on that path. Vite re-executes the importers it can reach from an HMR boundary, but a subscription created at startup (a PowerSync `watch`, a Tauri event listener) still holds functions from the old module graph. Rule: after changing any module that long-lived listeners import (sync, guards, stores), do a full page reload before testing; say so in every tester brief.
+
+## Hot-swapping a store or a DB-handle module looks like data loss
+
+Found 2026-11-23 (LLM Hub, Tauri 2 + Zustand + `@tauri-apps/plugin-sql`). An edit to the chat feature's `store.ts` hot-swapped it: the new module copy started with an empty store and a null DB handle, because the startup code that loads chats and opens the database runs once, from the entry. The window showed no chats and every save failed; the database held all of them. Same root as the section above: app-lifetime state lives in a module instance, and HMR replaces the instance without re-running startup.
+
+**Fix:** force a full reload for those modules instead of a hot update, from a small Vite plugin: `handleHotUpdate({ file, server })` → when `file` ends with a feature's `store.ts` or `db.ts`, `server.ws.send({ type: 'full-reload' })` and return `[]`. Verified: a store edit reloads with every chat intact; a component edit still hot-swaps.
+
+## Any watched file change can full-reload the window, docs included
+
+Found the same day: editing a markdown file mid-test full-reloaded the dev window and dropped an in-flight streamed reply. Every change Vite's watcher sees reaches the plugins, even for a file the app never imports, and this one ended in a full reload (which plugin decided that was not isolated). **Dead end:** Tailwind's `@source not "…"` stops it scanning those files for class names, not the reload. **What works:** `server.watch.ignored` in `vite.config.ts` for docs, notes and scripts, so the watcher never reports them. Verified against a no-edit baseline. This matters most when an AI agent edits docs while a tester drives the running app.
+
+## A devtools `import()` of a hot-updated module is a second instance
+
+Found 2026-11-23: probing app state from the console with `await import('/src/features/chat/store.ts')` reported "0 chats" while the app showed all of them. After a hot update the page holds the module at a versioned URL (`store.ts?t=…`); a plain `import()` of the bare path loads a **fresh** instance with its initial state. To inspect live state, read the DOM, or import the exact versioned URL the page itself loaded.

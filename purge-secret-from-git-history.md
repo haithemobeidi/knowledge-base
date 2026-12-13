@@ -61,5 +61,9 @@ git push origin main && git branch --set-upstream-to=origin/main main
 - **GitHub caches commits by SHA** for a while after a force-push, and forks keep their own copies → another reason rotation, not just purging, is the real mitigation.
 - filter-repo expires reflogs + gc's, so local recovery after the rewrite is hard *by design*. The remote (pre-push) is your safety net.
 
+## Text that never enters git: PR descriptions and comments
+
+A git-hook guard (pre-commit, commit-msg, pre-push) never sees what you type on GitHub. On LLM Hub (2026-11-24) all three hooks passed while a pull request's description named the private term they exist to block. Editing the description afterwards only hid it: GitHub keeps every revision in the description's "edited" history, visible to anyone who can see the PR, until each revision is deleted (PR → "edited" menu → pick the revision → delete). Confirmed with GraphQL `userContentEdits` on the PR. So: run the same checker over PR titles, bodies and comments **before** posting (an agent writing them must do this by hand), and after a fix, delete the old revision, not just the text.
+
 ---
 *Captured from the Playmoir pre-paywall security pass, 2026-06-29 (purged a DB dump carrying expired Google OAuth tokens + PII from 539 commits).*
