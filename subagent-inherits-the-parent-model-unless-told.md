@@ -1,7 +1,7 @@
 ---
 stack: [any, claude-code, llm-agents, research]
 kind: gotcha
-last_verified: 2026-10-30
+last_verified: 2026-12-12
 ---
 
 # A subagent inherits the parent's model unless told otherwise: three research agents ran on Fable for 45 minutes
@@ -44,5 +44,15 @@ The model wrote the three briefs carefully (goal, what was ruled out, output sha
 ## Case (Cove ACS research, 2026-10-29)
 
 Three Fable agents, about 45 minutes combined, before the user asked "were these sonnet agents you spun off or all fable agents?". The answer was yes, all Fable. A memory rule was saved the same day: research subagents run on Sonnet, model passed explicitly, Fable is the main thread only.
+
+## Second case: named agents whose definition says `inherit` (Playmoir, 2026-12-12)
+
+The rule saved after the first case covered spawns with no model. It did not cover a named agent whose own definition picks the expensive path. A session switched to Fable at its start ran the project's `reviewer` (about 149,000 tokens) and `planner` on Fable, because the project's `.claude/agents/planner.md`, `reviewer.md` and `explorer.md` all said `model: inherit`; the two `tester` runs in the same session were Sonnet, because that definition says so. The user again noticed from the token count ("the sub agents shouldn't be fable"). Ruled: the reviewer on Opus (that day's review of a production fix found a real gap, so a stronger reviewer earns its cost), the planner and explorer on Sonnet.
+
+What this adds:
+
+- **`inherit` is not a neutral default.** It was a reasonable line when the main model was the mid tier; it became the expensive path the day the session's model changed, with no edit to the agent files. Read the frontmatter of every agent type before the first spawn of a session that runs on the top tier, or pass the model anyway.
+- **Check what seeds the definitions.** These three came from a project template that still ships `model: inherit`, so every project started from it has the same setting. Fix the template, not just the project that noticed.
+- **The harness's own advice ("a costlier model only when asked") does not catch this**: nobody asked for a costlier model; the session's model simply flowed down.
 
 Related: [[hook-output-string-cap-measure-what-arrives]] (another harness behaviour that only shows up when you measure what actually happened), [[third-party-claude-skills-are-context-not-capability]].
