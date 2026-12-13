@@ -59,6 +59,7 @@ Do **not** copy the lesson files, `DECISIONS.md`, `references.md`, or this READM
 
 ## Lessons
 
+- [a-mirror-pass-must-shield-what-changed-since-it-began.md](./a-mirror-pass-must-shield-what-changed-since-it-began.md) — A write-through mirror's "don't overwrite a fresh edit" guard must cover, per row, guarded at the pass's start, at the write, or changed since the pass began (a token per mark); found with a two-device baseline that caught four sync bugs no audit had.
 - [filter-a-card-board-with-flip-on-the-web-animations-api.md](./filter-a-card-board-with-flip-on-the-web-animations-api.md) — Filtering ~200 cards with FLIP on `element.animate()`, no library: read each rect before cancelling its animation, leaving cards as absolute ghosts inside their own scroll container, `fill: 'backwards'` on delayed ones, animate only near view, and `scrollbar-gutter: stable` so a vanishing scrollbar doesn't reflow the last frame.
 - [a-class-display-beats-the-hidden-attribute.md](./a-class-display-beats-the-hidden-attribute.md) — `.drawer { display: flex }` overrides the `hidden` attribute (a user-agent style), so a closed panel stayed on screen; `[hidden] { display: none !important; }` once restores it.
 - [an-import-that-stamps-updated-at-makes-every-item-look-new.md](./an-import-that-stamps-updated-at-makes-every-item-look-new.md) — A migration that sets `updated_at` to the day it ran makes every item read "changed today": carry the source's own date when importing; age and sort by creation when showing data already imported that way.

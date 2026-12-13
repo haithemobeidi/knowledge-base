@@ -1,7 +1,7 @@
 ---
 stack: [tauri, vite, multiwindow]
 kind: gotcha
-last_verified: 2026-12-02
+last_verified: 2026-12-12
 ---
 
 # Multi-window Tauri + Vite dev: an entry-file edit can strand an always-on-top window
@@ -68,3 +68,7 @@ The *trigger* is dev-only: shipped builds have no Vite and no live-reload. But t
 - Don't add retry loops around `destroy()` in JS — if IPC is dead, retries are dead too.
 - Don't make the escape "close the main window" — close-to-tray apps keep the process (and the stranded window) alive.
 - Don't auto-destroy overlay windows on every reload/game-exit as the fix — a healthy overlay may be holding unsaved user input (a half-typed note); destroying it costs data. The dead-man is user-invoked for exactly this reason.
+
+## HMR leaves startup-registered subscriptions on the old copy of a module
+
+Found 2026-12-12: after a hot reload changed a shared guard registry (a module-level `Map`), the sync mirror, registered once at app start, kept calling the OLD copy of that module, while the status buttons marked the NEW copy. The mirror saw no guard at all, and a tester's run measured "the fix does not hold" when the fix had never been loaded on that path. Vite re-executes the importers it can reach from an HMR boundary, but a subscription created at startup (a PowerSync `watch`, a Tauri event listener) still holds functions from the old module graph. Rule: after changing any module that long-lived listeners import (sync, guards, stores), do a full page reload before testing; say so in every tester brief.

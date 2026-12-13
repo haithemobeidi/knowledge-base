@@ -1,7 +1,7 @@
 ---
 stack: [android, adb, testing]
 kind: gotcha
-last_verified: 2026-10-02
+last_verified: 2026-12-12
 ---
 
 # Wireless adb: "connection refused" means the PC isn't paired, and the port you were given may be the wrong one
@@ -49,3 +49,7 @@ adb devices -l                          # may list the phone twice (ip:port and 
 
 - [`film-it-adb-screenrecord.md`](./film-it-adb-screenrecord.md): what to do once you're connected (recording, device traps).
 - [`play-billing-sideload-testing.md`](./play-billing-sideload-testing.md): sideload signing, which decides whether an install is in-place.
+
+## Offline tests over wireless adb: airplane mode does not mean offline
+
+Found 2026-12-12 on a Pixel 10 Pro Fold: the founder turned on airplane mode for an offline-conflict test, but the phone still reached the server (`settings get global wifi_on` = 2, Wi-Fi the active network, a ping to the server succeeded), because a Pixel remembers Wi-Fi being on in airplane mode and re-enables it each time airplane mode goes on; it came back again after being switched off once. `cmd connectivity set-package-networking-enabled false <pkg>` did not stop the app syncing either. Confirm offline by the wireless adb link dropping (`adb devices` empty, `shell echo ok` fails) and the server not receiving the edit, never by the airplane icon; then have the person make the offline edit.

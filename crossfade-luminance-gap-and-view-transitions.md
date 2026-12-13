@@ -1,7 +1,7 @@
 ---
 stack: [css, react, animation, web-platform]
 kind: gotcha
-last_verified: 2026-12-03
+last_verified: 2026-12-12
 ---
 
 # A cross-fade "flash" is a luminance gap, not a visibility problem
@@ -143,3 +143,7 @@ Fix B's "incoming on top, outgoing held underneath" has a trap when the incoming
 - **Don't test screen transitions only on the display you develop on.** A centred destination on a wide monitor unmasks the outgoing screen in the margins; the identical code looks fine on a laptop.
 - **Don't reach for cross-document view transitions in an SPA.** They require real URL navigation between documents. Same-document is the SPA feature.
 - **Don't assume `startViewTransition` composes with your existing CSS transitions.** Take yours out, or you'll be debugging two animation systems arguing about one property.
+
+## Clicks during a view transition go to the root, and CSS cannot give them back
+
+Found 2026-12-12 (Playmoir 2.0 in WebView2 / Edge 158): a click in the first ~235 ms after a screen switch missed its button; `document.elementFromPoint` at the button's centre returned `HTML` for the whole window (measured 229 to 240 ms in five runs), then the button from ~300 ms. `::view-transition { pointer-events: none }` changed nothing, nor did `pointer-events: none !important` on every `::view-transition-*` pseudo: input targets the root while the transition renders by design (CSSWG #7797, web-platform-tests `css-view-transitions/input-targets-root-while-render-blocked.html`; re-enabling pointer events is an open spec issue, #11596). So a page that opens through `startViewTransition` swallows clicks for the transition's length. Accept it (a human rarely clicks a quarter second after a switch) or drop the transition; do not spend time on pointer-events rules. A test script must wait out the transition before clicking.

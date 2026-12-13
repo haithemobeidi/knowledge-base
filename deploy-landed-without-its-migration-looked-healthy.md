@@ -1,7 +1,7 @@
 ---
 stack: [any, postgres, migrations, deploy, fly-io]
 kind: gotcha
-last_verified: 2026-11-01
+last_verified: 2026-12-12
 ---
 
 # A deploy can land without its migration and look healthy, because the code's own graceful-degrade guard hides the missing table
@@ -34,3 +34,7 @@ v168 was reported deployed with its migrate. The app was up, the library loaded,
 - [[sql-migration-runner-auto-baseline]]: the runner this project uses (dry run, per-migration transactions).
 - [[silent-refusals-make-clean-logs-meaningless]]: the same family, a failure designed to be invisible.
 - [[negative-control-before-trusting-a-probe]]: a post-deploy probe that can't come back red tells you nothing.
+
+## Verify through the real entry point, and smoke-test one real request right after the deploy
+
+Found 2026-12-12: a per-field conflict rule for the upload endpoint passed 10 scenarios against real Postgres in a rolled-back transaction, but the script called the SQL builders directly. Deployed, every upload failed with "could not determine data type of parameter $1" (the production path, `applyOp` via `/upload`, built a statement the test never had); clients queued their writes and nothing was lost, and redeploying the previous image (`flyctl deploy --image <previous>`) restored uploads in ~6 minutes. Rules: verify a server change through the same entry point production uses, with a real payload captured from a client; note the previous image before deploying; immediately after the deploy, push one real write and watch it land (the client's queue draining plus the server log), before calling it done.
