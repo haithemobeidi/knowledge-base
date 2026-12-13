@@ -1,7 +1,7 @@
 ---
 stack: [sync, local-first, sqlite, powersync]
 kind: gotcha
-last_verified: 2026-12-12
+last_verified: 2026-12-13
 ---
 
 # A mirror pass must shield every row the user changed since the pass began
@@ -27,6 +27,22 @@ A pass holds rows read when it began. Any local edit made after that moment is n
 - Raise the guard **before** the local write and release it after the sync engine's copy is written, in one helper every write goes through (status, reminders, anything user-set).
 - Give each mark a token from one monotonic counter; keep each row's newest token after release; let a pass ask "marked since token T?".
 - Do not let a correction wait behind a long dependent cascade; if a stale write still happens, the heal should be the next pass, not the next quiet moment.
+- Treat every clause that lets a copy win regardless of age (a tombstone, a "differs" check) as a field, and guard it.
+- When a guard makes a pass skip a row, make the guard's release start one more pass. Do not count on the watch: it only fires for the tables it reads, and a guard can outlast the row's own write.
+
+## A third field, and two things the first fixes did not teach (2026-12-13)
+
+The day after status and reminders were guarded, a tester deleted a journal entry straight after typing in it, and the entry came back by itself, on screen under its own "Entry deleted" toast, for about 30 s.
+
+**A "wins whatever its age" clause is an unguarded field.** The entries mirror wrote a row when the cloud copy was newer **or its `deleted_at` differed**; the second half was there on purpose (a tombstone from another device may not move `updated_at`), and it is exactly the hole a stale pass walks through. Measured through the app's own save and delete functions, 500 ms apart: local `deleted_at` set at the delete, NULL again ~450 ms later carrying the *edit's* `updated_at`, the sync engine's copy still tombstoned, healed ~30 s later behind the cascade. 3 of 3 before; with the tombstone guarded like any other user-set field (raised before a delete's or a restore's local write, released when the engine's copy holds it), 14 of 14 deletes held and 6 of 6 undos stayed undone, two of the runs inside one clock second. Undo has the same hole in the other direction: a pass holding the tombstone re-deletes what you just restored.
+
+**Do not reach for a timestamp rule instead.** "Apply a differing tombstone only when the copy is not older than the local row" is one line and looks right. Reasoned, not run: with second-granularity stamps an edit and a delete inside one second tie, and with any clock skew a delete made on a slow-clocked phone is "older" than the desktop's edit of seconds before and would never land. The guard only ever shields rows this device just changed, for as long as its own write is in flight.
+
+**A skip must be followed by a look.** This one came from an independent code review, not from any test. The guard stays up until every write of the cascade has landed in the engine's copy (the entry, then its captures and memos), but the entries watch fires again only when the entries or games table changes. A pass that starts after the entry's own write and before the last child's write skips the entry, and then nothing ever fires for it again. The device's own change is safe (local already holds it); a change to that entry from another device that arrived in the window would sit unmirrored until something else touched the table. Fix: a pass that leaves a row alone *while a guard is up* asks the guard's registry for one more pass, and the registry runs it once no guard of that group is up, including when a guard expires by its failsafe. Verified: a change written to the engine's copy while a guard was held stayed out for 3 s and reached the local row 0.7 to 3.1 s after release, 3 of 3.
+
+**Children wait with their parent.** The captures-and-memos pass skips rows whose parent entry is shielded; otherwise a stale pass re-tombstones the captures of an entry you just restored.
+
+Testing any of this from the page has its own trap: a guard raised through a second copy of the registry module proves nothing. See [[tauri-multiwindow-dev-hmr-stranding]], the last section.
 
 ## How we found these at all: a two-device baseline
 

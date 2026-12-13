@@ -1,7 +1,7 @@
 ---
 stack: [tauri, vite, multiwindow]
 kind: gotcha
-last_verified: 2026-12-12
+last_verified: 2026-12-13
 ---
 
 # Multi-window Tauri + Vite dev: an entry-file edit can strand an always-on-top window
@@ -86,3 +86,13 @@ Found the same day: editing a markdown file mid-test full-reloaded the dev windo
 ## A devtools `import()` of a hot-updated module is a second instance
 
 Found 2026-11-23: probing app state from the console with `await import('/src/features/chat/store.ts')` reported "0 chats" while the app showed all of them. After a hot update the page holds the module at a versioned URL (`store.ts?t=…`); a plain `import()` of the bare path loads a **fresh** instance with its initial state. To inspect live state, read the DOM, or import the exact versioned URL the page itself loaded.
+
+**It outlives a full page reload, and writing through it is worse than reading (2026-12-13, Playmoir desktop).** After files were edited and the window fully reloaded "by the rule", the app still imported the edited module as `registry.ts?t=<stamp>`: the stamp lives in the dev server's module graph for as long as the server runs, not in the page. A test script that did `import('/src/.../registry.ts')` and raised a guard there raised it in a second copy the app never reads, so the app behaved as if nothing was guarded and the check produced a clean-looking, meaningless result (here: "the change landed 2 ms after release", because it had never been held). What works: fetch the served source of a module that imports it and take the URL from there, then import that:
+
+```js
+const src = await (await fetch('/src/features/sync/cascadeMirror.ts')).text();
+const url = src.match(/["'](\/src\/features\/library\/registry\.ts[^"']*)["']/)[1];
+const registry = await import(url);   // the app's own instance
+```
+
+Observed, same run: calling the app's *functions* through a bare-path import still worked, because Vite rewrites the imports inside that module to the stamped URLs, so the second copy of the function module shares the app's copy of everything it imports. Only state held by the module you imported directly is doubled. Build a "did my test's write reach the app" assertion into any check that sets module-level state (here: the row must stay unchanged while the guard is held).
