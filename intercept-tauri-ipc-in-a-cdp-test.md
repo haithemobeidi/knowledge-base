@@ -1,7 +1,7 @@
 ---
 stack: [tauri, webview2, chrome-devtools-protocol, testing]
 kind: gotcha
-last_verified: 2026-12-03
+last_verified: 2026-12-13
 ---
 
 # Stopping a CDP test's click from launching anything in a Tauri app: wrap `fetch`, not `__TAURI_INTERNALS__.invoke`
@@ -26,3 +26,12 @@ On Windows the IPC can fall back to `postMessage` ("IPC custom protocol failed, 
 
 - [film-a-desktop-app-over-cdp-fake-mic-and-second-window.md](./film-a-desktop-app-over-cdp-fake-mic-and-second-window.md): driving the same app over CDP for video.
 - [a-shared-dev-app-is-shared-state-between-ai-sessions.md](./a-shared-dev-app-is-shared-state-between-ai-sessions.md)
+
+## The same wrap counts calls, and this article was not read before the next brief (2026-12-13)
+
+Ten days after this was written, a tester brief on the same app prescribed `__TAURI_INTERNALS__.invoke = …` again, this time to COUNT one command's calls (was an AI summary requested once or twice?). The assignment was ignored as described above, the counter stayed empty, and the first of three measurements was lost before the tester switched to wrapping `fetch` by itself. Two additions:
+
+- **Counting is the same wrap, read-only:** record `new URL(input).pathname` and the parsed body for `ipc.localhost/<command>`, then call the real `fetch`. The body carries the command's arguments, which is how the run also saw which fields the call asked the backend to keep.
+- **Install it once.** A second wrapper stacked on the first records every call twice; guard with a flag on `window` and assert the counter is empty before the step being measured.
+
+The process half: before writing a test brief that names a technique, ask the Knowledge Base whether the technique is already a known trap. This one was, in this project's own words.
