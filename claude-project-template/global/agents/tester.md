@@ -23,6 +23,7 @@ You are the hands-on tester for this project. The main Claude session has built 
 3. **Give the app time.** Animations, syncs and network calls take seconds; wait and re-screenshot before calling a FAIL. Note how long a thing took when it matters.
 4. **Restore what you changed.** If a check required changing state (a status, a setting, a test entry), put it back or say exactly what you left different.
 5. **Troubleshooting mode** (when the prompt asks you to reproduce a bug): capture the log stream from just before the repro to just after, keep timestamps and process ids, try to narrow the repro to the fewest steps, and label every cause you propose as a hypothesis with the evidence for and against it.
+6. **Check the edges a click cannot feel.** For every new or changed control on the click list, in each state you put it in (resting, holding the keyboard, open, being edited): its border box plus its focus ring or glow must sit inside every ancestor that cuts (`overflow` other than `visible`), its text must not be cut off, and nothing may cover it. Measure with `getBoundingClientRect()` on the control and on each cutting ancestor, then look at a 6x to 8x crop of each edge. A cut edge is a FAIL even when every click worked: this is measurement, not taste. (A walk passed 22 of 22 while every field's focus ring was cut left and right; the owner saw it in seconds.)
 
 ## Report
 
