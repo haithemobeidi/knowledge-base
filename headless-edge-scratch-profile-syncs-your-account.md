@@ -1,7 +1,7 @@
 ---
 stack: [windows, edge, chromium, testing, privacy]
 kind: gotcha
-last_verified: 2026-12-13
+last_verified: 2026-12-14
 ---
 
 # A fresh headless Edge profile on Windows signs itself into your Microsoft account and syncs your tabs and extensions
@@ -21,6 +21,31 @@ A scratch profile folder, created fresh for one screenshot run, listed in `/json
 ## And a third time
 
 2026-12-13, a different project (LLM Hub, a Tauri app's design mock), a new session: a DevTools harness launched with only `--headless=new --user-data-dir=…` signed in and pulled in the Gmail sign-in page, an extension's welcome page and `edge://sync-confirmation-dialog/`, because the harness was written before searching the KB. Rerun with the flags below, only Edge's built-in **component** extensions appeared: `--disable-extensions` does not hide those, so seeing a few extension service workers is not by itself a sign the fix failed; look for the user's extensions and sync pages. Also: `msedge --headless --screenshot <url>` with no `--user-data-dir` runs in a profile you did not choose; give every run its own scratch folder and the flags.
+
+## A fourth time, and this time through the tester agent
+
+2026-12-14, Playmoir again. One long session sent a tester subagent to screenshot a mock eleven times. The first brief named the ports to avoid and how to stop processes, and said "throwaway profile"; it did not name the flags. That tester wrote a harness with only `--headless=new --user-data-dir=…`, and every later brief said "copy the last run's scripts", so the unsafe launch line was copied forward into all eleven runs. The main session then ran a one-shot `--dump-dom` itself the same way, and queued a lesson recommending it, before grepping this article. Left in the temp folder: twelve profiles, about 4.6 GB, eleven of them holding six or seven of the user's extensions and sync data. Found only at the wrap, when the lesson was being written and this file came up in the search. A count of the same machine's temp folder (`find <temp> -type d -name "Sync Data"`) showed 132 more such folders from two weeks of sessions.
+
+What that adds:
+
+- **A brief that says "scratch profile" is asking for this.** The flags go in the tester's standing rules (they are in `claude-project-template/global/agents/tester.md` since this date), and a brief that launches a browser names this article.
+- **"Copy the last run's script" copies its faults.** Read the launch line of a harness before reusing it.
+- **Audit and clean:** `find <temp> -type d -name "Sync Data"` lists every profile that synced. Stop nothing by name; delete each folder by its full literal path once no process uses it, and tell the user what was there.
+- **A lesson about a tool is checked against the KB before it is queued**, not when it is written up.
+
+## The one-command form, for "what does a fresh visitor see"
+
+A static page's default state needs no DevTools port and no test agent. Proven 2026-12-14 with the flags below: the same DOM as the unsafe run, and a 17 MB profile with no extensions and no signed-in account.
+
+```bash
+msedge --headless=new --inprivate --no-first-run --disable-sync --disable-extensions \
+  --disable-features=msImplicitSignin,msEdgeImplicitSignIn \
+  --user-data-dir="C:/…/scratch/prof" --window-size=1960,1100 --virtual-time-budget=6000 \
+  --dump-dom "file:///C:/…/page.html" > dom.html        # scripts run, timers and animation frames advance, then the finished DOM is printed
+# the same line with --screenshot="C:/…/shot.png" in place of --dump-dom gives a picture to look at
+```
+
+Grep `dom.html` for what must be there (a class, a painted element's count). `--virtual-time-budget` is what lets `requestAnimationFrame` and timers finish before the dump. It proves a default state only: anything that needs a click still needs a driven browser. Delete the profile folder after.
 
 ## The fix
 

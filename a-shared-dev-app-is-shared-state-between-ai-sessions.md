@@ -1,7 +1,7 @@
 ---
 stack: [process, multi-agent, testing, chrome-devtools-protocol]
 kind: gotcha
-last_verified: 2026-12-11
+last_verified: 2026-12-13
 ---
 
 # When AI sessions share one running dev app, the app is shared state like the git index
@@ -26,6 +26,12 @@ Same rule, third party (Playmoir desktop, 2026-12-02): a session ran a timed cap
 
 ## A second incident: typing over a restored draft (2026-12-11)
 A tester agent typed into Home's composer while it showed an "Unsaved draft found" banner; the draft autosave then overwrote the user's own unsent text with the test's. Tester briefs must say: before typing into any composer, check for a restored draft, and start a fresh entry or stop and report it.
+
+## A third incident: a helper killed it by image name (2026-12-13)
+
+A tester subagent, clearing its own hung Node helper, ran `taskkill /IM node.exe`. The project's Vite dev server and the Tauri dev harness are `node.exe` too: both died mid-walk, the app window was left on "localhost refused to connect", and the owner had to relaunch (in that project the owner starts the dev app, so no session could put it back).
+
+**The rule, now in the tester's standing instructions** (`claude-project-template/global/agents/tester.md`): stop only processes you started, by PID. Never `taskkill /IM`, `Stop-Process -Name` or `pkill` by name: an image name is shared with the app under test, the user's own browser and every other session's helpers. Record the PID when you start a helper; a hung one is killed by that PID or reported.
 
 ## Related
 
