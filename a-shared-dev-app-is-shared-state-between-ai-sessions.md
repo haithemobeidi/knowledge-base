@@ -1,7 +1,7 @@
 ---
 stack: [process, multi-agent, testing, chrome-devtools-protocol]
 kind: gotcha
-last_verified: 2026-12-13
+last_verified: 2026-12-14
 ---
 
 # When AI sessions share one running dev app, the app is shared state like the git index
@@ -32,6 +32,18 @@ A tester agent typed into Home's composer while it showed an "Unsaved draft foun
 A tester subagent, clearing its own hung Node helper, ran `taskkill /IM node.exe`. The project's Vite dev server and the Tauri dev harness are `node.exe` too: both died mid-walk, the app window was left on "localhost refused to connect", and the owner had to relaunch (in that project the owner starts the dev app, so no session could put it back).
 
 **The rule, now in the tester's standing instructions** (`claude-project-template/global/agents/tester.md`): stop only processes you started, by PID. Never `taskkill /IM`, `Stop-Process -Name` or `pkill` by name: an image name is shared with the app under test, the user's own browser and every other session's helpers. Record the PID when you start a helper; a hung one is killed by that PID or reported.
+
+## The editor is a driver too: a hot reload between two writes breaks the app in the user's hands (2026-12-14)
+
+The owner had the dev app open and was using it while the session edited. A refactor changed what a hook RETURNS (an object with a `head` field became the head itself, or null) in one write, and updated the component that reads it in the next. Between the two, hot reload ran the new hook under the old consumer: `Cannot read properties of null (reading 'head')`, the error boundary fired, twice, in the app the owner was looking at. A later edit that added a `useCallback` to a hook gave a "change in the order of Hooks" error the same way. Nothing was wrong once both writes had landed, and a type check between them would not have caught it either: the check runs on the files as a whole, the reload runs on each save.
+
+**The rule:** with a live hot-reloading app, order the writes so every intermediate state renders. Change the CONSUMER first, so it tolerates both shapes (or land the hook and its consumer in one write); never the hook first. If it happened anyway, say so: the owner may have seen an error screen and should know it was the edit, not their data.
+
+## A tester that "starts clean" undoes the user's own test (2026-12-14)
+
+The owner was trying a new feature by hand (a feeling tapped on a game) when a tester agent was sent to walk the next change on the same game. Its brief said the game should start with no entries; it found one, took it off, and reported that at the end. That entry was the owner's own in-progress test, a minute old.
+
+**The rule, for every brief that touches real data:** record the starting state; delete or undo only what you created (a marker in the text, here `TESTER7`, makes that checkable); anything that was there before you is reported, never removed, even when the walk as written cannot start from it. Use another game, or stop and say so.
 
 ## Related
 

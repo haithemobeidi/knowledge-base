@@ -1,7 +1,7 @@
 ---
 stack: [css, chromium, webview2, tauri]
 kind: gotcha
-last_verified: 2026-12-02
+last_verified: 2026-12-14
 ---
 
 # Small round UI that renders crisp in Chromium at 1x: four traps on one nav
@@ -29,3 +29,5 @@ Making every background layer fade to transparent just inside the radius (to sof
 ## How to judge
 
 Read the edge pixels across the shape (a row of values climbing from background to fill), and check the element's rect for fractional values. A 10x zoom makes every small shape look stepped, so it cannot settle the question on its own.
+
+**A screenshot taken at a higher scale is a re-render, not a zoom (2026-12-14).** `Page.captureScreenshot` with a `clip` whose `scale` is 8 (or a device-scale override) asks the browser to draw the page again at 8x. Vectors, text and CSS shapes come out perfect at any scale, so that picture proves the DRAWING (the right path, the right colour, nothing clipped) and says nothing about the pixels the user sees at 1x. Six small line icons looked flawless in a scale-8 capture; the capture to judge aliasing by was the scale-1 one. To look closely at the real pixels, capture at scale 1 and enlarge that image without smoothing (nearest neighbour), or read the edge pixel values out of it as above.

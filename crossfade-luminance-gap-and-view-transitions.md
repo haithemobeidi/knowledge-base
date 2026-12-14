@@ -1,7 +1,7 @@
 ---
 stack: [css, react, animation, web-platform]
 kind: gotcha
-last_verified: 2026-12-12
+last_verified: 2026-12-14
 ---
 
 # A cross-fade "flash" is a luminance gap, not a visibility problem
@@ -143,6 +143,12 @@ Fix B's "incoming on top, outgoing held underneath" has a trap when the incoming
 - **Don't test screen transitions only on the display you develop on.** A centred destination on a wide monitor unmasks the outgoing screen in the margins; the identical code looks fine on a laptop.
 - **Don't reach for cross-document view transitions in an SPA.** They require real URL navigation between documents. Same-document is the SPA feature.
 - **Don't assume `startViewTransition` composes with your existing CSS transitions.** Take yours out, or you'll be debugging two animation systems arguing about one property.
+
+## What steps aside for a transition comes back on the content's beat, not the animation's end
+
+Playmoir's game page (2026-12-14): a row above the composer sheet was hidden while the sheet was open. The sheet closes in two parts: about 160 ms in, the page's own content comes back under the retracting sheet (one state flag, set on a timer); about a second in, the sheet is gone and an `onClosed` callback fires. The row's visibility was tied to "a sheet is open", which only turns false in `onClosed`, so the row appeared about 850 ms after everything else: "the rest of the page is loaded already as the form is retracting but the row pops back in after". Measured after the fix with a per-frame sampler started just before Esc (four runs, two pages): the content and the row back in the same frame, 177 to 192 ms in, and the sheet gone at about 1,030 ms, which is when the row used to appear.
+
+It is the late second event again, made by wiring rather than by loading. The fix was not a fade: the row now reads the SAME flag the content does ("the sheet has the page", false once the content is back), so there is one event. When something is put away for an animated surface, find the state that brings the rest of the page back and reuse it; the animation's end callback is for cleanup, never for showing things.
 
 ## Clicks during a view transition go to the root, and CSS cannot give them back
 

@@ -1,7 +1,7 @@
 ---
 stack: [any, branding, design-systems, llm-agents]
 kind: gotcha
-last_verified: 2026-10-21
+last_verified: 2026-12-14
 ---
 
 # A derived kit copies the nearest surface, not the canonical source — check every surface before writing a brand rule
@@ -27,5 +27,11 @@ The tell: a rule in a derived document that is *stricter* than anything in the s
 ## Case (Playmoir, 2026-10-21)
 
 Census taken only when the contradiction surfaced: desktop `BootGate.tsx` (Orbitron, `uppercase`), Android `OnboardingSteps.kt` and iOS `SignInScreen.swift` (Orbitron Black PLAY/MOIR), the X banner (the same) versus the site nav (Inter Tight, lowercase). The kit's agent had been told the outlier was the rule. Ten variants were mocked side by side and the owner picked a third option (title case "Playmoir" in the app's text font), so the census also showed that neither existing version was obviously right: the drift had hidden a real, open brand decision.
+
+## A second case: a plan read the mock, not the ruling (Playmoir, 2026-12-14)
+
+The same mistake with a design instead of a brand. A planning agent wrote the build plan for a screen from its click-through mock and listed "skip the views switch: not in the mock" as a recommendation. The decision log had RULED that switch nine days earlier, and the screen's own spec said "ruled; to mock with the Library": the mock lacked it because nobody had built it yet, not because anyone had decided against it. The recommendation was put to the owner twice, with "the mock you ruled after has none" as its reason, before the session read the spec line. The owner answered "set up the mock": mock the thing, do not skip it.
+
+The mock was the nearest surface; the decision log and the spec's status line were the canonical source. What to do, added to the list above: **before a plan recommends dropping or skipping anything, grep the decision log and the spec for it, and read the item's status line.** "Absent from the mock" has three meanings (decided against, not built yet, forgotten) and only the log can say which. A recommendation to skip a ruled item is a proposal to reverse a ruling, and must be written as one.
 
 Related: [[news-graphics-from-research-and-official-art-not-an-image-model]].
