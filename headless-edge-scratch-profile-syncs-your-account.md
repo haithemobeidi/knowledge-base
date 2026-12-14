@@ -1,7 +1,7 @@
 ---
 stack: [windows, edge, chromium, testing, privacy]
 kind: gotcha
-last_verified: 2026-12-07
+last_verified: 2026-12-13
 ---
 
 # A fresh headless Edge profile on Windows signs itself into your Microsoft account and syncs your tabs and extensions
@@ -17,6 +17,10 @@ A scratch profile folder, created fresh for one screenshot run, listed in `/json
 ## It happened again
 
 2026-12-01, the same project, a different session: a screenshot harness written from scratch, without searching the KB, launched nine scratch profiles with only `--headless=new --user-data-dir=…`. Every one was signed in, held sync data, and had pulled in 5 to 8 of the user's extensions (15 to 175 MB each). Nothing else had run in them but a local mock page, but the profiles, and any synced-device entry they left, were the user's account data in a temp folder. Before writing any tool harness, grep the KB for the tool's name: this article existed three days before the second incident.
+
+## And a third time
+
+2026-12-13, a different project (LLM Hub, a Tauri app's design mock), a new session: a DevTools harness launched with only `--headless=new --user-data-dir=…` signed in and pulled in the Gmail sign-in page, an extension's welcome page and `edge://sync-confirmation-dialog/`, because the harness was written before searching the KB. Rerun with the flags below, only Edge's built-in **component** extensions appeared: `--disable-extensions` does not hide those, so seeing a few extension service workers is not by itself a sign the fix failed; look for the user's extensions and sync pages. Also: `msedge --headless --screenshot <url>` with no `--user-data-dir` runs in a profile you did not choose; give every run its own scratch folder and the flags.
 
 ## The fix
 
