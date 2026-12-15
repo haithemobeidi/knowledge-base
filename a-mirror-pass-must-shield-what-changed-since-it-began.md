@@ -1,7 +1,7 @@
 ---
 stack: [sync, local-first, sqlite, powersync]
 kind: gotcha
-last_verified: 2026-12-13
+last_verified: 2026-12-14
 ---
 
 # A mirror pass must shield every row the user changed since the pass began
@@ -43,6 +43,16 @@ The day after status and reminders were guarded, a tester deleted a journal entr
 **Children wait with their parent.** The captures-and-memos pass skips rows whose parent entry is shielded; otherwise a stale pass re-tombstones the captures of an entry you just restored.
 
 Testing any of this from the page has its own trap: a guard raised through a second copy of the registry module proves nothing. See [[tauri-multiwindow-dev-hmr-stranding]], the last section.
+
+## A fourth field, found by sweeping the gap between two clicks (2026-12-14)
+
+Status, reminders and an entry's tombstone were guarded; the game row's own `deleted_at` was not, because a delete "cascades" and the cascade's guard was written for the children. Delete a hand-added game, click Undo 1.5 s later, and 1 try in 10 the game left the list again a second after the Undo: the pass started by the delete's own echo was still walking the library with the older row and wrote the delete back; it healed about 26 s later, when the Undo's echo got its turn. The row tells the story if you poll it: `(deleted T, updated T)`, then `(NULL, T+1)`, then `(deleted T, updated T+3)`: the ORIGINAL delete stamp with a fresh `updated_at` is the mirror's signature, since a user action would stamp both anew.
+
+**An Undo is the write most likely to race the first write's echo**, because it always follows it by a second or two, which is how long a pass takes. So: when you guard a parent's children, guard the parent's own field in the same change; and list every column the mirror writes with a plain `= excluded.x` and ask of each "can the user set this here?".
+
+**How to find the next one:** have a tester do the two actions a fixed gap apart, sweep the gap (0.3 to 3.5 s), and poll the row every 150 ms from the first click, printing only its changes with their times. One clean run proves nothing for a 1-in-10 race: 30 tries at the failing gap after the fix, and the failing sequence printed before it, is the proof. Then check the guard has not made the row deaf: write the change to the engine's copy only (as another device would) and watch it land in the local row.
+
+The same sweep measured a cost nobody had named: a SECOND change from another device, arriving within half a minute of one the mirror applied, waited 20 to 30 s, because the pass that applied the first one runs its whole follow-up cascade (the child tables) before it looks for pending work again. Right final value every time; it is why every race in this family healed "about half a minute later".
 
 ## How we found these at all: a two-device baseline
 

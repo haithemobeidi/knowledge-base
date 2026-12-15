@@ -39,6 +39,11 @@ The owner had the dev app open and was using it while the session edited. A refa
 
 **The rule:** with a live hot-reloading app, order the writes so every intermediate state renders. Change the CONSUMER first, so it tolerates both shapes (or land the hook and its consumer in one write); never the hook first. If it happened anyway, say so: the owner may have seen an error screen and should know it was the edit, not their data.
 
+**Three more cases of the same rule, each hit once more the same day:**
+- *Several edits to one file are several reloads.* Adding `memo(` to a component in one edit and its import in the next left a file that could not run in between. A change that touches several places in one file goes in as ONE write: a scripted splice that asserts each anchor is found exactly once, then writes the whole file.
+- *Order across files by what still runs.* Remove a prop from the component that reads it only after the parent has stopped passing it (or the other way round for a prop being added: the child accepts it first); add an export before the file that imports it; create new files before wiring the one line that mounts them.
+- *A changed hook list cannot be ordered around.* Adding a `useRef` and a `useEffect` to a custom hook while its screen was mounted tripped Fast Refresh's hook-order check and put the screen's error boundary up. Reload the page right after such an edit, and tell the owner the error was the edit.
+
 ## A tester that "starts clean" undoes the user's own test (2026-12-14)
 
 The owner was trying a new feature by hand (a feeling tapped on a game) when a tester agent was sent to walk the next change on the same game. Its brief said the game should start with no entries; it found one, took it off, and reported that at the end. That entry was the owner's own in-progress test, a minute old.

@@ -1,7 +1,7 @@
 ---
 stack: [javascript, css, animation, web, dashboards]
 kind: technique
-last_verified: 2026-12-12
+last_verified: 2026-12-14
 ---
 
 # Filter a card board smoothly with FLIP on the Web Animations API: five details decide whether it glides or blinks
@@ -55,6 +55,17 @@ function flip(bodies, mutate) {
 ## Verify it
 
 `document.getAnimations()` right after the click returns every card's animation: pause them all, set `currentTime` to a few values, screenshot each ([verify-motion-frame-by-frame.md](./verify-motion-frame-by-frame.md)). The scrollbar reflow above showed only on the comparison between the 220 ms frame and the final one.
+
+## In React: one layout effect owns the page's motion (2026-12-14)
+
+The loop above is for a page you render yourself. In React the DOM has already changed by the time you can look, so "first" has to be remembered, and detail 1 (read before cancelling) takes one more step. What worked for a library of 412 covers in rooms:
+
+- **Keep every mover's RESTING place from the last settle in a ref**, in page coordinates (its rect minus the scroller's rect, plus `scrollTop`), so a scroll between two changes means nothing. Re-read it on resize (a `ResizeObserver`), or the next glide starts from places that no longer exist.
+- **One `useLayoutEffect`, keyed on "is this screen showing" and the list itself, decides what the settle is**: an *arrival* when the screen has just become visible (what is on screen rises in on a stagger), or a *glide* when the list changed while visible. Never both: two effects each animating `translate` on the same element fight.
+- **Do not cancel in the effect's cleanup.** Keep the running animations in a ref, and at the top of the next run: measure with them still applied (where the eye sees things), cancel them, measure again (the new resting places). A mover caught mid-flight was seen at `last resting place + (seen - new resting place)`; glide from there. Cancel-then-measure made every cover jump to rest before a second change moved it.
+- **Two commits in one flush need a hold.** A visit that also flips a filter (a link that opens the list pre-filtered) commits twice before paint: once for "now visible", once for the filter. Without a flag the first commit plays an arrival of the wrong list and the second a glide from it. The code that flips the filter sets `hold`; the first settle then moves nothing and the second is the arrival.
+- **Glide what was near the viewport, pop in the rest.** An item that was in sight travels to its new place, on or off screen; one that is new to the page, or comes from far down it, pops in where it lands. Nothing leaves with a ghost here: a removed cover is simply gone, which read fine next to the glides.
+- Use the `translate` and `scale` properties for FLIP when the item's own hover uses `transform` on a child; and remember an element whose component hot-reloads with a different number of hooks throws, so reload the page after changing the hook itself.
 
 ## Related
 
