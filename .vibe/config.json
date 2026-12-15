@@ -1,0 +1,34 @@
+{
+  "project_name": "Knowledge Base",
+  "check_command": "python -m unittest discover -s vibe-harness/tests",
+  "push_policy": "ask",
+  "protected_branches": [],
+  "secret_scan": true,
+  "codebase_index": false,
+  "index_skip_prefixes": [],
+  "index_skip_suffixes": [],
+  "version_files": [],
+  "file_caps": {
+    "soft": 500,
+    "hard": 800,
+    "extensions": [
+      ".py",
+      ".js",
+      ".mjs",
+      ".css",
+      ".html"
+    ],
+    "skip_prefixes": [
+      "claude-project-template/project/.claude/",
+      "kb-browser.html",
+      "docs/archive-v2/"
+    ],
+    "twin_exempt": [
+      ".vibe/",
+      "vibe-harness/project/.vibe/"
+    ]
+  },
+  "tracks": [],
+  "shared_paths": [],
+  "shared_owner": ""
+}
