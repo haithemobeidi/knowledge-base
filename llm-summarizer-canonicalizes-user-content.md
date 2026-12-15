@@ -85,3 +85,5 @@ The fix is data, not prompting: track which fields the person touched (a hand ed
 
 - [local-fixture-reverts-under-authoritative-sync.md](./local-fixture-reverts-under-authoritative-sync.md) — the sync-engine version of "an authoritative-looking source quietly overwrites the user's truth."
 - [resolve-versions-from-the-registry-not-a-search-index.md](./resolve-versions-from-the-registry-not-a-search-index.md) — its "LLM answers are the same class of cache" aside is this lesson's cousin: model knowledge is a stale snapshot, not ground truth.
+
+**Cousin (2026-12-15):** a prompt rewriter makes the same move on certainty, tightening a user's "maybe X?" into "Build X": [llm-prompt-rewriter-keeps-hedges.md](./llm-prompt-rewriter-keeps-hedges.md). Same cure: name what is sacred, a worked failure in the prompt.
