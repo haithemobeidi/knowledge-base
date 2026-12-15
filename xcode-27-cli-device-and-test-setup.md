@@ -14,6 +14,7 @@ last_verified: 2026-12-15
 
 - **No Simulator.app:** open `Xcode.app/Contents/Applications/DeviceHub.app` to see simulators. `xcrun simctl` still works for everything else.
 - **Wireless iPad:** "Pair Nearby Device" from DeviceHub; the code prompt on the iPad is under **Settings → Developer**, not Privacy & Security → Developer Mode. Accept the Program License Agreement on the developer site first or signing fails.
+- **A new device from the CLI** (an iPhone 15 on iOS 27.3, 2026-12-15): `xcrun devicectl manage pair --device <UDID>` pairs one that `devicectl list devices` shows as only "available"; turn on Settings → Privacy & Security → **Developer Mode** (the phone restarts and asks again); then unplug and it stays reachable (`Transport Type: localNetwork`). The first build for it needs **`-allowProvisioningDeviceRegistration`** besides `-allowProvisioningUpdates`, or it fails with "Device … isn't registered in your developer account"; an unaccepted Program License Agreement fails first with "PLA Update available". Then `xcrun devicectl device process launch --device <UDID> <bundle id>` runs it.
 - **Build + install, no Xcode UI:**
 
 ```bash
