@@ -1,7 +1,7 @@
 ---
 stack: [javascript, css, animation, web, dashboards]
 kind: technique
-last_verified: 2026-12-14
+last_verified: 2026-12-15
 ---
 
 # Filter a card board smoothly with FLIP on the Web Animations API: five details decide whether it glides or blinks
@@ -66,6 +66,14 @@ The loop above is for a page you render yourself. In React the DOM has already c
 - **Two commits in one flush need a hold.** A visit that also flips a filter (a link that opens the list pre-filtered) commits twice before paint: once for "now visible", once for the filter. Without a flag the first commit plays an arrival of the wrong list and the second a glide from it. The code that flips the filter sets `hold`; the first settle then moves nothing and the second is the arrival.
 - **Glide what was near the viewport, pop in the rest.** An item that was in sight travels to its new place, on or off screen; one that is new to the page, or comes from far down it, pops in where it lands. Nothing leaves with a ghost here: a removed cover is simply gone, which read fine next to the glides.
 - Use the `translate` and `scale` properties for FLIP when the item's own hover uses `transform` on a child; and remember an element whose component hot-reloads with a different number of hooks throws, so reload the page after changing the hook itself.
+
+## Scrolling to the selected row while the list glides (2026-12-15)
+
+A list that glides and also keeps its selected row in view has two effects reading the same row. The glide starts in a layout effect; the scroll runs after it and asks "is the row on screen?" with `getBoundingClientRect()`. The glide has already put the row back at its OLD place, so the rect says "yes, in view", nothing scrolls, and the row then travels out of sight. Seen as: clear a filter with an old day open, and the reader shows March while the list shows December.
+
+Measure where the row RESTS, not where it is drawn: `row.offsetTop - scroller.scrollTop`, with the scroller `position: relative` so it is the row's `offsetParent`. Layout offsets ignore `transform` and `translate`. Verified by clearing a filter and a search with a far-down row open: it ended inside the list both times.
+
+Key the glide on what the list HOLDS (its ids joined), not on the array: a background sync hands over a new array with the same rows, and re-running the effect for it cancels an arrival that is still playing.
 
 ## Related
 

@@ -1,7 +1,7 @@
 ---
 stack: [typescript, vite, windows, macos]
 kind: gotcha
-last_verified: 2026-12-07
+last_verified: 2026-12-15
 ---
 
 # On a case-insensitive disk, a new `toast.ts` beside `Toast.tsx` hijacks `import … from './Toast'`
@@ -13,3 +13,5 @@ Caught before it shipped on Playmoir's desktop (2026-12-02): a plan named `compo
 **Fix:** never create a file whose name differs from a sibling's only by case or extension. Name it for what it exports (`showToast.ts`, `confirm.ts`).
 
 **Same trap in build output (Dec 2026):** a build that wrote `Covie-Web-Chat-Review-2026-11.html` next to its source `covie-web-chat-review-2026-11.html` overwrote the source on Windows; default macOS disks behave the same. Give generated files a distinct stem (`-built`), not a different capitalization.
+
+**It outlives the rename in a running Vite (2026-12-15).** `entryCaptures.ts` was written beside `EntryCaptures.tsx`, `tsc` said so at once (TS1261, "differs only in casing"), and the new file was renamed within a minute. The dev page still came up blank: a 404 for `entryCaptures.ts`, a name nothing in the source used any more. Vite had resolved `./EntryCaptures` to the new file while it existed and kept that answer in its transform of every file that imports it. Nothing shows in the page's console unless you listen from before the load; the Network and Log domains over CDP name the file. **Fix:** re-save each IMPORTER (here one component that had not been touched at all), not the renamed file. A dev-server restart does it too.

@@ -1,7 +1,7 @@
 ---
 stack: [sync, local-first, sqlite, powersync]
 kind: gotcha
-last_verified: 2026-12-14
+last_verified: 2026-12-15
 ---
 
 # A mirror pass must shield every row the user changed since the pass began
@@ -53,6 +53,16 @@ Status, reminders and an entry's tombstone were guarded; the game row's own `del
 **How to find the next one:** have a tester do the two actions a fixed gap apart, sweep the gap (0.3 to 3.5 s), and poll the row every 150 ms from the first click, printing only its changes with their times. One clean run proves nothing for a 1-in-10 race: 30 tries at the failing gap after the fix, and the failing sequence printed before it, is the proof. Then check the guard has not made the row deaf: write the change to the engine's copy only (as another device would) and watch it land in the local row.
 
 The same sweep measured a cost nobody had named: a SECOND change from another device, arriving within half a minute of one the mirror applied, waited 20 to 30 s, because the pass that applied the first one runs its whole follow-up cascade (the child tables) before it looks for pending work again. Right final value every time; it is why every race in this family healed "about half a minute later".
+
+## A child removed on its own is a fifth field (2026-12-15)
+
+The captures pass skips the rows of a shielded ENTRY, so captures were safe whenever an entry was deleted or restored. Removing one capture from an entry that stays raised no guard at all: the delete passed an empty set of marks. The user's words: the picture "flashes back for a second when you click undo, then disappears and then comes back". Undo pressed 0.7 s after the removal: live at 20 ms, deleted again at 598, live at 1344, and the screen followed each a quarter of a second later. Pressed 3 s after, it was clean, which is why nobody had reported it.
+
+**Fix:** the child's own delete and restore raise its parent's guard, since the parent is what the child's pass asks about. Clean at 300, 700 and 1200 ms afterwards.
+
+**When you guard a family, list every write that touches a member, not every member.** "Entries, their captures and their memos are covered" was true for the cascade and false for the single row.
+
+**To see a flicker, put the screen and the row on one clock.** A `requestAnimationFrame` loop in the page that logs a value only when it changes, beside a script polling the row every 8 ms, both stamped with `Date.now()`, sorted together. Six lines say which side moved first; a screenshot or a "cannot reproduce" says nothing.
 
 ## How we found these at all: a two-device baseline
 
