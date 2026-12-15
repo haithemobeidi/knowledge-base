@@ -60,5 +60,6 @@ Every earlier audit read the code file by file and checked the happy path ("does
 
 ## Related
 
+- The guard lives in memory, so it ends when the app does: [[write-a-change-down-before-you-make-it]].
 - [[local-fixture-reverts-under-authoritative-sync]], [[single-writer-field-still-needs-a-monotonic-guard]], [[coalesced-sync-pass-starves-a-second-queue]].
 - PowerSync's own design avoids the whole class with one store: "While mutations are present in the upload queue, the client does not advance to a new checkpoint" (docs.powersync.com/architecture/consistency). A two-store mirror re-implements that guarantee by hand.
