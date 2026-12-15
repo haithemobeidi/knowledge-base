@@ -26,6 +26,7 @@ import os
 import pathlib
 import re
 import secrets
+import threading
 import time
 from typing import Any
 
@@ -44,6 +45,8 @@ PARK_DEFAULT = "the user brings it back"
 INBOX_OPS = ("done", "park", "unpark", "retag", "note", "new")  # picks and answers reach a track through its pick list
 INBOX_FROM = "the user (board)"
 THREAD_WARNING = " ⚠ Your current thread names this item: reconcile its next step with this change."
+_RID_LOCK = threading.Lock()  # the helper serves requests on several threads
+_last_rid_ms = 0
 
 
 def outbox_dir(root: pathlib.Path) -> pathlib.Path:
@@ -151,13 +154,24 @@ def describe(req: dict[str, Any], row: dict[str, Any] | None = None) -> str:
     )
 
 
+def _next_rid(d: pathlib.Path) -> str:
+    """A request's name, later than every request already issued or waiting, so the outbox's name order
+    is the order the changes were made in. A bare millisecond is not: two clicks in one millisecond were
+    then ordered by their random suffix (seen on a Mac, 2026-12-15)."""
+    global _last_rid_ms
+    waiting = [int(f.name[:13]) for f in d.glob("*.json") if RID_RE.match(f.stem)]
+    _last_rid_ms = max(int(time.time() * 1000), _last_rid_ms + 1, max(waiting, default=0) + 1)
+    return f"{_last_rid_ms:013d}-{secrets.token_hex(4)}"
+
+
 def write_request(root: pathlib.Path, cfg: dict[str, Any], raw: Any) -> dict[str, Any]:
     """Checks a request and puts it in the outbox. Returns it with its `rid`."""
     req = clean(cfg, raw)
-    req["rid"] = f"{int(time.time() * 1000):013d}-{secrets.token_hex(4)}"
-    req["at"] = now_iso()
     d = outbox_dir(root)
     d.mkdir(parents=True, exist_ok=True)
+    with _RID_LOCK:
+        req["rid"] = _next_rid(d)
+    req["at"] = now_iso()
     tmp = d / f".{req['rid']}.tmp"
     tmp.write_text(json.dumps(req, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     os.replace(tmp, d / f"{req['rid']}.json")  # appears whole or not at all

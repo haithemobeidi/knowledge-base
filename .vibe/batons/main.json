@@ -5,22 +5,20 @@
     "The founder picked option A on 2026-12-15: the KB on vibe-harness, single track; push asks for template and harness changes (lessons from other projects' wraps still push without asking)."
   ],
   "thread_doc": "",
-  "status": "Pause A (the KB's move onto vibe-harness) done in the working tree, not committed, waiting on the founder's look at a fresh KB session. Checkpoint's leftovers done and pushed (its a6aa2254). Pause B under way: the outbox order fix is in, uncommitted.",
-  "last_did": "Moved the Knowledge Base onto vibe-harness (2026-12-15, on the Mac, the founder's pick): the engine installed (`install.py --project .`), AGENTS.md written for the KB, the old CURRENT_STATE.md and HANDOFF_LOG.md moved whole to docs/archive-v2/; their open parts became 14 Vault items (3 bugs, 2 calls, 6 tasks, 3 ideas), the standing facts docs/APP_STATE.md (plus a KB row and the Mac's line in the rollout table), the nine unwritten board lessons the lessons queue; a DECISIONS.md entry; README's 'Working ON this repo' line. Checked before writing rather than copied forward: Checkpoint's engine already matched the KB's, the board commits were already pushed, the nine lessons were never written. Archive only: the push step (done), the two paragraphs already marked superseded, the loop 'lessons written 2026-12-02', the 'deliberately minimal' preamble (superseded by the DECISIONS entry).",
-  "next_step": "(1) The founder looks at a fresh KB session; on his word, commit the move as one commit. (2) Finish Pause B in vibe-harness: test_board_quiet 2-3 skips where Windows' no-window flag does not exist; the index check stops calling a row for a git-ignored file a phantom (Checkpoint's platforms/android/local.properties reads as one on any machine without the Android SDK); then reinstall the engine into this repo (`python vibe-harness/install.py --project .`) and run the check: all tests green on the Mac. Already done in Pause B: board changes keep their order within one millisecond (board_outbox._next_rid, test 9, failed on the old code). (3) Push the KB on the founder's word. Then the nine queued board lessons.",
-  "if_fails": "The move is one commit once made: `git revert` it and docs/CURRENT_STATE.md and HANDOFF_LOG.md come back as they were. Before that commit: the originals are whole in docs/archive-v2/ (`git mv`), and `git status` lists everything the move added. A start that shows nothing: `python .vibe/vibe.py start` in a terminal. A loop that seems missing: `python .vibe/vibe.py list --status all`, then the archive.",
-  "confirm": "Restate where the KB's open loops live now (the Vault, read on demand), that the engine is edited in vibe-harness/project/.vibe/ and reinstalled, never in .vibe/, and that nothing in Checkpoint is changed while a session is open there.",
+  "status": "Green on the Mac: the KB's move committed (25bf0ff); the harness fixes committed with it reinstalled here; the KB's check (34 tests) and guards pass. Checkpoint's cleanup done and pushed (its a6aa2254).",
+  "last_did": "Pause B, the harness fixes found running the KB's check on the Mac (each test failed on the old code first): board changes keep their order within one millisecond (board_outbox._next_rid; test 9); the board-quiet test spies on whatever Popen class exists, so its cross-platform half runs off Windows too; the index check no longer calls a row for a git-ignored file a phantom (guards, git check-ignore; engine test 4, with a deleted file as the negative control); nothing runs on an old Python: core.py says plainly when started on one older than 3.10 (engine test 5, runs where such a Python exists), and Board.command picks the newest Python >= 3.10 instead of `python3` (a Mac's 3.9, where the board opened but could not save). Engine reinstalled here from source (only board_outbox.py, core.py, guards.py changed). Five lessons queued (14 in all).",
+  "next_step": "(1) Checkpoint gets the fixed engine from its own session, with no other session open there: the founder says \"update the harness from the Knowledge Base\" (`python <KB>/vibe-harness/install.py --project .`; the diff is .vibe/board_outbox.py, core.py, guards.py; one commit). (2) Every other machine: `git pull` the KB and rerun `python claude-project-template/install-global.py` (Vault: the ARM laptop, the Linux laptop). (3) Write the 14 queued lessons when the founder asks (`vibe lessons`). (4) Then the Vault, by the founder's picks.",
+  "if_fails": "A board change applied out of order: `python -m unittest vibe-harness.tests.test_board_outbox` (test 9) and read board_outbox._next_rid. A real phantom row no longer flagged: only git-ignored rows are exempt (`git check-ignore -v <path>`). Board.command does nothing: run it in Terminal and read its message; it needs a Python >= 3.10. Either commit reverts alone: the move is 25bf0ff, the fixes the commit after it.",
+  "confirm": "Restate that an engine change is made in vibe-harness/project/.vibe/ and reaches a project only through that project's own install.py --project run, and that Checkpoint's update waits for a Checkpoint session.",
   "active_files": [
-    "AGENTS.md",
-    "docs/APP_STATE.md",
-    ".vibe/vault.jsonl",
-    ".vibe/lessons.jsonl",
-    "DECISIONS.md",
-    "README.md"
+    "vibe-harness/project/.vibe/board_outbox.py",
+    "vibe-harness/project/.vibe/guards.py",
+    "vibe-harness/project/.vibe/core.py",
+    "Board.command"
   ],
   "blockers": [],
   "picks": [],
   "pings": [],
-  "checkpoint_commit": "d1e9577e196cff0b3313482199cf3586c4aff8da",
-  "updated_at": "2026-12-15T09:41:54-05:00"
+  "checkpoint_commit": "25bf0ffa51a47cccd69478f70588b5a4698545cb",
+  "updated_at": "2026-12-15T09:50:51-05:00"
 }

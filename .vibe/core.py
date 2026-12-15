@@ -22,6 +22,13 @@ import subprocess
 import sys
 from typing import Any
 
+if sys.version_info < (3, 10):
+    # Said plainly, before an older Python fails somewhere obscure (a Mac's own `python3` is 3.9: 2026-12-15).
+    sys.exit(
+        f"vibe-harness needs Python 3.10 or newer; this is {sys.version.split()[0]} ({sys.executable}). "
+        "On a Mac, `python3` is often the system's 3.9: run `python`, or install a newer one (`uv python install 3.12`)."
+    )
+
 DEFAULT_CONFIG: dict[str, Any] = {
     "project_name": "",
     "check_command": "",

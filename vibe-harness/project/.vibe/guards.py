@@ -356,6 +356,14 @@ def check_codebase_index(
                 continue
         if not (root / rel).exists():
             phantoms.append(rel)
+    if phantoms:
+        # A row for a file git ignores on purpose (one machine's own settings, such as an SDK path)
+        # describes something that exists only where it was made: absent here is not deleted.
+        # `check-ignore` names only the ignored paths, and never a tracked one that was deleted.
+        rc_ig, out_ig = git_run(root, "check-ignore", "--", *phantoms)
+        if rc_ig == 0:
+            ignored = {ln.strip().replace("\\", "/") for ln in out_ig.splitlines() if ln.strip()}
+            phantoms = [p for p in phantoms if p not in ignored]
 
     if not missing and not phantoms:
         if pending_file.is_file():

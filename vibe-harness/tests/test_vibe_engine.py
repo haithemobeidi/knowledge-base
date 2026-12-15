@@ -31,6 +31,20 @@ def vibe(repo: pathlib.Path, *args: str) -> tuple[int, str, str]:
     return run_cmd(repo, sys.executable, str(VIBE_PY), "--root", str(repo), *args)
 
 
+def find_old_python() -> str:
+    """An interpreter older than 3.10 on this machine, if any (a Mac's /usr/bin/python3 is 3.9)."""
+    import shutil
+    for cand in ("/usr/bin/python3", shutil.which("python3.9") or ""):
+        if cand and pathlib.Path(cand).is_file():
+            r = subprocess.run([cand, "-c", "import sys; print(sys.version_info < (3, 10))"], capture_output=True, text=True)
+            if r.stdout.strip() == "True":
+                return cand
+    return ""
+
+
+OLD_PYTHON = find_old_python()
+
+
 def init_git_repo(repo: pathlib.Path) -> None:
     run_cmd(repo, "git", "init", "-b", "main")
     run_cmd(repo, "git", "config", "user.email", "test@example.com")
@@ -234,6 +248,43 @@ class TestVibeEngine(unittest.TestCase):
             rc_br, br_out, _ = vibe(repo, "start", "--no-fetch")
             self.assertNotEqual(rc_br, 0)
             self.assertIn("BRANCH/WORKTREE GUARD TRIPPED", br_out)
+
+    def test_04_an_index_row_for_a_git_ignored_file_is_not_a_phantom(self) -> None:
+        # Found on a Mac, 2026-12-15: Checkpoint indexes platforms/android/local.properties (each machine's
+        # own SDK path, ignored by git), which exists only where the Android SDK is installed.
+        sys.path.insert(0, str(HARNESS_VIBE_DIR))
+        import core
+        import guards
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = pathlib.Path(tmp)
+            init_git_repo(repo)
+            (repo / "docs").mkdir()
+            (repo / "src").mkdir()
+            (repo / ".gitignore").write_text("local.properties\n", encoding="utf-8")
+            (repo / "src/gone.ts").write_text("export const x = 1;\n", encoding="utf-8")
+            (repo / "docs/CODEBASE_INDEX.md").write_text(
+                "# Codebase Index\n\n| Path | Description |\n|---|---|\n"
+                "| `local.properties` | This machine's SDK path, ignored by git |\n"
+                "| `src/gone.ts` | A real file, deleted below |\n",
+                encoding="utf-8",
+            )
+            run_cmd(repo, "git", "add", ".")
+            run_cmd(repo, "git", "commit", "-m", "seed")
+            vibe(repo, "init")
+            (repo / "src/gone.ts").unlink()
+            ok, lines = guards.check_codebase_index(repo, core.load_config(repo)[0])
+            out = "\n".join(lines)
+            self.assertFalse(ok, out)
+            self.assertIn("src/gone.ts", out)  # the negative control: a deleted file is still a phantom
+            self.assertNotIn("local.properties", out)
+
+    @unittest.skipUnless(OLD_PYTHON, "no Python older than 3.10 on this machine")
+    def test_05_an_older_python_is_told_plainly(self) -> None:
+        # A Mac's own python3 is 3.9: the engine used to fail deep inside a write (2026-12-15).
+        with tempfile.TemporaryDirectory() as tmp:
+            rc, _, err = run_cmd(pathlib.Path(tmp), OLD_PYTHON, str(VIBE_PY), "--root", tmp, "status")
+            self.assertNotEqual(rc, 0)
+            self.assertIn("needs Python 3.10 or newer", err)
 
 
 if __name__ == "__main__":

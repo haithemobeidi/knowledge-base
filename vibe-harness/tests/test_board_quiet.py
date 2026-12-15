@@ -30,11 +30,13 @@ import json, pathlib, subprocess, sys
 sys.path.insert(0, sys.argv[1])
 import serve  # the helper's own module: importing it is what a launch does first
 seen = []
-real_init = subprocess.Popen.__mro__[1].__init__  # the class under the helper's wrapper
+# Spy under the helper's wrapper on Windows; elsewhere there is no wrapper (no window to hide), so on Popen itself.
+base = subprocess.Popen.__mro__[1] if subprocess.Popen.__name__ == "_QuietPopen" else subprocess.Popen
+real_init = base.__init__
 def spy(self, *a, **kw):
     seen.append(kw.get("creationflags", 0))
     real_init(self, *a, **kw)
-subprocess.Popen.__mro__[1].__init__ = spy
+base.__init__ = spy
 subprocess.run([sys.executable, "-c", "pass"])                      # a call that asked for nothing
 subprocess.run(["git", "--version"], capture_output=True)           # another
 flags_plain = list(seen)

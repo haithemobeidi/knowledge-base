@@ -13,6 +13,7 @@ The board's changes reach the sessions (2026-12-12): each promise as a test.
   6. A running session hears a change after its next tool call, and with the user's next message.
   7. Two commands cannot both write the Vault; a lock or a claim left by a dead command is taken over.
   8. The wrap applies what still waits, so its commit carries it.
+  9. Changes keep the order they were made in, even several within one millisecond (2026-12-15).
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 HARNESS_VIBE_DIR = pathlib.Path(__file__).resolve().parent.parent / "project" / ".vibe"
 VIBE_PY = HARNESS_VIBE_DIR / "vibe.py"
@@ -307,6 +309,19 @@ class TestBoardOutbox(unittest.TestCase):
             self.assertIn("APPLIED FROM THE BOARD (1)", out)
             self.assertEqual(vault(repo)["V-1"]["status"], "done")
             self.assertIn('git add -- ".vibe/vault.jsonl"', out)  # and the wrap names the Vault to commit
+
+    def test_9_changes_keep_their_order_within_one_millisecond(self) -> None:
+        # Found on a Mac, 2026-12-15: two clicks in the same millisecond were ordered by their random suffix.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(tmp)
+            vibe(repo, "defer", "Crash on save", "--kind", "bug", "--id", "V-1")
+            frozen = time.time()
+            with unittest.mock.patch.object(board_outbox.time, "time", return_value=frozen):
+                made = [ask(repo, op="note", id="V-1", text=f"note {i}")["rid"] for i in range(12)]
+            self.assertEqual([r["rid"] for r in board_outbox.pending(repo)], made)
+            self.assertEqual(len(set(made)), len(made))
+            for rid in made:
+                self.assertRegex(rid, board_outbox.RID_RE)
 
 
 if __name__ == "__main__":
