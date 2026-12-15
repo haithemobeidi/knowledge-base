@@ -1,7 +1,7 @@
 ---
 stack: [claude-code, claude-in-chrome, chrome, browser-automation, javascript]
 kind: gotcha
-last_verified: 2026-12-11
+last_verified: 2026-12-14
 ---
 
 # Claude in Chrome: pick the right browser first, return no query strings, load local scripts through a file input, use a second profile for a second account, open local pages yourself, record tests as GIFs, switch pages inside the app when a draft is open, and read live data before the site signs you out
@@ -193,7 +193,7 @@ Typing a query into Slack's web search and pressing Enter before the text had fi
 
 ## 14. The session's tab group can vanish mid-session (Dec 2026)
 
-Mid-run, every call failed with "Couldn't determine which page this action targets" or said the session had no tab group of its own. The fix that worked: `select_browser` with the same deviceId again, then `tabs_context_mcp` with `createIfEmpty: true`, and open fresh tabs. Tab IDs from before are gone; never reuse them.
+Mid-run, every call failed with "Couldn't determine which page this action targets" or said the session had no tab group of its own. The fix that worked: `select_browser` with the same deviceId again, then `tabs_context_mcp` with `createIfEmpty: true`, and open fresh tabs. Tab IDs from before are gone; never reuse them. It happened three times in one evening (Dec 14), with no action of the agent's: each time `list_connected_browsers` showed a new `connectedAt`, so the extension had reconnected. Tabs holding unsent drafts drop out of reach with the group, so keep any draft text somewhere durable (a case file, a note) and re-read the live page before assuming it survived.
 
 ## 15. Customer text in tool output can be blocked too: write it into the page and read it back
 

@@ -1,7 +1,7 @@
 ---
 stack: [zendesk, customer-support, llm-agents, browser-automation]
 kind: gotcha
-last_verified: 2026-12-11
+last_verified: 2026-12-14
 ---
 
 # Zendesk: AI drafts must leave out the sign-off, and writes through /api/v2 can fire "via API" triggers
@@ -83,6 +83,7 @@ The AI agent's "notify" trigger fired for any ticket assigned to the agent unles
 - **Assigned to a person:** the API is fine; the agent's trigger never looks at those tickets.
 - **Assigned to the agent:** edit in the workspace: set the fields, leave the composer empty, Submit as Solved. Re-read each ticket afterwards and stop at the first new public comment.
 - Read the trigger's conditions before each bulk run; they are the whole safety argument. A teammate's own field tool that saves through the API will wake the agent too, so tell them.
+- **Doing the workspace edits by browser automation** (third run, 17 agent-assigned tickets, Dec 14): after a click on a field's dropdown, typed filter text sometimes reached no field at all (the tool reported no focused input), and Enter then left the value unchanged. What worked every time: open the dropdown, find the option by its text, click it, and read the field back. For a text field, triple-click then type replaces the value (a `ctrl+a` arrived as a literal "a" once). Check the composer is empty before every field-only save, and re-read each ticket by API afterwards: field values, `via` = web, no new comment.
 
 ## Related
 
