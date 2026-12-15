@@ -35,3 +35,7 @@ Ten days after this was written, a tester brief on the same app prescribed `__TA
 - **Install it once.** A second wrapper stacked on the first records every call twice; guard with a flag on `window` and assert the counter is empty before the step being measured.
 
 The process half: before writing a test brief that names a technique, ask the Knowledge Base whether the technique is already a known trap. This one was, in this project's own words.
+
+## Sending Tauri's own events from a test (2026-12-14)
+
+The reverse need: making the app believe the host did something a test cannot do, such as an OS file drag. `invoke('plugin:event|emit_to', { target: { kind: 'Webview', label }, event: 'tauri://drag-drop', payload: { paths, position } })` from the page reaches the app's `onDragDropEvent` handler (the label is `window.__TAURI_INTERNALS__.metadata.currentWebview.label`). It runs your handler and skips whatever Rust does on the real event; for a drop that is the asset-scope grant, so the file must already sit in an allowed folder. Details in `tauri-a-dropped-file-brings-its-path-and-its-read-grant.md`.

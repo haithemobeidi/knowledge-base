@@ -376,6 +376,12 @@ For each match, look at every `useState` in the file. If a state variable is set
 
 **Rule:** before trusting any "this runs smoothly" claim, or before using the iGPU as a weak-GPU proxy, ask the running WebView which GPU it is on. Moving it to the iGPU is a Windows per-app graphics preference on `msedgewebview2.exe` (the app's own exe is reported not to carry over to the WebView's GPU process) or `--use-adapter-luid` via `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`; both from research, untested here. CDP CPU throttling (`Emulation.setCPUThrottlingRate`) slows only the renderer's main thread, never the GPU process, so it cannot stand in for a weak GPU. Research with sources: Playmoir `docs/notes/redesign-perf-approximation-2026-12-02.md`.
 
+## Trap 13: a script-animated element keeps "hidden, inert" after its hidden screen returns
+
+**Found 2026-12-14/15** in a shell that keeps every screen mounted and hides the inactive ones with `visibility: hidden` plus `inert` on the layer. Two headings that `element.animate()` had animated stayed computed `visibility: hidden` / `interactivity: inert` for good after their screen came back, with a visible parent and no rule setting either; the cards beside them, animated by the same code, never did. The cards' style contains a `var()`, the headings' did not: a `var()` reference in the heading's own style took it from 12 stuck returns in 12 to 0 in 60.
+
+**Rule:** a long-lived element that script animates, inside a layer hidden by inherited state, gets a custom-property reference in its own style (and a comment saying why). The full story, the live-state reads that found it and the counting loop are in `a-script-animated-element-can-stay-hidden-after-its-hidden-layer-returns.md`.
+
 ## Symptoms → cause quick reference
 
 | Symptom | Likely trap |
@@ -391,6 +397,7 @@ For each match, look at every `useState` in the file. If a state variable is set
 | Polled panel updates some fields, others stay frozen | Trap 9 — interval callback misses a setter |
 | Canvas `getImageData` throws (or a caught check silently never fires) on local images | Trap 10 — asset.localhost isn't same-origin; sample via backend bytes → blob |
 | Frosted glass shows tint but no blur during an animation, pops in at the end | Trap 11 — ancestor opacity animation creates a backdrop root |
+| A piece of text is missing after returning to a screen; its neighbours are there; a reload fixes it | Trap 13 — stale inherited `visibility: hidden` on a script-animated element; give its style a `var()` |
 
 ---
 

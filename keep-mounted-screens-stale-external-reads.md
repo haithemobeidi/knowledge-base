@@ -1,7 +1,7 @@
 ---
 stack: [react, tauri, desktop, state-management]
 kind: pattern
-last_verified: 2026-07-31
+last_verified: 2026-12-15
 ---
 
 # Keep-mounted screens turn mount-only reads of external state into boot-time snapshots
@@ -72,3 +72,22 @@ on departure if you must, but *read* on arrival.
 - Comments like "read from the OS, never from a cached flag" on a mount-only
   effect are describing an intention the lifecycle doesn't deliver. The read
   IS a cache; the question is only when it refreshes.
+
+## The same snapshot, keyed on an id (2026-12-15)
+
+The mount-only effect has a cousin that passes review more easily, because it has a dependency: a read keyed **only on an id**.
+
+```tsx
+useEffect(() => { void readGameRow(gameId).then(setRow); }, [gameId]);
+```
+
+It re-reads when the subject changes and never when the subject's own data does. Playmoir's backdrop read its game's row this way; the day an Edit dialog could replace a game's cover, the backdrop kept the old picture until a reload ("i have to refresh the page"), while every screen keyed on the app's refresh counter updated. Same signature as above: a reload fixes it, and it appeared the day a second writer did.
+
+When adding the refresh key, two details keep it from costing more than it fixes:
+
+- **Re-read under the value on hand.** Blank the state only when the id changes; a refresh of the same subject keeps what is shown until the new row lands, or every unrelated write flickers the surface.
+- **Keep the old object when nothing shown changed.** Compare the fields the surface uses and return the previous row if they match (`setRow(was => same(was, next) ? was : next)`). Otherwise each write anywhere in the app re-runs everything downstream of the row (here: an art chain walk and an image probe per write). Leave out of that comparison any field the surface does not use for this kind of subject: a "last changed" stamp was part of one kind's picture address and irrelevant to the other's.
+
+**Derived data must follow its source.** The same bug had a second half: a game's colours were extracted from its cover "only when missing, at startup". Replacing the cover left the old cover's colours in place for good, and a new game had none until the next launch. The write that changes the source has to clear the derived stamp and kick the derivation; "compute once if absent" is a cache with no invalidation.
+
+**Audit trigger, extended:** when you add a write path, list every surface that shows what it writes and check that each one's read is keyed on the refresh signal, not only on the id. **Test trick:** two solid-colour images (red, green) make "did the picture and its colours change" readable from a database column and one screenshot.
