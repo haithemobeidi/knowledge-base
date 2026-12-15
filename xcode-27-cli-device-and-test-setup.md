@@ -1,12 +1,12 @@
 ---
 stack: [ios, xcode, swift, testing, tooling]
 kind: gotcha
-last_verified: 2026-10-13
+last_verified: 2026-12-15
 ---
 
 # Xcode 27 from the command line: devices without Simulator.app, wireless pairing, XcodeGen, and XCUITest under Swift 6
 
-**One-liner:** Xcode 27 ships no Simulator.app (the simulator shows through **DeviceHub**), a wireless iPad pairs via a prompt found under Settings → Developer, and a CLI-only workflow needs a handful of exact commands. Testing from the CLI has four traps: XCUITest targets must be `nonisolated` by default under a MainActor-default app; a computed `XCUIApplication` property drops launch arguments; iOS 26's search bar says "Close", not "Cancel"; `simctl spawn defaults write` outlives the app's own UserDefaults reset.
+**One-liner:** Xcode 27 ships no Simulator.app (the simulator shows through **DeviceHub**), a wireless iPad pairs via a prompt found under Settings → Developer, and a CLI-only workflow needs a handful of exact commands. Testing from the CLI has six traps: XCUITest targets must be `nonisolated` by default under a MainActor-default app; a computed `XCUIApplication` property drops launch arguments; iOS 26's search bar says "Close", not "Cancel"; `simctl spawn defaults write` outlives the app's own UserDefaults reset; an iPhone app in its window on an iPad fools hit-testing and whole-screen swipes; and every action waits for idle, so screenshots after a tap never catch an animation.
 
 *Playmoir iOS, M5 MacBook Air + iPad Pro M4, 2026-09-29 to 2026-10-13. Xcode 27.0, Swift 6.4, XcodeGen 2.46.*
 
@@ -45,6 +45,8 @@ SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
 - **iOS 26 search bar:** the dismiss control is an ✕ labelled **"Close"**; query `label IN {'Close','Cancel'}`.
 - **System prompts** (e.g. ASWebAuthenticationSession's "wants to use … to sign in") belong to SpringBoard: `XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts`.
 - **Reset hooks:** a `-uiTestReset` launch argument that clears the app's UserDefaults domain, Keychain item and files gives each test a fresh install. But a value written from outside with `xcrun simctl spawn <dev> defaults write <bundle> key …` survives `removePersistentDomain`; delete it with `simctl spawn … defaults delete <bundle>` after manual experiments.
+- **An iPhone app on an iPad** (an iPhone-only app runs in an iPhone-sized window, 375×667 here): `isHittable` answers yes for elements past the window's edge, tapping them fails with "Failed to compute hit point … Activation point invalid", `swipeLeft()` on an element can fail with "visible frame is empty", and `app.swipeUp()` aimed at the screen can miss the window entirely. Filter candidates by `app.windows.firstMatch.frame` and the tab bar's `frame.minY`, scroll by dragging coordinates inside the window (`window.coordinate(withNormalizedOffset:).press(forDuration:thenDragTo:)`, or from a known element with offsets beyond it), and identify elements by `accessibilityIdentifier`.
+- **Every action waits for idle:** screenshots taken right after `tap()` start once the animation is over. To see motion on a device, keep the test's screen recording (`verify-motion-frame-by-frame.md`).
 - **Errors you'll see:** `xcodebuild … test` output is huge; grep `Test Case.*(passed|failed)|error:|TEST ` and export screenshots with `xcrun xcresulttool export attachments --path <xcresult> --output-path <dir>`.
 
 ## Related
