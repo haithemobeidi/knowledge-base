@@ -33,6 +33,10 @@ What that adds:
 - **Audit and clean:** `find <temp> -type d -name "Sync Data"` lists every profile that synced. Stop nothing by name; delete each folder by its full literal path once no process uses it, and tell the user what was there.
 - **A lesson about a tool is checked against the KB before it is queued**, not when it is written up.
 
+## A fifth time, typed inline
+
+2026-12-16, LLM Hub again: a session launched Edge twice with only `--headless=new --user-data-dir=…`, once to see whether `--dump-dom` can read a JavaScript-built page and once to test a dialog. It had grepped the KB that day for another subject, not for this tool, and met this article at the wrap, while checking its own lessons. Both profiles were already deleted, so whether they signed in can't be known. What that adds: a one-line launch typed into a shell is a harness too, and a session-level reminder (the project's memory) reaches the moment of typing where an article does not.
+
 ## The one-command form, for "what does a fresh visitor see"
 
 A static page's default state needs no DevTools port and no test agent. Proven 2026-12-14 with the flags below: the same DOM as the unsafe run, and a 17 MB profile with no extensions and no signed-in account.
