@@ -50,6 +50,14 @@ SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
 - **Every action waits for idle:** screenshots taken right after `tap()` start once the animation is over. To see motion on a device, keep the test's screen recording (`verify-motion-frame-by-frame.md`).
 - **Errors you'll see:** `xcodebuild … test` output is huge; grep `Test Case.*(passed|failed)|error:|TEST ` and export screenshots with `xcrun xcresulttool export attachments --path <xcresult> --output-path <dir>`.
 
+## Four more from a long device session (2026-12-15)
+
+- **A UI test written on one device is not proven on another.** Before blaming today's change for a failing device test, run the same test on the pre-change commit: `git worktree add /tmp/before <commit>`, build it with its own `-derivedDataPath`, run the one test. A test written on an iPad failed identically on the old build on an iPhone (a half-height sheet behaved differently), which made it a standing bug, not a regression.
+- **The first asset catalog breaks the build** when the app has no icon set yet: "None of the input catalogs contained a matching ... app icon set named AppIcon". `ASSETCATALOG_COMPILER_APPICON_NAME` defaults to `AppIcon`; set it to `""` until the icon exists.
+- **Never edit sources while a test run is going on the same checkout.** `xcodebuild test` rebuilds, so a later test in the batch compiles the half-written change and fails for a reason that has nothing to do with it. Build once with `build-for-testing`, run with `test-without-building`, and edit only between runs.
+- **"The connection was invalidated" mid-run is the wireless link**, not the app: rerun the one test before reading anything into it. A person using the device during a run has the same effect.
+- **Accessibility frames report where a view will end up, not where it is mid-animation.** To see motion, launch with a slow-motion flag the app honours and take a burst of screenshots; do not query the hierarchy between frames (each query costs about a second).
+
 ## Related
 
 - `verify-motion-frame-by-frame.md` (recording + slow motion), `wireless-adb-refused-means-unpaired.md` (the Android pairing equivalent).
