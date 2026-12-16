@@ -1,7 +1,7 @@
 ---
 stack: [zendesk, customer-support, llm-agents, browser-automation]
 kind: gotcha
-last_verified: 2026-12-15
+last_verified: 2026-12-16
 ---
 
 # Zendesk: AI drafts must leave out the sign-off, and writes through /api/v2 can fire "via API" triggers
@@ -47,7 +47,7 @@ last_verified: 2026-12-15
 
 ## The composer from a script (Nov 2026)
 
-- **Drafts live only in the browser that typed them** (IndexedDB `omnichannel-drafts`). They never reach the user's other devices, and an already-sent draft can reappear in the composer. Keep the draft text somewhere durable, and compare what's in the box with the last sent reply before typing. A Dec 1 check that worked: strip both to letters and digits (the API's `plain_body` carries `&nbsp;`), confirm the box's text is contained in the sent comment, and only then clear it with real keystrokes.
+- **Drafts live only in the browser that typed them** (IndexedDB `omnichannel-drafts`). They never reach the user's other devices, and an already-sent draft can reappear in the composer. So can an older version that was rewritten before sending (Dec 16, 2026: the first draft, with a promise the owner had removed, was back in the box about an hour after the corrected reply went out). Keep the draft text somewhere durable, and compare what's in the box with the last sent reply before typing. A Dec 1 check that worked: strip both to letters and digits (the API's `plain_body` carries `&nbsp;`), confirm the box's text is contained in the sent comment, and only then clear it with real keystrokes.
 - **Formatted text goes in as a paste.** Typed text loses bold. Focus the composer, check `document.activeElement.isContentEditable` and that it's empty, then dispatch a `ClipboardEvent('paste')` carrying `text/html`. Join paragraphs with an empty `<p><br></p>`, or they render with no gap.
 - **Never clear it with `execCommand`.** A select-all range plus `document.execCommand('delete')` destroyed the editor: zero editable elements, toolbar gone, and the next paste stacked onto the saved draft. Recovery: force-reload the ticket (the local draft comes back), click into the composer, send real keystrokes (Ctrl+A, Delete), check the length is 0, then paste. A reload also drops CCs added in that session; re-add them.
 
@@ -76,6 +76,9 @@ Also from that day: an end user's display name in the user profile saves when th
 - **Lists:** typing "2." yourself on the second line gives "2. 2."; type "1. " once and press Enter (see "Lists in the composer" above).
 - **A draft that "isn't in the composer"** was typed in another tab's or browser's composer: drafts live in that browser (see "The composer from a script"). Keep every draft's text somewhere durable so it can be retyped.
 - **Closed tickets can't be tagged or edited**, so a "tag every ticket like this" process starts from today; past cases go on an outside list.
+
+- **Zendesk's AI tags can stop, and rules that need them go quiet with no error.** Zendesk is moving the AI values (topic, language, sentiment) from tags to standard fields; after the move, new tickets no longer get the tags ([Zendesk article](https://support.zendesk.com/hc/en-us/articles/11344795519898)). On one instance the language tag went from 166 of 189 new tickets in a week to 5 of 301 about a month later (that the account had been migrated is inferred from the drop). An active trigger that required an `intent__…` tag could then almost never fire. Search active triggers, automations and views for `intent__`, `language__` and `sentiment__`, and check the tag is still being added to new tickets.
+- **A tag that comes from a dropdown field is the field's value.** Removing the tag clears the field, so these can't be tidied away.
 
 ## A Solved ticket still wakes the AI agent on an API save (Dec 2026)
 
