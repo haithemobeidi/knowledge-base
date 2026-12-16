@@ -1,7 +1,7 @@
 ---
 stack: [tauri, vite, multiwindow]
 kind: gotcha
-last_verified: 2026-12-13
+last_verified: 2026-12-16
 ---
 
 # Multi-window Tauri + Vite dev: an entry-file edit can strand an always-on-top window
@@ -97,4 +97,4 @@ const registry = await import(url);   // the app's own instance
 
 Observed, same run: calling the app's *functions* through a bare-path import still worked, because Vite rewrites the imports inside that module to the stamped URLs, so the second copy of the function module shares the app's copy of everything it imports. Only state held by the module you imported directly is doubled. Build a "did my test's write reach the app" assertion into any check that sets module-level state (here: the row must stay unchanged while the guard is held).
 
-**It can look like a production outage (2026-12-15).** A tester read "sync will not connect after a reload" on a new build: its bare `import()` of the database module had opened a second PowerSync client that never connected, while the app's own was connected throughout. Two DB workers in the CDP target list is the sign. The stamped URL stays after a full reload, until the dev server restarts. `performance.getEntriesByType('resource')` finds it only among the first 250 files a page loads, so follow the app's own imports instead: fetch `/`, take the `/src/main.tsx…` URL, and walk every `"/src/….ts(x)?t=…"` in the served sources, keeping one URL per path.
+**It can look like a production outage (2026-12-15).** A tester read "sync will not connect after a reload" on a new build: its bare `import()` of the database module had opened a second PowerSync client that never connected, while the app's own was connected throughout. Two DB workers in the CDP target list is the sign. The stamped URL stays after a full reload, until the dev server restarts. `performance.getEntriesByType('resource')` finds it only among the first 250 files a page loads. From CDP that limit can be lifted before the reload (`Page.addScriptToEvaluateOnNewDocument` with `performance.setResourceTimingBufferSize(5000)`), and the last matching entry is then the app's own URL; check a live flag on what you imported (`db.connected === true`) before trusting it, since calling `connect()` on the second client hangs (2026-12-16). Without CDP, follow the app's own imports instead: fetch `/`, take the `/src/main.tsx…` URL, and walk every `"/src/….ts(x)?t=…"` in the served sources, keeping one URL per path.
