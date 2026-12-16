@@ -352,6 +352,7 @@ Do **not** copy the lesson files, `DECISIONS.md`, `references.md`, or this READM
 
 ## Decisions & references
 
+- [a-content-script-that-guesses-names-from-capitals-freezes-the-tab.md](./a-content-script-that-guesses-names-from-capitals-freezes-the-tab.md) — PII-obfuscation content-script traps: capital-guessing names, greedy multi-word regexes, unbounded pool search hanging the tab, fakes re-matching their own regexes, and a mapping that outlives every reload.
 - [DECISIONS.md](./DECISIONS.md) — Append-only log of why this knowledge base is shaped the way it is. Read before adding a new lesson or restructuring.
 - [references.md](./references.md) — Curated reading list: Diátaxis, awesome-claude-code, MCP servers, Tauri/Cloudflare-specific resources. Browse on demand.
 
