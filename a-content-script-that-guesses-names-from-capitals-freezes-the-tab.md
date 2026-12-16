@@ -8,18 +8,32 @@ last_verified: 2026-12-16
 
 **One-liner:** an extension that swaps names, emails and phones for fakes on any page fails in two ways: it hangs (a "numbered fallback" for an exhausted name pool runs out too) and it leaks quietly (it writes to the page only when the saved map grew, so every repeat and every reload shows the real data). The leaks matter more, because the page looks fine. (PII Guard, 2026-12-16, Chrome 159, Windows 11.)
 
-**Corrected the same day.** The first version of this lesson recommended the numbered fallback that hangs, blamed a React/observer loop that the code could not produce, and said the off switch works. If you built from it, recheck sections 3, 5, 6 and 7. Everything below was run in Chrome or Node against the real code.
+**Corrected twice the same day.** The first version recommended the numbered fallback that hangs, blamed a React/observer loop that the code could not produce, and said the off switch works. The second gave an everyday-word rule so broad that "Thanks, John" stayed visible. If you built from either, recheck sections 1, 3, 5, 6 and 7. Everything below was run in Chrome or Node against the real code.
 
-## 1. Capital letters do not mark a name
+## 1. Capital letters do not mark a name, and a list needs measuring
 
 "Settings" became "Vera", "Privacy Policy" became "Carol Fletcher", and one Wikipedia article added 270 "names". Match against name lists plus names the user adds.
 
-A short list then misses people: 109 common US first names let Priya Patel, Fatima Hassan and Wei Chen through. Use a large, international list. Two rules help:
+**Measure the list; do not judge it by how long it looks.** A hand-written "large, international" list of 166 first names and 155 surnames was missing Mary, Jennifer, Sarah and Karen. The [1990 US Census name files](https://www2.census.gov/topics/genealogy/1990surnames/) give the share of people per name, so coverage is one sum:
 
-- A listed first name followed by an unlisted capitalized word takes that word as the surname. Otherwise "Jonathan Smithers" becomes "Liam Smithers" and the surname leaks.
-- A listed name that is also an everyday word (Mark, Grace, White, Young) counts only next to another name word. Otherwise "Mark as read" becomes "Alexander as read".
+| List | Women | Men | Surnames |
+|---|---|---|---|
+| Hand-written | 6% | 54% | 18% |
+| Census top 1,000 + 1,000 + 5,000, plus the hand-written one | 92% | 99% | 80% |
 
-Some names will still get through. Say so in the popup.
+Those shares are for the US. Add names from the places your users' customers come from.
+
+**Name lists contain everyday words, and a big list has hundreds.** "He" is also a surname, so "He called about the bill" became "Tamsin Oldacre called about the bill". Find them by script: a listed name whose lowercase form is a lowercase entry in a spelling dictionary (LibreOffice `en_US.dic`) is an everyday word. That flagged 851 names. Then three rules:
+
+- **Take the common first names back out.** The dictionary also has "john", "maria", "peter", "frank" and "mike", so the plain filter left about 15% of men and 8% of women visible whenever the name stood alone. The 300 most common female and male first names always count, except a short hand-written set of true words (Mark, Grace, Rose, Will, Bill, May).
+- **A true word counts beside another name, or where a name goes:** after a greeting, sign-off, "From:" or "Mr.", and before "wrote", "called" or "'s". Read the text around the word and allow punctuation between. Checking only the capitalized run misses "Thanks, Mark", "From: Mark" and "hi Mark".
+- **Some never count alone:** he, sun, so, an, in, do. Otherwise "He called" matches the rule above.
+
+A listed first name followed by an unlisted capitalized word takes that word as the surname. Otherwise "Jonathan Smithers" becomes "Liam Smithers" and the surname leaks. The cost is that "Grace Period", "Austin Building" and "Mark As Spam" get replaced too. For a privacy tool that is the right way to be wrong.
+
+Still visible: all-lowercase names, rare names, and "ask Mark about it". Say so in the popup.
+
+**Names the user adds** arrive as full names. Split them into words, let them override the everyday-word rule, and turn the page off and on again after a change: a plain rescan skips any text that already holds a fake.
 
 ## 2. A run of capitalized words is not one name
 
@@ -36,6 +50,8 @@ It looks bounded and is not. With 26 names it can make 1,300 numbered values, so
 ## 4. The fake names must not be on the detection list
 
 One list used for both breaks twice. Faking a person as "James Hale" marks "James" as a fake, so a real James is then skipped: after 40 full names, 66 of the 109 listed first names were left visible. And after a reload, 171 of 399 fakes were detected as real names and faked again. Keep the two lists disjoint, and drop any fake word the user adds as a real name. Then names need no "is this already a fake?" guard at all.
+
+If a script generates the lists, have it fail when a fake word is on one.
 
 ## 5. Write when the text differs, not when the map grew
 
@@ -59,24 +75,33 @@ Checking only the parent's tag for TEXTAREA and INPUT misses `contenteditable` e
 
 `chrome.storage.local` survives an extension reload. While the loop in section 3 exists, a full map freezes every page with a new name, so a code change looks like it did nothing. After changing how names are detected, clear the map once. It also holds every original in plain text: say so, and keep the clear button.
 
-## 10. Lag
+**Tabs share the map but not their memory.** Two tabs that learn names at the same time can give two people the same fake: 43 of 400 in a test with 576 possible fakes. Replacing the map with the other tab's copy also loses entries, and 63 of 400 fakes changed on reload. When another tab saves, merge its entries and add its fakes to the used set; an empty map means "clear". A middle initial gives 26 times as many fakes, and the same test then had no clash. It is less likely, not impossible.
 
-The cost was rebuilding the used-fakes set from the whole map for every text node: 2,000 nodes took 2.0 s with 5,000 entries and 9.2 s with 20,000. Keep one set and add to it. 10,000 nodes then took 10 ms with 22,000 entries. Skipping text with no capitals or digits helps little (0 to 46% of nodes on seven pages).
+## 10. Frames and form fields
+
+A content script runs only in the top page by default. `"all_frames": true` adds embedded pages. Frames written inline (`srcdoc`), which is how many sites show an email body, also need `"match_origin_as_fallback": true`. Form fields hold their text in `value`, which this never touches, so a name in a ticket's subject or requester box still shows in a screenshot.
+
+## 11. Lag
+
+The cost was rebuilding the used-fakes set from the whole map for every text node: 2,000 nodes took 2.0 s with 5,000 entries and 9.2 s with 20,000. Keep one set and add to it. 10,000 nodes then took 10 ms with 22,000 entries. Skipping text with no capitals or digits helps little (0 to 46% of nodes on seven pages). Save the map only when it grew: with `all_frames`, every frame runs its own timer.
 
 ## A core that passes every check below
 
-The lists are samples; replace them with real ones. Loading, saving and the popup are left out. On load, fill `usedFakes` from the saved map before calling `start()`.
+The lists are samples; replace them with real ones (section 1). Loading, saving and the popup are left out. On load, fill `usedFakes` from the saved map before calling `start()`.
 
 ```js
-// Detection lists and fake pools share no word, so a fake is never detected as a name.
-const FIRST = new Set(['James','John','Mark','Jonathan','Grace','Mary']);
-const LAST = new Set(['Smith','White','Young','Jones']);
-const ORDINARY = new Set(['Mark','Grace','White','Young']);   // also everyday words
+// Samples, lowercase. Section 1 says where the real lists come from.
+const FIRST = new Set(['james', 'john', 'mark', 'jonathan', 'grace', 'mary']);
+const LAST = new Set(['smith', 'white', 'young', 'jones', 'he']);
+const EVERYDAY = new Set(['mark', 'grace', 'white', 'young', 'he']);   // listed names that are also words
+const NEVER = new Set(['he', 'sun', 'mon', 'sat', 'so', 'an', 'in', 'do', 'see', 'my', 'no', 'to', 'all', 'new']);
+let custom = new Set();             // every word of every name the user added, lowercase
+// Fake words are on no list above, so a fake is never detected as a name.
 const FAKE_FIRST = ['Zorin','Velka','Tamsin','Orrel','Brisa','Caddo'];
 const FAKE_LAST = ['Quillon','Marrowby','Fennick','Oldacre','Tressick','Wexcombe'];
 
 let map = {};                       // original -> { type, fake }, saved
-const usedFakes = new Set();        // seeded from the map on load
+const usedFakes = new Set();        // seeded from the map on load, and from other tabs' entries
 let done = new WeakMap();           // text node -> { original, written }
 
 function hash(s) { let h = 5381; for (const c of s) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0; return h; }
@@ -89,25 +114,41 @@ function fakeFor(original, type, make) {
   map[original] = { type, fake };
   return fake;
 }
-const fakeName = (h, n) => `${FAKE_FIRST[h % FAKE_FIRST.length]} ${FAKE_LAST[(h >>> 8) % FAKE_LAST.length]}${n > 1 ? ' ' + n : ''}`;
+const fakeName = (h, n) => `${FAKE_FIRST[h % FAKE_FIRST.length]} ${String.fromCharCode(65 + ((h >>> 5) % 26))}. ${FAKE_LAST[(h >>> 12) % FAKE_LAST.length]}${n > 1 ? ' ' + n : ''}`;
 const fakeEmail = (h, n) => `person${(h % 9000) + n}@example.com`;
 const fakePhone = (h, n) => `(${200 + ((h + n) % 800)}) 555-01${String((h >>> 10) % 100).padStart(2, '0')}`;
 
 const EMAIL = /[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}/g;
-const PHONE = /(?<!\d)(?:\+\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/g;
+const PHONE = /(?<![\d+])\+\d[\d\s().-]{6,16}\d(?!\d)|(?<!\d)(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/g;
 const WORD = String.raw`\p{Lu}(?:\p{L}|['’-](?=\p{Lu}))+`;          // O'Brien, Muñoz, Mary-Jane
 const CAPS = new RegExp(String.raw`(?<!\p{L})${WORD}(?:\s+${WORD})*`, 'gu');
 
-function hideNames(run) {
+const TITLE = /(?:^|[^\p{L}])(?:mr|mrs|ms|dr)[\s.]*$/iu;
+const BEFORE = /(?:^|[^\p{L}])(?:hi|hello|hey|dear|morning|afternoon|evening|thanks|thank you|regards|cheers|sincerely|best|from)[\s,.:!-]*$/iu;
+const AFTER = /^\s+(?:wrote|said|says|called|asked|replied|mentioned|emailed)\b/i;
+const OWNS = /^['’]s\b/;
+// An everyday word standing alone is a name only in a place where names go.
+function standsAsName(word, before, after) {
+  if (NEVER.has(word)) return false;
+  if (TITLE.test(before) || AFTER.test(after)) return true;
+  return FIRST.has(word) && (BEFORE.test(before) || OWNS.test(after));
+}
+function hideNames(run, at, whole) {                   // replace() passes the match, its position and the full text
   const parts = run.split(/(\s+)/);                    // words at even indexes, spaces kept
+  const word = (i) => parts[i].toLowerCase(), listed = (i) => FIRST.has(word(i)) || LAST.has(word(i)) || custom.has(word(i));
+  let shift = 0;                                       // how much shorter or longer the fakes have made this run
   for (let i = 0; i < parts.length; i += 2) {
-    if (!FIRST.has(parts[i]) && !LAST.has(parts[i])) continue;
+    if (!listed(i)) continue;
     let end = i;
-    while (end + 2 < parts.length && (LAST.has(parts[end + 2]) || FIRST.has(parts[end + 2]))) end += 2;
-    if (end === i && FIRST.has(parts[i]) && end + 2 < parts.length) end += 2;   // "James Okafor": take the unlisted surname
-    if (end === i && ORDINARY.has(parts[i])) continue;                          // "Mark as read"
-    const name = parts.slice(i, end + 1).join('');
-    parts.splice(i, end - i + 1, fakeFor(name, 'name', fakeName));
+    while (end + 2 < parts.length && listed(end + 2)) end += 2;
+    if (end === i && end + 2 < parts.length && (FIRST.has(word(i)) || custom.has(word(i)))) end += 2;   // "James Okafor": take the unlisted surname
+    if (end === i && EVERYDAY.has(word(i)) && !custom.has(word(i))) {
+      const start = at + parts.slice(0, i).join('').length - shift, stop = start + parts[i].length;
+      if (!standsAsName(word(i), whole.slice(Math.max(0, start - 20), start), whole.slice(stop, stop + 20))) continue;
+    }
+    const name = parts.slice(i, end + 1).join(''), fake = fakeFor(name, 'name', fakeName);
+    shift += fake.length - name.length;
+    parts.splice(i, end - i + 1, fake);
   }
   return parts.join('');
 }
@@ -152,11 +193,15 @@ const observer = new MutationObserver((records) => {
 });
 function start() { scan(document.body); observer.observe(document.body, { childList: true, characterData: true, subtree: true }); }
 function stop() { observer.disconnect(); restoreAll(); }
+function setCustom(names) {                            // "Grace Obi" must hide "Grace" and "Obi"
+  custom = new Set(names.flatMap((n) => n.toLowerCase().split(/\s+/)).filter(Boolean));
+  stop(); start();                                     // a plain rescan skips text that already holds a fake
+}
 ```
 
 ## Checks before calling it fixed
 
-Run them in a real page. A stub for `chrome.storage` and headless Chrome with a throwaway `--user-data-dir` is enough.
+Run them in a real page with the real extension. A stand-in for the page in Node passed all of the first nine while names were still leaking, because its samples were the ones the code was written for. `puppeteer-core` with `enableExtensions: [folder]`, `pipe: true` and a throwaway `userDataDir` loads it in the installed Chrome, popup and storage included.
 
 1. The same name and email twice on one page: both hidden.
 2. Reload with the map kept: still hidden.
@@ -167,6 +212,10 @@ Run them in a real page. A stub for `chrome.storage` and headless Chrome with a 
 7. A node added and removed at once: no error, and later nodes are still handled.
 8. Text in a `contenteditable` and a `textarea` is untouched.
 9. "Settings", "Privacy Policy", "Mark as read" and "White Paper" are unchanged; "Contact James Smith" keeps "Contact".
+10. "Thanks, John", "From: Mark", "hi Mark", "John wrote:", "Mr. Young" and "JAMES SMITH" are hidden; "He called" and "Sun 14 Dec" are not.
+11. A full name added by the user is hidden on the open page, including in text that already holds a fake.
+12. Two tabs open on different names at once: no shared fakes, and no fake changes after a reload.
+13. A name inside a normal frame and an inline `srcdoc` frame: both hidden.
 
 ## The agent's browser is not the user's browser
 
