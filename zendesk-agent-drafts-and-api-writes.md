@@ -1,7 +1,7 @@
 ---
 stack: [zendesk, customer-support, llm-agents, browser-automation]
 kind: gotcha
-last_verified: 2026-12-14
+last_verified: 2026-12-15
 ---
 
 # Zendesk: AI drafts must leave out the sign-off, and writes through /api/v2 can fire "via API" triggers
@@ -84,6 +84,12 @@ The AI agent's "notify" trigger fired for any ticket assigned to the agent unles
 - **Assigned to the agent:** edit in the workspace: set the fields, leave the composer empty, Submit as Solved. Re-read each ticket afterwards and stop at the first new public comment.
 - Read the trigger's conditions before each bulk run; they are the whole safety argument. A teammate's own field tool that saves through the API will wake the agent too, so tell them.
 - **Doing the workspace edits by browser automation** (third run, 17 agent-assigned tickets, Dec 14): after a click on a field's dropdown, typed filter text sometimes reached no field at all (the tool reported no focused input), and Enter then left the value unchanged. What worked every time: open the dropdown, find the option by its text, click it, and read the field back. For a text field, triple-click then type replaces the value (a `ctrl+a` arrived as a literal "a" once). Check the composer is empty before every field-only save, and re-read each ticket by API afterwards: field values, `via` = web, no new comment.
+- **The same edits from a page script** (Dec 15, 2026: 29 agent-assigned tickets in about 10 minutes, every save logged via `web`, no agent post). One tab the agent owns, one ticket at a time:
+  1. Open the ticket inside the app: `history.pushState` to `/agent/tickets/<id>`, then a `popstate` event. Wait until the path, the ticket number on screen and the composer all belong to that ticket.
+  2. Text field: find it by `data-test-id` (`ticket-form-field-text-field-<fieldId>`), set the value through the native input setter, dispatch `input`, blur.
+  3. Dropdown: focus and click the combobox inside `ticket-form-field-dropdown-field-<fieldId>`, then click the `[role=option]` whose text matches exactly. That combobox input is hidden until the menu opens, so a "visible elements only" filter finds nothing. A lookup field needs the name typed first; require exactly one match.
+  4. Just before saving, check that the composer is empty and the path hasn't moved. The composer takes focus when a ticket opens, so stray typing lands in a public reply.
+  5. Click "Submit as Solved", then read the ticket back by API: values, status, comment count. Stop the whole run at the first mismatch.
 
 ## Related
 
