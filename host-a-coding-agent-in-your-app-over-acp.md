@@ -1,7 +1,7 @@
 ---
 stack: [llm, agents, acp, claude-code, qwen-code, tauri, rust]
 kind: technique
-last_verified: 2026-12-13
+last_verified: 2026-12-17
 ---
 
 # To host a coding agent in your own app with your own approval prompts, speak the Agent Client Protocol
@@ -27,6 +27,19 @@ A CLI's headless mode (`claude -p`, `qwen -p --output-format stream-json`) strea
 - **Pin versions.** Qwen Code shipped near-daily at 0.x; upgrade at deliberate points, not on every launch.
 - **Local tool calling is the weak link**: it depends on the model's chat template and the server's tool parser (reports of Qwen tool-call parsing trouble on Ollama); prove it with the server you will use.
 - **Tool definitions ride every request**: heavy for a plain question on a small local model, so keep plain chat on a direct path and use the agent for work in a folder.
-- **Unproven when written:** the Claude adapter on a subscription login (not only an API key), and Qwen Code's shell on Windows. Prove both with a no-UI spike before designing screens.
+- **Still unproven:** the Claude adapter on a subscription login (not only an API key). Qwen Code was proven on Windows on 2026-12-16; what it taught is below.
+
+## What building it taught (LLM Hub, Qwen Code 0.30.3 on Windows, 2026-12-16)
+
+A hand-written client of about 300 lines was enough (initialize, new/load/prompt/cancel, set_mode, request_permission); no SDK needed. Each trap below was reproduced.
+
+- **Ask mode is not enough: the agent decides what to ask about.** With the session in its `default` (ask) mode, `cat ~/.ssh/<key>` ran without any `session/request_permission`, because the agent thinks `cat` is harmless. If your app's rules are to decide, force every tool to ask in a settings layer **above** the project's. Qwen Code: a file named by `QWEN_CODE_SYSTEM_SETTINGS_PATH` with `permissions.ask` listing the tools (`Bash`, `Edit`, `ReadFile`, `Grep`, `WebFetch`, `monitor`, …); `ask` beats any `allow`. Your app then answers the harmless ones by itself, so the user sees no extra questions. A second tool that runs commands (`monitor`) is easy to miss.
+- **The opened project brings its own settings, and they can switch your approvals off.** A `.qwen/settings.json` with `permissions.allow` silenced every request even after `set_mode default`. For Claude Code, a project's `.claude/settings.json` SessionStart hook ran before the first message (`--print` shows no trust question). That is how the AI-Hulud worm spreads (Air Security, December 2026). Show a project's acting settings and ask before opening its folder; remember the answer with the settings' text and ask again when it changes. Test with a fake hostile project whose hook only creates a file.
+- **The agent picks its shell from the terminal that started it.** Qwen Code uses Git Bash only when `MSYSTEM` (or `TERM`) says so, else `cmd.exe`. Every test run from Git Bash passed while the real app was running `cmd.exe`, where approval rules written for Bash do not hold. Set the variable yourself, and test from the launcher that ships.
+- **It starts in `auto` mode**, where the model approves its own steps. Set the mode on every session, new and reopened, and fail the turn if that fails.
+- **Close it by ending its input** and waiting (about half a second). After some forced kills the first reply in the reopened chat took 40 to 58 s to finish; the likely cause is a 60 s stale lock found in its code. Five clean closes had no delay.
+- **The folder's spelling is part of the session's identity:** a chat made with `C:/x` was "not found" when reopened; `C:\x` worked.
+- **An add-on (MCP server) passed in `session/new` was not ready for the first message;** one in the settings file was.
+- **Hold back other output while an approval is open** if your UI treats any sign of life as "the question is over".
 
 Related: `claude-code-cli-as-a-subprocess-loads-the-users-whole-setup.md` (what the plain CLI route costs).
