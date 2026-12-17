@@ -1,7 +1,7 @@
 ---
 stack: [tauri, react, webview2]
 kind: gotcha
-last_verified: 2026-12-11
+last_verified: 2026-12-17
 ---
 
 # WebView2 + React render traps — gotchas that don't exist in Chrome dev
@@ -382,6 +382,14 @@ For each match, look at every `useState` in the file. If a state variable is set
 
 **Rule:** a long-lived element that script animates, inside a layer hidden by inherited state, gets a custom-property reference in its own style (and a comment saying why). The full story, the live-state reads that found it and the counting loop are in `a-script-animated-element-can-stay-hidden-after-its-hidden-layer-returns.md`.
 
+## Trap 14: in a transparent window, a lone fading layer is drawn at about half its strength
+
+**Found 2026-12-17** in a full-screen transparent Tauri window: a picture fading in by `opacity`, with the words above it held at `opacity: 0` until a moment later. While the words were wholly invisible the screen showed the picture at about 47% of what it should be at every point of the fade. The frame the words began to appear, it jumped to full. Computed styles were right throughout.
+
+**What fixed it:** start the second layer at `opacity: 0.01`. With that, the screen matched the arithmetic at 0.60, 0.87 and 0.96. **What did not:** `will-change`, `isolation`, `translateZ(0)`, removing the container query, and fading an inner element instead of the whole stage. The cause inside the engine was not found, and a short dip of the same kind still showed in one opening out of six after the fix.
+
+**How to see it at all:** styles and DevTools screenshots cannot. Read the real screen: a script that samples a 48 px patch with `CopyFromScreen` every few milliseconds, while the page's animations are paused and stepped with `currentTime`. Two cautions from running it. Alt+Tab dims the screen and looks exactly like a dip, so log the window under the point too. And the test opens a full-screen window over whatever the person is doing, so ask first and do it in one short batch.
+
 ## Symptoms → cause quick reference
 
 | Symptom | Likely trap |
@@ -397,6 +405,7 @@ For each match, look at every `useState` in the file. If a state variable is set
 | Polled panel updates some fields, others stay frozen | Trap 9 — interval callback misses a setter |
 | Canvas `getImageData` throws (or a caught check silently never fires) on local images | Trap 10 — asset.localhost isn't same-origin; sample via backend bytes → blob |
 | Frosted glass shows tint but no blur during an animation, pops in at the end | Trap 11 — ancestor opacity animation creates a backdrop root |
+| A picture fades in too dark, then jumps brighter in one frame, only in a transparent window | Trap 14: start the layer above it at `opacity: 0.01` |
 | A piece of text is missing after returning to a screen; its neighbours are there; a reload fixes it | Trap 13 — stale inherited `visibility: hidden` on a script-animated element; give its style a `var()` |
 
 ---

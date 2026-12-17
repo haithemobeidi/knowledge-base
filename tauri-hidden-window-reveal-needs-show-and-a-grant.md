@@ -1,7 +1,7 @@
 ---
 stack: [tauri, rust, windows, desktop]
 kind: gotcha
-last_verified: 2026-12-11
+last_verified: 2026-12-17
 ---
 
 # A Tauri window hidden to the tray ignores `setFocus()` and `unminimize()`, and the webview may not be allowed to call `show()`
@@ -58,6 +58,16 @@ invoke('reveal_main_window').catch((e) => {
 ```
 
 Register the command in `generate_handler!`. Granting `core:window:allow-show` to the main window would also work. The command is better because every reveal then shares one implementation, so the next one can't forget a step.
+
+## The same three gates, for a full-screen window over a game (2026-12-17)
+
+A transparent, maximized, always-on-top window built **visible** showed this on the real screen before its page drew anything: about 0.1 s of white, then 0.4 s of the page's own near-black background, then the game again, then the content. Over a dark game that is two blinks. The whole time it also took the game's clicks and focus.
+
+1. **Build it hidden** (`.visible(false)`) and let the page call `show()` once its words and its picture are decoded. A page that never gets that far is then never seen, instead of being an invisible window that eats clicks.
+2. **Do not combine hidden with `.maximized(true)`**: gate three, maximizing shows it. Position it at the monitor's origin and give it the monitor's size, with `.shadow(false)`.
+3. **Build it `.focused(false)`**. With `.focused(true)` the hidden window still took the foreground half a second before it could be seen. Call `setFocus()` after `show()`, if it should have the keyboard at all: a window that opens by itself takes whatever the user is typing.
+4. **An anti-white-flash background in `index.html` paints in see-through windows too.** Mark them before first paint with a tiny external script in `<head>` (an inline one is refused by a strict content policy): `if (new URLSearchParams(location.search).has('mode')) document.documentElement.classList.add('see-through')`, and make that class transparent with `!important`.
+5. **A failed `destroy()` is retried**, not swallowed. By then the window may be fully faded, with nothing left to press.
 
 ## The rule
 

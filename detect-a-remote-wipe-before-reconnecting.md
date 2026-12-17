@@ -1,7 +1,7 @@
 ---
 stack: [sync, local-first, powersync, zod, typescript]
 kind: pattern
-last_verified: 2026-09-24
+last_verified: 2026-12-16
 ---
 
 # A device that was closed during a cloud wipe must find out before it reconnects, or sync mirrors the empty cloud onto it
@@ -32,8 +32,19 @@ Boot, wake and sign-in all connect only after the gated refresh, time-boxed (10 
 
 The server had shipped the stamp, and Android read it. The desktop's snapshot schema was a plain Zod object, and **Zod strips unknown keys by default**. `cloudWipedAt` arrived and was silently dropped before any code could look at it. A safety signal added on the server is only live on the clients whose schema was updated to carry it. Audit every client when you add one.
 
+## The other direction: "it will all sync back" must be checked, not inferred (2026-12-16)
+
+Clearing THIS device is safe only if the cloud really holds what is on it. The first version of the question read the setting: backup is on, so the dialog promised everything would come back. Backup can be on over a cloud that was emptied a minute ago, and anything written offline or still uploading exists only here.
+
+- **Ask the copy as the question is asked.** Compare what is here with what the cloud holds, and name what it lacks: "3 entries and 12 captures are only on this PC". Could not ask (offline, no answer)? Say that instead of promising.
+- **Pause sync BEFORE asking the server to wipe.** If the request times out, the wipe may have happened. A device still connected then mirrors an empty cloud, which is the first half of this article again, on the device that ordered it.
+- **No answer is "not known", never "failed".** A dialog that says the wipe failed invites a second press, and a reconnect.
+
+Found while testing Playmoir's Danger zone with the erase request refused, unanswered and offline.
+
 ## Related
 
+- `test-a-wipe-and-restore-by-comparing-every-column.md`: how to prove the way back.
 - `tombstone-vs-hide-for-mirrored-data.md`: what a deletion should mean in a mirrored set.
 - `monorepo-stale-dist-zod-strip.md`: the other way Zod's strip made a field vanish silently.
 - `strict-schema-at-a-sync-boundary.md`: the strict-schema opposite, where an unknown field blocks the whole queue.
