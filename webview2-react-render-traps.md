@@ -394,6 +394,7 @@ For each match, look at every `useState` in the file. If a state variable is set
 
 | Symptom | Likely trap |
 |---|---|
+| Window stays blank for good, no console error, one core at 100% | Not a render trap: a script that never stops. See [a-window-that-opens-blank-with-no-error-is-often-a-script-that-never-stops.md](./a-window-that-opens-blank-with-no-error-is-often-a-script-that-never-stops.md) |
 | Image renders blank for 200-800ms on Windows only | Trap 1 — add `loading="eager"` |
 | New item shows stale image briefly after navigation | Trap 2 — add `key={id}` |
 | Morph animation works in prod, breaks in dev | Trap 3 — use `useLayoutEffect` |

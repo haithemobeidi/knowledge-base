@@ -1,7 +1,7 @@
 ---
 stack: [any, verification, testing, http, spa, debugging, process]
 kind: gotcha
-last_verified: 2026-12-02
+last_verified: 2026-12-17
 ---
 
 # A 200 is not an existence check — run the negative control before trusting any probe
@@ -56,6 +56,7 @@ Two outcomes, both valuable:
 
 ## Where else this bites
 
+- **A test banner added when the page has loaded.** If a script loops during loading, `DOMContentLoaded` never fires, so the banner stays away and the page looks unserved when it was served fine. Control: the processor use of the page's process, or the same page with its scripts taken out. ([a-window-that-opens-blank-with-no-error-is-often-a-script-that-never-stops.md](./a-window-that-opens-blank-with-no-error-is-often-a-script-that-never-stops.md))
 - **`grep` over a fetched page.** If the fetch 302s, is challenged, or returns an error body, `grep -q` reports "not found" — indistinguishable from "found the page, string genuinely absent." Control: grep for a string you know IS on the page. Check the byte count too; a suspiciously small body is an error page.
 - **APIs that return 200 with an error payload.** Very common in GraphQL and in older REST designs. Status-code checks pass forever.
 - **Boolean pipelines in shell.** `curl ... | grep -q X && echo present || echo missing` collapses *three* states (present / absent / fetch failed) into two, and assigns the failure to "missing." Prefer downloading to a file, asserting the size, then grepping the file.
