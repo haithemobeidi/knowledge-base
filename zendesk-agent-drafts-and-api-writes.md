@@ -1,7 +1,7 @@
 ---
 stack: [zendesk, customer-support, llm-agents, browser-automation]
 kind: gotcha
-last_verified: 2026-12-16
+last_verified: 2026-12-18
 ---
 
 # Zendesk: AI drafts must leave out the sign-off, and writes through /api/v2 can fire "via API" triggers
@@ -93,6 +93,12 @@ The AI agent's "notify" trigger fired for any ticket assigned to the agent unles
   3. Dropdown: focus and click the combobox inside `ticket-form-field-dropdown-field-<fieldId>`, then click the `[role=option]` whose text matches exactly. That combobox input is hidden until the menu opens, so a "visible elements only" filter finds nothing. A lookup field needs the name typed first; require exactly one match.
   4. Just before saving, check that the composer is empty and the path hasn't moved. The composer takes focus when a ticket opens, so stray typing lands in a public reply.
   5. Click "Submit as Solved", then read the ticket back by API: values, status, comment count. Stop the whole run at the first mismatch.
+
+## A reply from someone not on the ticket lands as a private note (Dec 2026)
+
+When a person who is neither the requester nor a CC answers by email (a colleague writing from their own address to a shared team mailbox, say), Zendesk adds their message as a **private** comment, marked "<name> was not a part of this conversation". It looks as if they can't see your replies. Often they can: the requester is the shared mailbox they all read, so a normal public reply reaches them. Check the requester's address before adding the writer as a CC. Found when three people from one security team replied from their own addresses; each landed as an internal note, and the public replies reached them through the team mailbox.
+
+For a note the customer must never see, adding it through the API with `"public": false` is unambiguous; the stock "Notify requester and CCs of comment update" trigger needs `comment_is_public is true`, so only followers (agents) get a notification. Re-read the comment's `public` flag and the audit's notification recipients afterwards.
 
 ## Related
 

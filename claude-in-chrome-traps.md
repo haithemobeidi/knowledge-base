@@ -1,7 +1,7 @@
 ---
 stack: [claude-code, claude-in-chrome, chrome, browser-automation, javascript]
 kind: gotcha
-last_verified: 2026-12-16
+last_verified: 2026-12-18
 ---
 
 # Claude in Chrome: pick the right browser first, return no query strings, load local scripts through a file input, use a second profile for a second account, open local pages yourself, record tests as GIFs, switch pages inside the app when a draft is open, and read live data before the site signs you out
@@ -222,6 +222,12 @@ The main session then re-runs the load-bearing reads itself before acting. That 
 ## 19. A Slack shortcut that misses types into the message box (Dec 2026)
 
 Ctrl+G did not open Slack's search in the web app, so the search text landed in the open channel's message composer. It was caught before Enter sent it. In a workspace where the agent must never post, click the search bar and check `document.activeElement.getAttribute('aria-label') === 'Query'` before typing anything, every time. The same check applies to any app whose search and composer both take free text.
+
+## 20. One bad item rejects the whole batch, and a Garden dropdown needs a click (Dec 2026)
+
+`browser_batch` checks every item before it runs any of them: one item with a wrong `tabId` returned "Couldn't determine which page this action targets" and **none** of the earlier items ran, including a save the batch was meant to finish. Re-read the state (an API read of the record) before redoing anything, rather than assuming the first half went through.
+
+In Zendesk's agent workspace (Garden components), a field's dropdown can be opened by focusing its input from a page script (find the `input` whose `labels` text matches the field name, then `click()` and `focus()`), and typing filters the list. **Enter does not pick the highlighted option; a click on the option does.** Zoom in after the click to confirm the field shows the new value before saving.
 
 ## Related
 
