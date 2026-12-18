@@ -42,4 +42,10 @@ A hand-written client of about 300 lines was enough (initialize, new/load/prompt
 - **An add-on (MCP server) passed in `session/new` was not ready for the first message;** one in the settings file was.
 - **Hold back other output while an approval is open** if your UI treats any sign of life as "the question is over".
 
+## More from running it (LLM Hub, Qwen Code 0.30.3, 2026-12-17)
+
+- **Both sides send requests, and their ids can be equal.** The agent numbers its own requests to you (`session/request_permission` and others) from 0 upward, and your requests to it have ids too. A client that matches every incoming message with an `id` against its pending requests takes the agent's request for the answer to its prompt and ends the turn: here, after four parallel tool calls the agent's next request carried id 4, the same as our `session/prompt`, and three test runs ended silently. Read `method` first: a message with a `method` is a request or a notice, only one without it is a reply. Measured after the fix: 24 of 24 runs of the same four-call step finished.
+- **The agent's multiple-choice questions arrive as a permission request** (`_meta.toolName` `ask_user_question`, the questions in `rawInput.questions`). A bare "allowed" reaches the model as "No valid answers were provided". Send the answers beside the outcome: `{ outcome: { outcome: "selected", optionId }, answers: { "0": "...", "1": "..." } }`, keyed by the question's number. That `answers` field is Qwen Code's own extension.
+- **It reports context use itself:** a `usage_update` session update (`used`, `size`) after each reply, and `/compress` ends with `_meta.contextCompression` (`phase: "done"`, `newTokenCount`, estimated). `/compress`, `/context` and `/clear` work over ACP; text after `/compress` is passed on as instructions.
+
 Related: `claude-code-cli-as-a-subprocess-loads-the-users-whole-setup.md` (what the plain CLI route costs).
