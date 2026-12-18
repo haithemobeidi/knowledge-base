@@ -1,7 +1,7 @@
 ---
 stack: [windows, tauri, desktop-overlay]
 kind: gotcha
-last_verified: 2026-07-27
+last_verified: 2026-12-17
 ---
 
 # Always-on-top overlays vs exclusive-fullscreen games: out-painted but still eating clicks
@@ -65,6 +65,18 @@ std::thread::spawn(move || loop {
 Hold the window **handle** in the watcher, not the label — any dismiss path (button, click-away, timer, hotkey dead-man, a re-fire's replace-destroy) invalidates the handle and the loop self-terminates. A label-based loop races with rebuilds under the same label.
 
 **UX complement:** disclose it. One line in settings ("games in exclusive fullscreen hide overlays entirely, so this steps aside for them; borderless fullscreen shows it") converts a mystery no-show into expected behavior. This matches user expectations already set by Windows toasts and Steam popups, which also don't appear over exclusive fullscreen.
+
+## A window that opens over a launching game must not take the keyboard from another app
+
+The second half of the same window shape (Playmoir's "Previously on" recap, 2026-12-17). It opened the moment the game process started, focused, so a player who had switched to a chat window while the game loaded lost their typing to it. The fix, proven over a real game the same day:
+
+- **Wait for the game to be in front before building the window.** `GetForegroundWindow`, then the owning process's path (`GetWindowThreadProcessId`, `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION`, `QueryFullProcessImageNameW`): a window is the game's when its program runs from the game's install folder. About 35 microseconds a look, so every 300 ms is free. Require a few looks in a row (a launch flashes windows that are gone again at once), then **look once more as the page asks to be shown**: the user may have left while it loaded.
+- **While another app is in front, stand right above the GAME's window**, not right behind the front window. The front window may be a dialog of that other app, and right behind it the full-screen overlay slides between the dialog and its owner. Find the game's window (`EnumWindows`, visible, not minimized, its program in the folder, the largest), then `SetWindowPos(overlay, GetWindow(game, GW_HWNDPREV))`. Inserting after a non-topmost window drops topmost; `HWND_NOTOPMOST` alone would leave it above every normal window. Back on top (`HWND_TOPMOST`, `SWP_NOACTIVATE`) when the game or the overlay is in front again; it never takes the keyboard a second time by itself. Use `SWP_ASYNCWINDOWPOS` from a watcher thread so a busy UI thread cannot hold it.
+- **Give the keyboard back on the way out.** As the window starts to fade, make it click-through and, if it holds the foreground, `SetForegroundWindow` the game's window (looked up again: games swap their first window for another while loading). Windows allows it because your program is the one in front.
+- **Carry the launch's identity in the window**, not in shared state (here a `turn` number in its URL): a second launch, or the main window reloading and re-announcing the game, must never make an older window think it is the newer one's.
+- **Hide-then-show replaces cleanly only after the old window is really gone:** `destroy()` only posts; the label frees later. Wait, with a limit, until it has.
+
+Observed: away from the game for 30 s while it loaded, the recap stayed hidden and appeared the moment the player returned; another app in front put it behind that app, still over the game, its countdown held; closed by its timer, the keyboard went straight back to the game.
 
 ## Caveats
 

@@ -136,6 +136,10 @@ html[data-motion-pref='off'] .mark[data-state='syncing'] .echo,
 }
 ```
 
+### The kill-switch also ends every clock you built on `animationend`
+
+A countdown drawn as a CSS animation whose `animationend` closes the window (a 30 s "closes itself" hairline) is a clock, and the kill-switch's `animation-duration: 0.001ms !important` outranks its inline duration: under Motion Off the window closed the moment it opened (Playmoir's recap window, found 2026-12-17; 1.x shipped with it). Make the clock a `setTimeout` (keep the remaining milliseconds when it pauses, start a new timer when it resumes) and let a Web Animations API animation only draw it (`el.animate(..., { duration, fill })`, `currentTime` set to where the clock is): a stylesheet rule cannot reach a script's animation, and a busy frame cannot delay a timer's end the way it delays an animation's.
+
 Decorative loops (a glow pulse that rests neutral at 0%) can keep riding the blanket kill-switch — they freeze to a fine value. It's only the loops whose *meaning lives in the animated property* that need the explicit held state. Audit rule: for every `infinite` keyframe, ask "what does its 0% frame look like, and is that an acceptable static picture of this state?" If no, it needs a designed reduced-motion hold.
 
 ## Part 3 — a preset name says WHAT, not WHICH DIRECTION
@@ -221,5 +225,6 @@ Pick `maxPx` below the container's padding (8px padding → 5px, 4px → 3px) an
 - **Don't dismiss "it feels laggy" as subjective.** Evaluate the bezier at 3-4 timestamps; it takes a minute and it either confirms the report or rules it out.
 - **Don't assume CSS media-query coverage means you're done.** Test with your JS animation library's most commonly used component with the OS "reduce motion" setting on — if it still animates at full speed, you're missing the provider bridge.
 - **Don't use exactly `0ms` in a universal kill-switch** — use a near-zero value so `transitionend`/`animationend` still fire.
+- **Don't build a clock on `animationend`** where a kill-switch exists: it ends at once under reduced motion. Timer for the time, script animation for the drawing.
 - **Don't skip the "reduced" middle tier** if your users are diverse — accessibility guidance increasingly recognizes that "some motion, less of it" and "zero motion" are different needs, not the same request at different intensities.
 - **Don't assume the near-zero-duration kill-switch "turns off" a looping animation** — it freezes it at an arbitrary keyframe (usually `0%`). Any `infinite` animation whose meaning is carried by the animated property needs an explicit reduced-motion `animation: none` + a designed held value, or the state renders as whatever its 0% frame happens to be (which can be its *dimmest/emptiest* — the opposite of the intended read).
