@@ -1,7 +1,7 @@
 ---
 stack: [zendesk, intercom, fin, customer-support, llm-agents]
 kind: gotcha
-last_verified: 2026-11-30
+last_verified: 2026-12-17
 ---
 
 # Helpdesk AI agent rules: replay a miss in the vendor's preview, match the people who actually write in, and order word-list triggers
@@ -18,6 +18,15 @@ last_verified: 2026-11-30
 - Fin's Email Preview (Train > Escalation, the eye icon) shows "<agent> followed the Guidance below: <name>". It was the only place that named the guidance applied, without touching a live ticket.
 - An attribute rule with the same name as the customer looked like the cause. It wasn't: the real path was a guidance item a manager had edited that morning, after the live answer went out. Compare the guidance's edit time with the ticket's before calling it a miss.
 - The same message got a different customer-type classification across two runs. One miss, or one pass, proves little; replay twice.
+
+## Writing guidance that fires: lead with the customer's situation, test the draft in Preview
+
+*Same team, 2026-12-17: rewriting a "don't guess, ask first" guidance item after a customer complained the AI kept guessing.*
+
+- **The first sentence decides whether the item is applied.** Fin picks guidance by how relevant it looks to the message. Two drafts that opened with the condition in the agent's terms ("If the customer's message does not contain enough information to identify the issue...") were skipped in Preview, and the agent kept guessing at causes. The draft that worked opened with the trigger in the customer's terms ("When a customer reports a problem, an error, something not working, or a page they are seeing...") and then said exactly what the first reply may contain.
+- **Say what the reply must contain, not only what to avoid.** "Your first reply must contain only: one or two questions... and this line" held; "don't guess" alone didn't.
+- **Preview runs unsaved and unpublished edits,** and its "followed the Guidance below" line shows whether the new text was used. Test three message types before publishing: a problem report (should ask), a how-to question (should answer straight away), and one that other guidance should hand off.
+- **Article links can come from somewhere else.** Links kept being attached after the guidance said not to link articles in the first reply: they seem to come from the content source or citation settings, not from guidance. Unconfirmed; look there before rewording again.
 
 ## White-glove routing: match who sends
 

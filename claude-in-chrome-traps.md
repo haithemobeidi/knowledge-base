@@ -219,6 +219,10 @@ The main session then re-runs the load-bearing reads itself before acting. That 
 - **The screen is not the record when an extension rewrites text.** With a privacy extension that swaps real names for invented ones switched on, the helpdesk showed invented names in sent messages and in pickers, and the owner thought a reply had gone to nine people with the wrong names. The message read back from the app's API had the real ones, and nothing needed resending. Read the saved record before anyone sends a correction, and before picking a person from a list while such an extension is on.
 - **Close tabs last, in their own call.** `tabs_close_mcp` inside a `browser_batch` made the later calls in that batch fail.
 
+## 19. A Slack shortcut that misses types into the message box (Dec 2026)
+
+Ctrl+G did not open Slack's search in the web app, so the search text landed in the open channel's message composer. It was caught before Enter sent it. In a workspace where the agent must never post, click the search bar and check `document.activeElement.getAttribute('aria-label') === 'Query'` before typing anything, every time. The same check applies to any app whose search and composer both take free text.
+
 ## Related
 
 - [[audit-a-web-apps-ui-from-an-injected-script]]: the kind of script this loads.
