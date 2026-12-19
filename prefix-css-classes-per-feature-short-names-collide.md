@@ -1,7 +1,7 @@
 ---
 stack: [css, web, design-systems, prototyping]
 kind: gotcha
-last_verified: 2026-12-11
+last_verified: 2026-12-18
 ---
 
 # Short generic class names collide when one page loads many feature stylesheets: prefix them per feature
@@ -28,6 +28,12 @@ Search the stylesheets for each class on the misbehaving element: `grep -n "\.w\
 ## A shared utility loses to a component's later declaration at equal specificity (2026-12-11)
 A gradient text shimmer (`background-clip: text; color: transparent`) defined as a shared class in an early-loaded stylesheet drew as plain solid text on one surface and worked on another: the component's own `color`, declared later at the same specificity, won. Check the computed `color` is `transparent` on every surface that uses it, not merely that the class is applied, and scope the utility under the app's root (`html[data-ui] .x`) so it wins wherever it lands. Caught over CDP before the user saw it.
 
+## Before adding a class, grep it
+
+The same trap in a real app whose features each ship a stylesheet into one global cascade (found 2026-12-18): a new card was given a class name that an older, unrelated line in another feature's stylesheet already used. That sheet loaded later, so the card silently wore the line's padding, radius and font size. No error, no failing test; the card only looked a little tight. Two habits catch it:
+
+- Search the whole source for the name before you use it (`rg "the-new-class"`), not only the file you are in. A hit under another component means pick another name.
+- When a new element is "a card like the others", compare its computed padding, radius and font size with a sibling's in the running app. A difference you did not write is another rule reaching it.
 ## Related
 
 - [[measure-the-rendered-mock-not-its-css]]: the cascade hides what an element really gets; measure it.

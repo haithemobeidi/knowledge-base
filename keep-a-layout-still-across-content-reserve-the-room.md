@@ -1,7 +1,7 @@
 ---
 stack: [css, react, layout, ui]
 kind: technique
-last_verified: 2026-12-05
+last_verified: 2026-12-18
 ---
 
 # A part of the screen that moves with its content: reserve the room, never position it by what is there
@@ -19,3 +19,7 @@ last_verified: 2026-12-05
 ## The tempting wrong fix
 
 When one state looks empty or lopsided, it is tempting to move a part for that state only (centring a dock on a first-day screen). Fill the gap instead (more content, ghost slots), so the part is where it will be once content arrives.
+
+## When a state may have its own layout
+
+A layout that differs by state is not always wrong; what decides it is the trigger. It reads as fine when the user's own deliberate act on that very thing causes it and they watch it happen: marking a game Finished turned its page from "resume" to "remember", with the story taking the lead and the last entry dropping into the list, and the owner called it right. It reads as confusing when an unrelated act causes it: the same entry changing place the moment an AI summary existed was rejected after one look ("can't wrap my head around it"). Ask what moved the part. If the user would not say "I did that", keep it still (2026-12-18).

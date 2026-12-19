@@ -1,7 +1,7 @@
 ---
-stack: [shell, bash, git, ci, process]
+stack: [shell, bash, powershell, node, git, ci, process]
 kind: gotcha
-last_verified: 2026-12-13
+last_verified: 2026-12-18
 ---
 
 # A check piped into grep reports grep's exit code: gate the commit on the check's own
@@ -30,4 +30,11 @@ Or `set -o pipefail` and `&&` between every step. Either way the thing that deci
 
 An agent chains commands to save round trips and trims output to save context, which are exactly the two moves that hide a failure. The commit message then says "check passed" because the agent saw a line containing "passed". Treat "I ran the check" and "the check's exit code was 0" as different claims, and only report the second.
 
+## A cut pipeline also skips the script's cleanup
+
+`node check.mjs | Select-Object -First 6` (PowerShell) ends the pipeline once six lines are read, and the script dies where it stands: its `finally` never runs. `process.exit()` inside a `try` does the same from the inside. Found 2026-12-18, when each left a headless browser's scratch profile on disk after a run whose visible lines all looked clean (why the profile matters: `headless-edge-scratch-profile-syncs-your-account.md`). The script never said anything was wrong, because it never reached the line that would have.
+
+- Capture first, trim after: `$o = node check.mjs 2>&1; $o | Select-Object -First 6`. The script runs to its end whatever you choose to show.
+- Leave a script by falling off the end or by throwing (and catching the throw you expect), never by `process.exit()` in code that owns something to release.
+- After a run that owns a resource, check the resource and not the script's word: is the folder gone, is the process still listed.
 Related: `negative-control-before-trusting-a-probe.md`, `verify-the-artifact-your-user-receives.md`.

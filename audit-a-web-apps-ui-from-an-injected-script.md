@@ -1,7 +1,7 @@
 ---
 stack: [web, spa, javascript, testing, verification, bookmarklet, tailwind, permissions]
 kind: pattern
-last_verified: 2026-11-17
+last_verified: 2026-12-18
 ---
 
 # Check what a signed-in user can see across a web app: one injected script, a hidden same-origin iframe, and four traps
@@ -43,7 +43,7 @@ Clean up on a second click (remove any frame from an earlier run before adding o
 
 **1. Read after `load`, then poll.** Reading straight after setting `src` reads the previous page. After `load`, the heading is often there before lists and some buttons, so wait for the specific thing with a bounded poll before deciding it is absent. Count the poll in tries, not clock time: a hidden tab slows timers to a crawl and a clock-based timeout then reports "missing" for things that were only slow ([[hidden-tab-timers-slow-to-one-a-minute]]).
 
-**2. Responsive apps render the nav twice. Use the visible copy.** A hidden mobile menu and the visible desktop sidebar carry the same links. The first walk used the hidden copy: labels came out shifted, and `innerText` of the hidden element lost its newlines, so the site name came back as one run-on string. Filter on `e.offsetParent && e.getBoundingClientRect().width > 0`, and exclude the nav itself when looking for a page's own buttons.
+**2. Responsive apps render the nav twice. Use the visible copy.** A hidden mobile menu and the visible desktop sidebar carry the same links. The first walk used the hidden copy: labels came out shifted, and `innerText` of the hidden element lost its newlines, so the site name came back as one run-on string. Filter on `e.offsetParent && e.getBoundingClientRect().width > 0`, and exclude the nav itself when looking for a page's own buttons. The same holds for whole screens: an app that keeps every screen mounted returns the hidden screen's twin first from a plain `document.querySelector`. Scope each selector to the visible screen's root, and treat a zero-size rect (a click that would land at 0,0) as "wrong element", never as a result: a driven test that clicked such a twin saw nothing change, and that was first read as a bug in the app (2026-12-18).
 
 **3. "Disabled" comes from the property, never from class names.** Tailwind variants like `disabled:opacity-50` sit on every working button, so a class regex reads working controls as greyed out (two did). Use:
 
