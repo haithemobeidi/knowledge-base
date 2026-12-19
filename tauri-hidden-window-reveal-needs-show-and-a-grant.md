@@ -1,7 +1,7 @@
 ---
 stack: [tauri, rust, windows, desktop]
 kind: gotcha
-last_verified: 2026-12-17
+last_verified: 2026-12-19
 ---
 
 # A Tauri window hidden to the tray ignores `setFocus()` and `unminimize()`, and the webview may not be allowed to call `show()`
@@ -68,6 +68,18 @@ A transparent, maximized, always-on-top window built **visible** showed this on 
 3. **Build it `.focused(false)`**. With `.focused(true)` the hidden window still took the foreground half a second before it could be seen. Call `setFocus()` after `show()`, if it should have the keyboard at all: a window that opens by itself takes whatever the user is typing.
 4. **An anti-white-flash background in `index.html` paints in see-through windows too.** Mark them before first paint with a tiny external script in `<head>` (an inline one is refused by a strict content policy): `if (new URLSearchParams(location.search).has('mode')) document.documentElement.classList.add('see-through')`, and make that class transparent with `!important`.
 5. **A failed `destroy()` is retried**, not swallowed. By then the window may be fully faded, with nothing left to press.
+
+## Measured: a window built on each hotkey press, and whether it gets the keyboard (2026-12-19)
+
+A small Spotlight-style search window (transparent, undecorated, always on top, 840 x 700) was built fresh on each press of a global hotkey, following the list above: built hidden and unfocused off the shortcut handler's thread, its page reads its rows from SQLite, then calls one Rust command that does `show()` and then `set_focus()`. The page focuses its text field before the window is shown, so the caret is already there when the window gets the keyboard.
+
+- **The wait, key press to shown: 468 to 663 ms over six presses**, on a dev build (unoptimized Rust, Vite serving unbundled modules), Windows 11, a desktop PC. The Rust command logs it, from a timestamp taken in the hotkey handler. Not measured: a release build, or how fast a window kept alive hidden would show.
+- **The keyboard: taken six times of six** over another app's window (a browser), checked two ways: `is_focused()` right after `set_focus()` in Rust, and `document.hasFocus()` with the field as the active element in the page. Real key presses then landed in the field. Windows' foreground lock did not refuse a window shown half a second after its app received the hotkey.
+- **The trade-off this measures:** building per press costs about half a second and holds nothing while the app idles; a hidden window kept ready would show at once and cost one more web view process for as long as the app runs.
+- **Close on losing the keyboard, safely:** listen for the focus change, but act on "lost" only after "got" has been seen once, since the window is built without the keyboard. For the case where Windows never grants it, close after a few seconds if `document.hasFocus()` is still false, or the window sits on top unable to hear a click elsewhere.
+- **A see-through window bigger than what it draws** (so a shadow has room) takes every click in its clear margin and does not pass it on. Treating that click as "click away, close" makes the margin useful instead of a dead zone.
+
+The harness that pressed the real keys is in [[testing-a-global-hotkey-window-with-real-keys-on-a-live-screen]].
 
 ## The rule
 
