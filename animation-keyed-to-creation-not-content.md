@@ -1,7 +1,7 @@
 ---
 stack: [animation, react, web, images]
 kind: gotcha
-last_verified: 2026-09-18
+last_verified: 2026-12-20
 ---
 
 # An animation keyed to element creation, not content readiness, degrades to nothing
@@ -77,3 +77,4 @@ This is also why "it looks right in the prototype" is weak evidence for motion w
 - [webview2-react-render-traps.md](./webview2-react-render-traps.md) — Trap 7 is this bug in its concrete image-decode form, with the `decode()` pre-warm fix.
 - [object-position-percent-is-container-relative.md](./object-position-percent-is-container-relative.md) — the same readiness dependency one layer up: you cannot compute a crop from a natural size that has not decoded yet.
 - [screen-recordings-lie-about-luminance.md](./screen-recordings-lie-about-luminance.md) — the other reason motion work resists casual verification.
+- [an-entrance-that-waits-for-n-stable-frames-waits-a-different-time-on-every-monitor.md](./an-entrance-that-waits-for-n-stable-frames-waits-a-different-time-on-every-monitor.md): when readiness is inferred ("the content has stopped arriving"), measure the quiet in milliseconds, never in frames (2026-12-20).

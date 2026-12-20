@@ -1,7 +1,7 @@
 ---
 stack: [process, multi-agent, testing, chrome-devtools-protocol]
 kind: gotcha
-last_verified: 2026-12-19
+last_verified: 2026-12-20
 ---
 
 # When AI sessions share one running dev app, the app is shared state like the git index
@@ -49,6 +49,13 @@ The owner had the dev app open and was using it while the session edited. A refa
 The owner was trying a new feature by hand (a feeling tapped on a game) when a tester agent was sent to walk the next change on the same game. Its brief said the game should start with no entries; it found one, took it off, and reported that at the end. That entry was the owner's own in-progress test, a minute old.
 
 **The rule, for every brief that touches real data:** record the starting state; delete or undo only what you created (a marker in the text, here `TESTER7`, makes that checkable); anything that was there before you is reported, never removed, even when the walk as written cannot start from it. Use another game, or stop and say so.
+
+## A probe reads the owner's live settings, and the owner is a second user of the machine (2026-12-20)
+
+A test script that drives the owner's running dev app sees the app as the owner last left it. Two things followed from that in one session:
+
+- **A setting changed between two runs.** The owner switched a new option off, by choice, between one run of a 20-check probe and the next. Three checks then failed with the app entirely correct: they were measuring labels the owner had hidden. Worse, the opacity-only checks around them still passed, on elements that were `display: none` (see [negative-control-before-trusting-a-probe.md](./negative-control-before-trusting-a-probe.md)). A probe pins every setting it depends on at its start (read it, set what the check needs) and puts back exactly what it found at its end. "What it found" includes flags the owner re-armed on purpose.
+- **The owner was using the machine.** A tester walking the main window over the debug port, with page reloads, on-purpose crashes and per-frame sampling, ran while the owner was in a match of an online game: "pause testing". No window was opened and no focus was taken; the reloads on the second screen and the load were enough. Stop every tester and probe at the owner's word and leave the app untouched until they say to resume; on resuming, first read back (without input) what the interrupted run may have left changed. Before a walk of more than a couple of minutes, say so in one line. A quiet walk reloads nothing it does not have to, does not switch modes, and does not run a heavy build beside itself.
 
 ## Related
 

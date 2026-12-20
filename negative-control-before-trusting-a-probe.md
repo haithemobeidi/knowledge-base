@@ -1,7 +1,7 @@
 ---
 stack: [any, verification, testing, http, spa, debugging, process]
 kind: gotcha
-last_verified: 2026-12-17
+last_verified: 2026-12-20
 ---
 
 # A 200 is not an existence check — run the negative control before trusting any probe
@@ -100,6 +100,8 @@ That is the negative control, in test form. The fix to the guard itself was also
 **The habit, stated once:** any check whose success condition is *the absence of something* must be paired with proof that it was looking at something. Assert the count, assert one known-present member, or deliberately break the thing and watch it go red before you trust it green.
 
 That last one is the cheapest and most under-used version: **make the test fail on purpose, once.** Rename a colour, add a forbidden string, point at a file you know is bad. A test you have never seen fail is a test you have never seen work.
+
+**A hidden element still computes opacity 1 (2026-12-20).** "Is the label shown?" was checked as `getComputedStyle(label).opacity === '1'` after a hover. With the label switched off by `display: none`, that check kept passing: `display: none` removes the box, not the computed opacity. The checks that caught it were the ones that measured the box (a rect of 0 x 0 at 0,0). "Shown" is three questions, and a probe asks all three: a non-empty box (`getBoundingClientRect`), not `display: none` and not `visibility: hidden` on it or an ancestor, and the opacity. The negative control here is cheap: hide the thing by the app's own switch and confirm the check goes red.
 
 ## The mirror image: a believed NEGATIVE needs a POSITIVE control
 

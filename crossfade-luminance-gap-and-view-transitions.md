@@ -1,7 +1,7 @@
 ---
 stack: [css, react, animation, web-platform]
 kind: gotcha
-last_verified: 2026-12-14
+last_verified: 2026-12-20
 ---
 
 # A cross-fade "flash" is a luminance gap, not a visibility problem
@@ -153,3 +153,36 @@ It is the late second event again, made by wiring rather than by loading. The fi
 ## Clicks during a view transition go to the root, and CSS cannot give them back
 
 Found 2026-12-12 (Playmoir 2.0 in WebView2 / Edge 158): a click in the first ~235 ms after a screen switch missed its button; `document.elementFromPoint` at the button's centre returned `HTML` for the whole window (measured 229 to 240 ms in five runs), then the button from ~300 ms. `::view-transition { pointer-events: none }` changed nothing, nor did `pointer-events: none !important` on every `::view-transition-*` pseudo: input targets the root while the transition renders by design (CSSWG #7797, web-platform-tests `css-view-transitions/input-targets-root-while-render-blocked.html`; re-enabling pointer events is an open spec issue, #11596). So a page that opens through `startViewTransition` swallows clicks for the transition's length. Accept it (a human rarely clicks a quarter second after a switch) or drop the transition; do not spend time on pointer-events rules. A test script must wait out the transition before clicking.
+
+## A hover label on a control whose click starts a transition blinks out and back (2026-12-19)
+
+The input gap above has a second cost that is not about clicks. A nav item shows a CSS `:hover` label; clicking the item switches screens through `startViewTransition`. For the transition's length the pointer is over the root, not the item, so `:hover` is lost; when the transition ends the browser finds the item under the still pointer again, with no mouse move. Measured per frame on Playmoir's nav (WebView2): the label's opacity went 1 → 0 by 305 ms → back to 1 by 622 ms. A label that fades out and straight back in on every click is a blink.
+
+The fix is the behaviour native tooltips already have: **the label leaves with the click and stays away until the pointer has really left the item.**
+
+- Keep the "hushed" item in state on click and mark it (`data-quiet`); the CSS that shows the label excludes it.
+- Clear it from a `pointermove` listener on the **window**, comparing the pointer's place with the item's rect. Do not use the item's own `pointerleave`: the lost hover of the transition is not a trustworthy leave, and a real leave during the transition can be missed altogether.
+- Skip it for keyboard activation (`event.detail === 0`): no pointer will ever leave to bring the label back, and a focused item should keep showing its name.
+- Let the label keep the words it had at the click. If the click also changes what the label would say, the change otherwise shows mid-fade as the pill snapping to a new width.
+
+Two things about building such a label, found on the same day. Keep it **out of the element that scales on hover** (scale the icon, not the button the label is a child of), or its text is scaled and softened with it. And give it a **fixed whole-pixel top and height** rather than `top: 50%` with `translate(-50%)`, which lands on a half pixel whenever the text's height comes out odd ([crisp-small-round-ui-in-chromium.md](./crisp-small-round-ui-in-chromium.md)). The general rule that pointing is the pointer moving, not an element being under it, is in [a-removed-hover-target-sends-no-mouseleave.md](./a-removed-hover-target-sends-no-mouseleave.md).
+
+## Calling a cross-fade off once the update has landed: `skipTransition()` (2026-12-20)
+
+Some updates may turn out to change nothing: a "Try again" on an error card that fails leaves the same card standing. The transition still runs, and it cross-fades the old picture into an identical new one. If the new element also replays a mount animation (React mounts a fresh fallback each time an error boundary catches again), the result is the card fading out and back in.
+
+`ViewTransition.skipTransition()` may be called from inside the update callback, after the synchronous state change, before the new snapshot is taken: the DOM update stays, no animation runs, and `ready` rejects (already swallowed by the wrapper). So the one wrapper takes an optional second argument:
+
+```js
+export function transitionScreen(update, changed) {
+  if (typeof document.startViewTransition !== 'function' || isMotionOff()) { update(); return; }
+  const transition = document.startViewTransition(() => {
+    flushSync(update);
+    if (changed && !changed()) transition.skipTransition();
+  });
+  transition.ready.catch(() => {});
+  transition.finished.catch(() => {});
+}
+```
+
+`changed()` has to be answerable synchronously after `flushSync`. A reliable way: render a tiny component beside the content the update is meant to bring back, and let its layout effect set a flag. Layout effects run inside the same commit, so the flag is set before `changed()` is asked, and only if the content really mounted. What the unchanged case should do instead of fading (a small shake of the solid card) is in [a-recovery-screen-should-not-perform-work-that-is-not-happening.md](./a-recovery-screen-should-not-perform-work-that-is-not-happening.md).
