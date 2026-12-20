@@ -1,5 +1,5 @@
 ---
-stack: [chrome-extension, javascript, dom, content-script]
+stack: [chrome-extension, javascript, dom, content-script, youtube, video]
 kind: gotcha
 last_verified: 2026-12-20
 ---
@@ -85,6 +85,15 @@ Three host details that cost time and are not obvious from a spec reading — a 
 
 **Same shape, same class of bug** (only the first is verified in this session; the rest are known neighbours, listed because they read like the same mistake): `loop` suppresses `ended` on a media element; a `transitionend` never fires when the element is removed mid-transition, when `transition-duration` is `0s`, or when the property changes across `display: none`; `requestAnimationFrame` stops in a hidden tab; an element removed from under a still pointer never fires `mouseleave` ([[a-removed-hover-target-sends-no-mouseleave.md]]). A script that loops during load means `DOMContentLoaded` never fires either, which is how a load-time test banner hides itself ([[a-window-that-opens-blank-with-no-error-is-often-a-script-that-never-stops.md]]).
 
+## What a second Shorts extension had already measured (AutoScroller, live page, 2026-11-29)
+
+AutoScroller, a store-published Shorts extension, met the same loop months earlier and checked the page live during an audit. Its facts fill the gaps above:
+
+- **Turning `loop` off is not a fix.** YouTube sets `video.loop = true` again about every 0.5 s after anything turns it off. AutoScroller does it anyway, twice a second, so that `ended` fires; its audit lists that tug-of-war as an unconfirmed suspect in Shorts that froze (picture stuck, sound playing) and recommends reading `currentTime` instead, which is this lesson's rule.
+- **Which video is the Short:** one `<video>` inside `#shorts-player` is reused for every Short, its `blob:` src changing per Short. `#shorts-inner-container` holds a sliding window of nine `.reel-video-in-sequence-new` slots, and only the active one holds the player (the rest show a still thumbnail). When a page has several `<video>` elements, `#shorts-player video` is the Short, a steadier handle than measuring heights.
+- **Advancing:** the Next button (`#navigation-button-down button`, aria-label "Next video") changes the URL and the video in about 0.25 s, and `yt-navigate-finish` fires on each Short. A synthetic ArrowDown `keydown` and a scroll of `#shorts-container` by its own height also advance. `player.nextVideo()`, called from the MAIN world on `#shorts-player`, does nothing on Shorts. Confirm an advance by a change of URL or src before trying another method, or a slow first skip becomes a double skip.
+- **One case the `restarted` backstop does not rule out:** dragging the progress bar from near the end all the way back to the start lands near 0 right after a near-end sample, exactly like a wrap (AutoScroller's own position check fires on it). The 700 ms lead makes the backstop rare; telling the two apart needs the user's own input on the progress bar, because a looping element's restart is itself a seek.
+
 ## What this session proved and what it didn't
 
 Written honestly, because the next session will otherwise trust more than it should.
@@ -102,4 +111,6 @@ Also: **content scripts do not re-inject into an already-open tab after a code c
 - [[coalesced-sync-pass-starves-a-second-queue]] — the one-shot `fired` flag: a silent "already done" guard. This session re-found it inside a five-minute fix.
 - [[a-removed-hover-target-sends-no-mouseleave.md]] — the sibling: a DOM event the browser decides not to send.
 - [[negative-control-before-trusting-a-probe.md]] — an invisible probe is indistinguishable from a passing one; hence `data-san-loaded`.
+- [[catch-a-frozen-video-picture-by-counting-drawn-frames]]: how AutoScroller tested that its skips never froze the picture.
+- [[a-disabled-extension-can-still-run-as-a-second-installed-copy]]: before debugging "it does nothing", check which copy is running; a `data-` marker named by the extension's id answers that and this lesson's "did it load" at once.
 - [[a-content-script-that-guesses-names-from-capitals-freezes-the-tab.md]] and [[mv3-service-worker-fetch-bridge.md]] — the Chrome-extension family: isolated worlds, frames, and what a content script can and cannot see.
