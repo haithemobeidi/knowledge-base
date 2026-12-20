@@ -1,7 +1,7 @@
 ---
 stack: [windows, local-models, cuda, memory, basalt]
 kind: gotcha
-last_verified: 2026-12-19
+last_verified: 2026-12-20
 ---
 
 # A big local model on Windows can run out of memory with plenty of RAM free: the commit limit counts the card too
@@ -32,3 +32,7 @@ A memory-mapped file is backed by the file itself, not by the page file, so its 
 - Read `FreeVirtualMemory` / `CommittedBytes` and `CommitLimit` (`Win32_OperatingSystem`, `Win32_PerfFormattedData_PerfOS_Memory`) before and during a load, not only free RAM.
 - If the engine cannot map its weights, raise the limit with a page file, ideally on a drive with room (it needs an administrator and usually a restart). Little is written to it: the model's part is locked in RAM.
 - Linux counts this differently, so numbers from Linux benchmarks of the same model on the same card do not carry over.
+
+## Reading the memory while it runs (2026-12-20)
+
+With the experts memory-mapped, Task Manager's "in use" climbs during a chat (76 to 80 GB of 94 here) and looks like a leak. Split the engine's working set before worrying: it was 60.7 GB = 33.8 GB private (its own copy and buffers, flat) + 26.9 GB file-backed (pages of the model file read from the NVMe as the conversation reached new experts). Committed stayed flat at about 61 GB of a 99.6 GB limit, and the drive was reading 2 MB/s once the chat's experts were in. Windows drops file-backed pages first when another program needs the room, at the cost of a re-read later. The upside of the climb: generation went from 40-54 tokens/s cold to 138-150 warm as the expert cache hit rate reached 87-94%.

@@ -1,7 +1,7 @@
 ---
-stack: [llm, agents, acp, claude-code, qwen-code, tauri, rust]
+stack: [llm, agents, acp, claude-code, qwen-code, tauri, rust, basalt]
 kind: technique
-last_verified: 2026-12-17
+last_verified: 2026-12-20
 ---
 
 # To host a coding agent in your own app with your own approval prompts, speak the Agent Client Protocol
@@ -41,6 +41,13 @@ A hand-written client of about 300 lines was enough (initialize, new/load/prompt
 - **The folder's spelling is part of the session's identity:** a chat made with `C:/x` was "not found" when reopened; `C:\x` worked.
 - **An add-on (MCP server) passed in `session/new` was not ready for the first message;** one in the settings file was.
 - **Hold back other output while an approval is open** if your UI treats any sign of life as "the question is over".
+
+## One agent process, a model per chat (LLM Hub, Qwen Code 0.30.3 on Basalt, 2026-12-20)
+
+- **`session/set_model` changes one session only.** A new session still starts on the settings' `model.name`, and a session reopened with `session/load` keeps the model it was switched to. Proven with two sessions on two models taking turns in one agent process: each answered on its own model (the engine showed the right one loaded every time).
+- **The agent's model ids carry the auth type:** `Qwen4-35B-Unbound(openai)`. Take them from `models.availableModels` in the answer to `session/new` or `session/load` (keep the last non-empty list; one bare answer must not strand every chat), and track each open session's `currentModelId` so `set_model` is sent only on a change.
+- **The window the agent reports comes from the current model's settings** (`contextWindowSize` of that `modelProviders` entry), and its summary point is a share of it (`autoCompactThreshold`, 0.55 here). So a small window plus a fat first read can summarize before any work: on 64K the agent's own instructions (about 12K) and a 42K lesson list did exactly that; see [[a-rule-in-an-agents-instructions-loses-to-a-long-chat-put-it-in-the-message]] for the short-list fix.
+- **One engine server for several models (Basalt 0.7.3's router):** list them in one settings file (`models[]`, each with an `alias` and its own engine flags) and every request names its model; one is on the card at a time and a request for another waits through the swap (streamed answers get keep-alive comments every 10 s). `POST /v1/load {"model": X}` loads one ahead; the plain `/load` beside it ignores the body and loads whichever model the router shows, so read which route you are on. A model whose load failed is listed `failed` until a load succeeds, which only a request triggers: let requests retry it rather than refusing it. Start the server empty (`--lazy`), or a chat on the second model waits for two loads.
 
 ## More from running it (LLM Hub, Qwen Code 0.30.3, 2026-12-17)
 
