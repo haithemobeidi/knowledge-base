@@ -1,7 +1,7 @@
 ---
 stack: [windows, security, sandbox, agents, node, rust]
 kind: technique
-last_verified: 2026-12-18
+last_verified: 2026-12-19
 ---
 
 # Microsoft Execution Containers can sandbox a Node coding agent where a restricted token cannot
@@ -26,6 +26,40 @@ Does not: Git Bash (MSYS2 `fork()` fails, microsoft/mxc #1962, open; use busybox
 
 Held, against a control that went through: running a script that writes outside, and asking `explorer.exe` to open it. Not yet tested: WMI process creation from a client that starts, Explorer over COM, scheduled tasks, BITS.
 
+## On a drive other than C:, Node's native real path fails (microsoft/mxc#2025)
+
+Inside the container, `GetFinalPathNameByHandleW` fails on every drive but C:, even for folders you granted: the container cannot ask Windows which letter a volume has (`QueryDosDeviceW`, microsoft/mxc #2025, open; the C: half, #1464, was fixed by a Windows update in late 2026). Node's `fs.realpathSync.native`, `fs.realpath.native` and `fs.promises.realpath` throw `EPERM`, so an agent whose working folder is on D: dies at start (Qwen Code: `EPERM: operation not permitted, realpath 'D:\...'` in `canonicalizeWorkspacePath`). `lstat`, reads and writes on the same folder work, and so does Node's own JavaScript `fs.realpathSync`. A list-only grant on the drive root (`processContainer.filesystem.enumeratePaths`) does not help.
+
+The fix for Node is a preload that falls back to the JavaScript walk when that one call is refused. It changes how a path is spelled, never what the container allows:
+
+```js
+// --require this in every Node program inside the container
+const fs = require('node:fs');
+const { syncBuiltinESMExports } = require('node:module');
+const refused = (e) => e && (e.code === 'EPERM' || e.code === 'EACCES');
+const nSync = fs.realpathSync.native, nAsync = fs.realpath.native, nPromise = fs.promises.realpath;
+fs.realpathSync.native = (p, o) => { try { return nSync(p, o); } catch (e) { if (refused(e)) return fs.realpathSync(p, o); throw e; } };
+fs.realpath.native = (p, o, cb) => { if (typeof o === 'function') { cb = o; o = undefined; } nAsync(p, o, (e, r) => (refused(e) ? fs.realpath(p, o, cb) : cb(e, r))); };
+fs.promises.realpath = async (p, o) => { try { return await nPromise(p, o); } catch (e) { if (refused(e)) return fs.realpathSync(p, o); throw e; } };
+syncBuiltinESMExports(); // so `import { realpath } from 'node:fs/promises'` sees it too
+```
+
+Pass it as `NODE_OPTIONS=--require "C:/path/to/fallback.cjs"` with **forward slashes**: Node reads a backslash there as an escape and looks for `C:UsershaithAppData...`. Two limits: programs that are not Node (Chrome, a Rust build, which canonicalizes paths) still hit the bug on D:, so keep the container's temp and output folders on C:; and MCP servers the agent starts get the MCP SDK's reduced environment (`APPDATA`, `PATH`, `TEMP` and a few more, no `NODE_OPTIONS`), so the preload never reaches them.
+
+## Chrome inside the container
+
+A headless Chrome started by Playwright (`channel: 'chrome'`) works inside, but `@playwright/mcp` turns Chrome's own sandbox on, and Chrome cannot build its sandbox inside another one: it dies at start with `crashpad ... TransactNamedPipe: The pipe has been ended` and `crash server failed to launch, self-terminating`. Pass `--no-sandbox` to the MCP server; the container does that job. Give it an `--output-dir` on C: (the D: bug above, which its helper process hits without the preload). Its profile goes to the container's own `AC\Temp`, whatever `TEMP` says.
+
+The other way round works too: a server inside the container is reachable from the PC on `127.0.0.1` (with `hostLoopback: 'allow'`), so a browser extension outside can connect in to a bridge the agent starts inside.
+
+## Keep parts of an open folder read only
+
+A `readonlyPaths` entry nested inside a `readwritePaths` entry holds: changing, creating, deleting and renaming in it are all refused, reading works. So the container can open a whole projects folder and still protect what the user runs outside it: the sandbox's own code (the app, its browser extension), and every project's `.git\hooks` and `.git\config`, which git runs silently the next time the user commits outside. Make the agent's permission-rules file read only too.
+
+`available_tools_policy()` (the SDK's tool-folder finder) is a starting point, not a policy: on one PC it returned the user's PowerShell history folder **read-write** and reached into OneDrive and Tailscale. Keep only its read-only list, drop any drive root or the home folder, and add what it misses.
+
+**Test a sandbox with content the model cannot know.** Asked to read `https://example.com`'s title while its browser was crashing, the agent answered "Example Domain" from memory and the check passed. Serve a page on loopback whose title is a random word, and assert on that word.
+
 ## For the app
 
-Run the whole agent inside one container rather than each command (the agent's own file tool writes from its main process). Access is fixed per run, so new folders mid-chat mean restarting the container and resuming the chat. OpenAI's Codex calls the same SDK ("mxc" mode); its other Windows mode, separate hidden local accounts created with one admin prompt, is the fallback when MXC is unavailable.
+Run the whole agent inside one container rather than each command (the agent's own file tool writes from its main process). Its stdin works: with the Rust crate, `v1::spawn` plus `take_stdin()` on a ProcessContainer gives a live pipe (the README says only WSLC has one, but the process-container backend creates it in pipe mode), so a host can speak a line protocol such as ACP to the agent inside, start-up about 1.5 s. Access is fixed per run, so new folders mid-chat mean restarting the container and resuming the chat. OpenAI's Codex calls the same SDK ("mxc" mode); its other Windows mode, separate hidden local accounts created with one admin prompt, is the fallback when MXC is unavailable.

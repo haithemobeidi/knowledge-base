@@ -1,7 +1,7 @@
 ---
 stack: [git, security]
 kind: howto
-last_verified: 2026-06-29
+last_verified: 2026-12-19
 ---
 
 # Purge a leaked secret from git history
@@ -49,6 +49,28 @@ git push --force-with-lease origin main       # --force-with-lease beats --force
 # the remote re-add can reset branch tracking:
 git push origin main && git branch --set-upstream-to=origin/main main
 ```
+
+## A value inside a file (keep the file), and GitHub's two blockers
+
+When the file must stay and only a value in it goes (an email address in a recorded log, a token in a fixture), replace the text instead of removing the path. Do it in a fresh mirror, so the working copy is untouched until the result is proven:
+
+```bash
+git clone --mirror <url> scrub.git && cd scrub.git
+printf 'regex:[A-Za-z0-9._%%+-]+name@example\\.com==>someone@example.com\n' > ../replace.txt   # the real value goes here
+git filter-repo --replace-text ../replace.txt --force
+git log --all --oneline -S'name@example'                  # 0 lines: no commit adds or removes it
+git grep -c 'name@example' $(git rev-list --all) | wc -l   # 0: no revision of any file holds it
+git rev-parse main^{tree}                                  # equals the working copy's HEAD^{tree} if you already fixed it there
+```
+
+`--replace-text` touches file contents only (not commit messages: check those with `git log --all --format=%B | grep`). A commit whose only change was the in-place fix becomes empty and is dropped. Keep `filter-repo/commit-map` (old id, new id) in the project if notes cite commit ids.
+
+Then push **only branches**: `git push --force <url> refs/heads/main:refs/heads/main ...`. GitHub stops two things:
+
+- **A ruleset that blocks force-pushes** (`push declined due to repository rule violations`) refuses `main` while other branches go through. Switch it off for that one push and back on at once, and read it back: `gh api -X PUT repos/<o>/<r>/rulesets/<id> -f enforcement=disabled`, push, `-f enforcement=active`, then `gh api repos/<o>/<r>/rulesets/<id> --jq .enforcement`.
+- **`refs/pull/<n>/head`** cannot be pushed or rewritten by anyone: a pull request keeps the old commits reachable on GitHub. Only GitHub Support can purge them (and its cached views).
+
+Afterwards every other clone must take the new history (`git fetch && git reset --hard origin/main` when nothing there is unpushed), and the local copy should drop the old objects (`git reflog expire --expire=now --all && git gc --prune=now`). Delete any backup bundle you made: it still holds the value. *(LLM Hub, 2026-12-19: a real email address in a spike's recorded output, 138 commits, two branches; the ruleset and the PR ref both met.)*
 
 ## Prevent the repeat
 
