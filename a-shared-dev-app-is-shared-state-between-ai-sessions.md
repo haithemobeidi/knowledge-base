@@ -1,7 +1,7 @@
 ---
 stack: [process, multi-agent, testing, chrome-devtools-protocol]
 kind: gotcha
-last_verified: 2026-12-14
+last_verified: 2026-12-19
 ---
 
 # When AI sessions share one running dev app, the app is shared state like the git index
@@ -42,7 +42,7 @@ The owner had the dev app open and was using it while the session edited. A refa
 **Three more cases of the same rule, each hit once more the same day:**
 - *Several edits to one file are several reloads.* Adding `memo(` to a component in one edit and its import in the next left a file that could not run in between. A change that touches several places in one file goes in as ONE write: a scripted splice that asserts each anchor is found exactly once, then writes the whole file.
 - *Order across files by what still runs.* Remove a prop from the component that reads it only after the parent has stopped passing it (or the other way round for a prop being added: the child accepts it first); add an export before the file that imports it; create new files before wiring the one line that mounts them.
-- *A changed hook list cannot be ordered around.* Adding a `useRef` and a `useEffect` to a custom hook while its screen was mounted tripped Fast Refresh's hook-order check and put the screen's error boundary up. Reload the page right after such an edit, and tell the owner the error was the edit.
+- *A changed hook list cannot be ordered around.* Adding a `useRef` and a `useEffect` to a custom hook while its screen was mounted tripped Fast Refresh's hook-order check and put the screen's error boundary up. Reload the page right after such an edit, and tell the owner the error was the edit. Merging two effects into one does it too (the count went down, not up; 2026-12-19): React's message is "Should have a queue. You are likely calling Hooks conditionally", and five checks run after the edit all read as "the fix broke the screen" until the card's text was read. A driver that checks a screen after a hook edit reads the error card's text before it concludes anything.
 
 ## A tester that "starts clean" undoes the user's own test (2026-12-14)
 

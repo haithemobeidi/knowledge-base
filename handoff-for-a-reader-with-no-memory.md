@@ -1,7 +1,7 @@
 ---
 stack: [any, llm-agents, process, docs]
 kind: pattern
-last_verified: 2026-09-21
+last_verified: 2026-12-19
 ---
 
 # Writing state for a reader with no memory of writing it — steal the handover protocol, don't invent one
@@ -49,6 +49,8 @@ There is a companion finding on why nobody catches it: **diagnosis momentum, anc
 On one software project, a state document cited 146 to-do IDs and **65 were already closed** — 45% of every reference in the file, including a line saying two items "still wait for the other session" eight days after both were struck. Nobody was lying; nobody had re-read that paragraph in weeks.
 
 **The guard:** a script that classifies every ID a state document cites against the source of truth — open / closed / not-found — and reports the closed ones for a human to read. Report, never block: "closed by X" is correct prose and only a person can tell it from "waiting on X."
+
+**The line at the top rots first.** The same thing happens to the one sentence every reader takes as given: the summary's "what is next". On the same project (2026-12-19) a hand-written goal line still named a step that had been built, tested and signed off two days earlier, while the detailed log under it was current. The session that started from it told the user twice that the finished step was next, and stopped only when it went to open the finished thing for review and read the log instead. Nothing required anyone to rewrite that line when a step closed, so nobody did. Two guards: say what is next from the log's newest entries, never from the summary line alone; and make the command that closes a step ask for the new goal, so the line cannot survive a close unchanged.
 
 ## Practical shape
 
