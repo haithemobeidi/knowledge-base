@@ -29,6 +29,18 @@ agent ── MCP ── bridge (Node) ── 127.0.0.1 ── extension worker �
 
 Any web page can reach a port on 127.0.0.1. Accept the extension's sockets only from `Origin: chrome-extension://<id>` (a `key` in the manifest fixes the id), and put a random secret in the path Playwright uses, refusing any request there that has an origin.
 
+## The extension must check the server too (2026-12-20)
+
+The check above runs one way: the program refuses anything that is not the extension. The extension refused nothing: it scanned its ports, connected to whatever answered `/hello`, and obeyed it (list tabs, take one, full CDP in the tabs it held, and, until removed, a site's cookies). Any local program binding a free port first, or code inside an agent sandbox that can serve on the host's loopback, could pose as the agent's bridge and skip every approval the app applies to the agent's tool calls. A second opinion's security review found it; reading `background.ts` confirmed it.
+
+The fix that held (LLM Hub, pause A, 2026-12-21):
+
+- **Chrome Native Messaging in place of the port scan.** Chrome starts a small host program over stdin and stdout, and only for an extension id the host's manifest lists (`allowed_origins`); there is no port to answer on. Registering it is a JSON manifest plus one registry value (`HKCU\Software\Google\Chrome\NativeMessagingHosts\<name>`, default value = the manifest's path) or a file in `~/.config/google-chrome/NativeMessagingHosts/` on Linux. Copy the host to a folder of its own first: a host Chrome is running locks its file, which would block rebuilding it in place. Framing is a 4-byte length in native byte order, then JSON; Chrome takes at most 1 MB a message from the host.
+- **A mutual proof between the host and the app.** The app writes its ephemeral loopback address and a fresh key to a file only it and the host can read (not inside any agent sandbox). Each side proves the key with an HMAC-SHA256 of the other's fresh challenge, labelled by who answers (so an answer cannot be played back the other way), compared in constant time; the key itself never crosses. The app answers first, so a host that finds a stale address (the app crashed, a stranger took the port) gives nothing away. Tested: the real host against the live app; a fake host was hung up on; a fake app at a stale address was refused and sent nothing.
+- **Drop the riskiest ability outright.** Raw cookies for a script were the shortest path to an account takeover and nothing the user did needed them.
+
+Left for the next pause: the agent's bridge becomes a client of the app, which carries out each request only with a ticket its own approval issued, and shows its own box for any request that did not come through the agent's tool. Code inside a sandbox can still act in tabs the user already gave that chat; closing that means running the browser tools outside the sandbox.
+
 ## Traps
 
 - **Chrome paints only the tab in front,** so `Page.captureScreenshot` on a background tab never finishes (5 s timeout, hidden and normal Chrome alike). Make the tab active for the capture, then put the old one back.

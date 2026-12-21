@@ -23,6 +23,10 @@ Chat APIs (Ollama's `/api/chat`, OpenAI-style `messages`) have one `assistant` r
 
 Test it with the transcript that failed: build the request and assert each label, so a later change to the history mapping cannot quietly undo it.
 
+## Switching the model inside one agent session (2026-12-20)
+
+The same happens without replay when an agent host keeps one session and only changes its model (ACP's `session/set_model`): the new model reads the old one's turns as its own. Asked the same question again after a switch, Muse Glimmer said "I've already built a mockup you can open": the earlier model had. To compare models, start a fresh chat; to empty the agent's memory in place, `/clear` sent as the prompt works over ACP even with the app's own notes appended after it (checked: the next answer no longer knew a word given before).
+
 ## Related
 
 The reverse direction (a resumed Claude session that never saw the local turns) needs the missed turns replayed to Claude with their authors: the same rule, store the author.

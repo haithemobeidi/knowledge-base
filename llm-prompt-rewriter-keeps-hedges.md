@@ -35,6 +35,8 @@ Light tidying (typos, sentence breaks) was faithful on all three tested: qwen4:3
 
 Honest value check: the user's messages average ~100 tokens against a ~5,200-token request, so trimming saves about 1%. The gain is clarity, not cost.
 
+**A model that cannot turn thinking off (2026-12-20).** Muse Glimmer 1.5 ignores `enable_thinking: false`; its least is `reasoning_effort: low` (none and minimal map to low). At low it kept every hedge in the same 17-message test, rewrote at about 1 s a message, and added a question mark only where the user had asked a question without one. So a rewriter list needs a thinking setting per model, recorded with the test it passed, rather than one "thinking off" switch for all.
+
 ## Pick a helper model by its exact name
 
 The Optimize button had silently stopped working first: it chose "the first installed model whose name starts with `qwen4`", written when only `qwen4:35b-a3b` existed. A later install, `qwen4-unbound` (40 GB, over the card's 32 GB), shares the prefix, and Ollama's `/api/tags` lists newest first, so every rewrite now loaded a model that spilled to the CPU, and the `catch` that swallowed the failure made it look like the button did nothing. Match helper models by exact id, give no "whatever is installed" fallback (an untested model may drop hedges), and show the reason when the call fails.

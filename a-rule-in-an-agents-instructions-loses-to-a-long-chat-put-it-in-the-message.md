@@ -29,6 +29,10 @@ In the long chat the model carried on with what it had been doing (blaming the w
 - **Make the rule conditional on the situation it is for.** Worded "if this is about something broken", it read the lesson list in the bug hunt and left it alone in three building tasks.
 - **Test it in a copy of a real long chat:** cut the user's session file just before the message, point its paths at a copy of the project, and send the same message with and without the change.
 
+## Its own name and model too (2026-12-20)
+
+Qwen Code's built-in system prompt opens with "You are Qwen Code, ... developed by Alibaba Group". A name given in its instruction file (`QWEN.md`: "Your name is Ultron") held on one model and lost on another: asked "what model are you?", Muse Glimmer said "I'm Qwen Code" and that it could not name its model (its reasoning quoted the system prompt). The instructions could not name the model either, since the user switches models mid-chat. The fix: the note the app sends with each message carries the agent's name and the model it runs on now, beside the folders open to it, in one bracketed line of about 60 tokens.
+
 ## Related
 
 - [a-window-that-opens-blank-with-no-error-is-often-a-script-that-never-stops.md](./a-window-that-opens-blank-with-no-error-is-often-a-script-that-never-stops.md): the lesson the agent needed.
