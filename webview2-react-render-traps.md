@@ -1,7 +1,7 @@
 ---
 stack: [tauri, react, webview2]
 kind: gotcha
-last_verified: 2026-12-17
+last_verified: 2026-12-20
 ---
 
 # WebView2 + React render traps — gotchas that don't exist in Chrome dev
@@ -368,6 +368,8 @@ For each match, look at every `useState` in the file. If a state variable is set
 
 **Fix:** never animate opacity on an ancestor of a `backdrop-filter` element. Move the fade onto each piece individually — the glass layer animates its *own* opacity (fine), siblings animate theirs. `transform` on the ancestor is safe (not a backdrop-root trigger); it's specifically the group-creating properties.
 
+**Same family, glass inside glass (2026-12-20):** `backdrop-filter` is itself on the spec's list of backdrop-root triggers, so a glass child of a glass parent samples only what is inside the parent, and where it hangs outside the parent's box that is nothing: the tint shows, the blur does not. A panel or chip that belongs visually to a glass nav has to be its sibling (a portal to the body, or a fixed element placed by measuring the nav), not its child. Taken from the spec's list and from an earlier fix in the same app, where a status panel was moved out of its glass nav for this; not measured again on this date.
+
 **How this bites in refactors:** the glass styles lived ON the animated element (worked); someone extracts the frost to a static child for a legitimate reason (e.g. isolating it from per-second repaints — see WebView2 rasterizer flakiness), and the pop-in regression appears only on the animated path. The refactor and the symptom look unrelated.
 
 ## Trap 12: on a desktop with two GPUs, WebView2 rendered on the discrete one
@@ -390,6 +392,22 @@ For each match, look at every `useState` in the file. If a state variable is set
 
 **How to see it at all:** styles and DevTools screenshots cannot. Read the real screen: a script that samples a 48 px patch with `CopyFromScreen` every few milliseconds, while the page's animations are paused and stepped with `currentTime`. Two cautions from running it. Alt+Tab dims the screen and looks exactly like a dip, so log the window under the point too. And the test opens a full-screen window over whatever the person is doing, so ask first and do it in one short batch.
 
+## Trap 15: with Windows HDR on, one picture's colour tag puts the whole window on the HDR route, and everything in it looks dim
+
+**Found 2026-12-20** (WebView2 / Edge 159.0.4402.72, Windows 11, an NVIDIA RTX 50-series card, Windows HDR on, a wide-gamut HDR monitor). **Symptom, in the owner's words:** "the homepage doesn't activate HDR or something, all the other pages brighten up when i go to them but home is dark". One screen of the app sat visibly dimmer than the rest; a game's page with the same backdrop art was bright.
+
+**Cause.** With HDR on, the engine draws a window through an ordinary 8-bit surface until the frame holds wide-gamut or HDR content; then the whole window goes through an HDR surface (Chromium's `screen_win.cc`: "Use HDR color spaces only when there is WCG or HDR content on the screen"). On that route ordinary content can show dimmer than every other window on the desktop, by an amount that depends on the monitor and Windows' SDR brightness slider. What counted as wide-gamut here was three small game logos: **PNG files carrying both a `gAMA` and a `cHRM` chunk**. The engine builds a colour profile from the pair (gamma 2.2 with the stated primaries) and treats the picture as not plain sRGB. One chunk alone does nothing: a `cHRM`-only logo drew bit for bit the same with and without it, which is why the game page showing that logo was bright. Files with an embedded ICC profile count too. This is common in third-party art: of 454 `logo.png` files in one Steam library cache, 306 carried the pair and 10 an ICC profile; of 3,157 JPEGs, 3,095 were untagged.
+
+**Why it is hard to find.** No screenshot sees it. The page's own capture (CDP) is normal, and a capture of the desktop (GDI `CopyFromScreen`) reads the same brightness as the page drew, on the dim screen as on the others. The one trace: on the unaffected screens the desktop capture was bit-identical to the page's capture, and on the affected one it was not (most pixels 1 to 5 levels off, concentrated where the art faded). That fingerprint needs the window uncovered, and `PrintWindow` does not give it (its differences follow how much photographic content is on screen). The page reports nothing: `matchMedia('(dynamic-range: high)')` is true on every screen. In practice it is found with the owner's eyes, one held change at a time ([test-build-change-recheck-eye-reports.md](./test-build-change-recheck-eye-reports.md) has the method and the three ways a timed sequence of toggles misled): hiding only the three logos made the screen bright.
+
+**Fix.** Tell the engine the display is sRGB, so no picture can switch the route: `--force-color-profile=srgb`. In a WebView2 host, set it through the `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` environment variable before the first webview exists. WebView2 **appends** that variable to each webview's own arguments, so the host framework's defaults stay (checked on the running process: Tauri's `--disable-features=msWebOOUI,…` was still there, beside a dev script's `--remote-debugging-port`), and every window of the app gets it from one place, which matters because windows that share a user data folder must agree on their arguments. Keep whatever is already in the variable, and leave it alone if a colour profile is already named. It can be tried with no code at all by launching the app from a shell that sets the variable, which is how it was proven before a line was written: bright with the tagged logos showing, and no visible change with HDR off. Afterwards the page reports `dynamic-range: high` false and `color-gamut` srgb.
+
+**Costs.** The app can show no HDR and no wide colour, which is right for an app whose content is standard-range anyway (decide that on purpose). On a wide-gamut monitor in SDR the app stops using the monitor's profile, so colours could look a little more saturated; none was seen here. And the switch is an engine flag, not a contract, in an engine that updates itself on users' machines: put "this screen against that one, HDR on, on an HDR monitor" in the release test, because nothing automated can see a regression.
+
+**The fallback, if the flag ever fails:** normalise pictures where the app loads them. Dropping the `gAMA` + `cHRM` pair changes a logo by 1 to 5 levels in about half its pixels, 10 of 255 at most (measured by drawing both versions off screen). Files with a real ICC profile must be converted to sRGB, never stripped blindly. It has to be done at every door a picture comes through (local files, a server, covers the user picks), and a miss is invisible to every test, which is why the flag was chosen.
+
+An earlier sighting of the same switch, seen only through a screen recording and left as a hypothesis, is in [screen-recordings-lie-about-luminance.md](./screen-recordings-lie-about-luminance.md).
+
 ## Symptoms → cause quick reference
 
 | Symptom | Likely trap |
@@ -405,6 +423,7 @@ For each match, look at every `useState` in the file. If a state variable is set
 | `getBoundingClientRect()` returns wrong rect | Trap 8 — separate mutation and measurement |
 | Polled panel updates some fields, others stay frozen | Trap 9 — interval callback misses a setter |
 | Canvas `getImageData` throws (or a caught check silently never fires) on local images | Trap 10 — asset.localhost isn't same-origin; sample via backend bytes → blob |
+| With Windows HDR on, one screen looks dim and the others brighten when you go to them; screenshots look normal | Trap 15: a colour-tagged picture (a PNG with `gAMA` + `cHRM`, or an ICC profile) put the window on the HDR route; `--force-color-profile=srgb` |
 | Frosted glass shows tint but no blur during an animation, pops in at the end | Trap 11 — ancestor opacity animation creates a backdrop root |
 | A picture fades in too dark, then jumps brighter in one frame, only in a transparent window | Trap 14: start the layer above it at `opacity: 0.01` |
 | A piece of text is missing after returning to a screen; its neighbours are there; a reload fixes it | Trap 13 — stale inherited `visibility: hidden` on a script-animated element; give its style a `var()` |

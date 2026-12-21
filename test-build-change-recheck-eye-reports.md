@@ -1,7 +1,7 @@
 ---
-stack: [process, android, compose, testing, ledger]
+stack: [process, android, compose, testing, ledger, debugging]
 kind: process
-last_verified: 2026-09-21
+last_verified: 2026-12-20
 ---
 
 # When the test build changes, re-check every open item that was reported by eye under the old build before carrying it forward
@@ -36,6 +36,26 @@ create("perf") {
 ```
 
 Costs: logs stripped by the release rules, minified crash traces (the mapping is under `build/outputs/mapping/perf/`), and about 2 minutes per install. A "grey until it loads" report that remained on perf was a different question entirely, network and cache-window (`LazyLayoutCacheWindow` ahead/behind, a bigger image memory cache), not frame time.
+
+## Finding what an eye-only bug depends on: one held change at a time (2026-12-20)
+
+Some bugs exist only on the owner's screen: here one screen of a desktop app looked dim on an HDR monitor, and no screenshot, page capture or desktop capture showed it ([webview2-react-render-traps.md](./webview2-react-render-traps.md), Trap 15). The only instrument was the owner's eyes, and the first way of using them failed three times over.
+
+**What failed: a timed sequence.** A script switched off one piece of the screen every few seconds, with a numbered label, and the owner was to say which number made it bright.
+
+- They were not watching when it ran.
+- When they were, they saw "it got bright for a second and then dark again" and could not say which step.
+- **Two wrong causes were inferred from when the flash happened.** First "the animations" (every step of that run also paused them), then "the screen captures" (every step took one). Each was a common factor of the run, not the cause, and each cost a round trip to rule out.
+
+**What worked: change ONE thing, leave it on, ask, wait.** "The motes are off and nothing else is changed. Is the screen bright or dark?" The owner answers when they look, the state is still there when they do, and a wrong candidate costs one word. Four held changes found it (the fourth: three logo images hidden).
+
+- **Order the candidates by evidence** and start with groups, then split the group that answers.
+- **Say plainly each time what is on**, including what was put back. A state left over from the last question poisons the next answer.
+- **A toggle must change nothing visible by itself.** Removing a dimming layer makes a screen brighter for the dull reason, so "it got brighter" proves nothing unless the toggle is invisible apart from the bug. Hiding three small logos qualified; removing the page's dark tint would not have.
+- **Confirm with the inverse and with the fix.** The cause was then tested the other way round (the same images shown with the suspect property removed) and the fix was tried with no code change before any was written.
+- **If the owner is away, park it.** Do not ask again until they are back; write down exactly which looks are owed.
+
+The same reasoning as this article's main rule: an observation made by eye is tied to the exact state it was made in, so hold the state still and name it.
 
 ## Related
 

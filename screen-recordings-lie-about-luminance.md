@@ -1,7 +1,7 @@
 ---
 stack: [windows, webview2, chromium, animation, debugging, screen-capture, ffmpeg]
 kind: gotcha
-last_verified: 2026-12-03
+last_verified: 2026-12-20
 ---
 
 # A screen recording can show a brightness "pop" that is not on the display
@@ -30,6 +30,8 @@ last_verified: 2026-12-03
 **Established:** the step lives in the capture, not the page. The dark-state value of the untouched shell pixels equals the surface colour's expected 8-bit value (`#171517` → ~22), i.e. captured 1:1; the bright state is the same pixels tone-mapped up. Nothing in the CSS dims or brightens the window: grep for filters/scrims found only per-element effects, and regions outside every animated container moved in lockstep with the animated ones. The user confirmed it as known recorder behaviour: *"that's the windows recording, that's not on us."*
 
 **Hypothesis, unconfirmed:** on an HDR-enabled display, Chromium/WebView2 promotes its swap chain to an HDR (FP16) surface when certain large image layers are composited, and Windows' capture path tone-maps HDR and SDR frames differently — the display shows its own consistent mapping, the recorder shows the switch. It fits every observation (the trigger is "large real-art image on screen", not "filter present": the small thumbnails carry CSS filters too and stay dark) but was never confirmed by toggling HDR off and re-recording. Say so if you cite it.
+
+**Followed up 2026-12-20, in the same app:** the switch is real, and its trigger is narrower than "a large image". The engine moves a window to its HDR surface when the frame holds a picture that is not plain sRGB, and a PNG carrying both a `gAMA` and a `cHRM` chunk counts (small game logos did it). That time the effect WAS on the display: the owner saw one screen dimmer than the others with HDR on, and no capture showed it. So a brightness step in a recording can be the recorder, as here, or a true difference the recorder renders its own way; the rule below, ask the human at the display first, settles which. The cause, the fix (`--force-color-profile=srgb`) and how it was found are Trap 15 in [webview2-react-render-traps.md](./webview2-react-render-traps.md).
 
 ## Fix — a method, not a patch
 

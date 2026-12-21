@@ -1,7 +1,7 @@
 ---
 stack: [tauri, webview2, chrome-devtools-protocol, testing]
 kind: gotcha
-last_verified: 2026-12-13
+last_verified: 2026-12-20
 ---
 
 # Stopping a CDP test's click from launching anything in a Tauri app: wrap `fetch`, not `__TAURI_INTERNALS__.invoke`
@@ -39,3 +39,25 @@ The process half: before writing a test brief that names a technique, ask the Kn
 ## Sending Tauri's own events from a test (2026-12-14)
 
 The reverse need: making the app believe the host did something a test cannot do, such as an OS file drag. `invoke('plugin:event|emit_to', { target: { kind: 'Webview', label }, event: 'tauri://drag-drop', payload: { paths, position } })` from the page reaches the app's `onDragDropEvent` handler (the label is `window.__TAURI_INTERNALS__.metadata.currentWebview.label`). It runs your handler and skips whatever Rust does on the real event; for a drop that is the asset-scope grant, so the file must already sit in an allowed folder. Details in `tauri-a-dropped-file-brings-its-path-and-its-read-grant.md`.
+
+## Faking the trigger by setting the app's own store (2026-12-20)
+
+A third need: testing a surface that only exists while something real is happening (a game running), when the real trigger must not fire. Here a "Playing now" chip had to be measured, and the real path, a game starting, also opens a recap window over the screen, starts a capture loop and tells the Rust side. Emitting the app's own event (above) would have run all of that.
+
+If the surface reads a **module store**, set the store. In a Vite dev app the page can import the very module the app uses and call its setter:
+
+```js
+// over CDP, Runtime.evaluate with awaitPromise
+import('/src/features/process-watch/activeGameState.ts')
+  .then((m) => m.setActiveGame({ appid: 489830, startedAt: Date.now() - 83 * 60000 }));
+```
+
+Every surface that reads the store reacts as in real use (the chip, Home's "Playing now", every Play button), and none of the trigger's side effects run. Twenty-one checks passed with no game launched, a window never opened, and the same trick let a check walk the clock over an hour's turn by setting a start time 59 minutes 57 seconds back.
+
+Three rules:
+
+- **Same URL, same instance, until the file is hot-edited.** After an edit the app's importers carry a `?t=` stamp and a bare-path import is a second copy that the app never sees ([tauri-multiwindow-dev-hmr-stranding.md](./tauri-multiwindow-dev-hmr-stranding.md) has the mechanism and how to read the real specifier from the served importer). Writing through the wrong copy fails silently, so check the surface reacted, or reload once first.
+- **Always clear it in a `finally`.** A probe that dies midway leaves the app believing the thing is still happening until a reload.
+- **It only reaches what reads the store.** A component fed by props from a hook's private state cannot be driven this way. That is a design reason, beyond the usual ones, for a surface to read the shared store itself: the chip was rewritten to do so before it was built, and that is what made it testable at all.
+
+What it does not prove is the trigger itself and what follows it (the window that opens when the real thing ends). That still needs one real run, or the app's own fake-trigger tool, with the owner's yes if it takes the screen.

@@ -1,7 +1,7 @@
 ---
 stack: [react, frontend, state-management, data-modelling]
 kind: pattern
-last_verified: 2026-07-27
+last_verified: 2026-12-20
 ---
 
 # State with N reset paths WILL get stuck — derive it instead
@@ -105,6 +105,19 @@ The cost is usually one extra column. The saving is every future path that would
 ## How to spot candidates in an existing codebase
 
 Grep for `useState` booleans whose setter appears in more than 2-3 distinct call sites/handlers within the same feature. That fan-out is the tell — a flag set/cleared from many places is a flag one of those places will eventually mis-handle. Check whether the same true/false shape already exists as a computable expression over other state before adding yet another explicit clear call to the newest exit path.
+
+## Same ask, two surfaces: saving the form closes the prompt (2026-12-20)
+
+A one-tap prompt ("How did your last session feel?", six chips on a game's page) and a full form (the session's own writing form, which has the same six chips in it) asked the same thing. The prompt was answered only by a feeling, so someone who wrote the session and picked none saw the prompt come back as the form left, and a tap then made a second record beside the one they had just written.
+
+The fix is this article's rule applied to a prompt: **the prompt is derived from the data, and writing the record is an answer.** "Is there an entry at or after the event the prompt is about?" closes it, whether or not the form's own picker was used. The form was the ask; asking again seconds later reads as a nag, and it happened on only one of the three ways to reach the form, so the same act ended differently depending on how the form was opened.
+
+- **Nothing about the visit is remembered.** No "asked on this visit" flag to reset on every way out, and every device agrees because they read the same rows.
+- **One visit-scoped exception, the user's own undo.** A value the user takes off stays offered until they leave, so it can be put back. That is this article's "when it doesn't apply": an explicit act is not derivable.
+- **A tap that still reaches a written record lands on it**, never beside it. With the prompt hidden this is only the click that beats the redraw, but it is the difference between one record and two.
+- **Mock the leave as an A/B walked on the real flow.** The two candidates (the prompt stays for the rest of the visit, or goes at the save) turned out to differ on one path of three; seeing that in a walkable mock is what settled it, and it reversed the designer's own first pick.
+
+**The follow-on, found the same day:** once the prompt no longer asks again, the record is the only place left to give the skipped value, so the control has to be where people look for it. A quiet pill beside an open record was there all along (12px, dashed, above the capture), and the person who had ruled it did not see it: they opened Edit, found only the text fields, and asked for the option to be there. It is now a field inside Edit as well, writing through the same rule as the pill. Do not swap the pill out while editing to avoid showing two controls: on a record with no other tags, the pill's line opened and shut above the fields and moved them under the pointer (caught in review).
 
 ---
 *Generalized from a real recurring bug (5+ patches across sessions before the structural fix) — the tracked flag was a "library view is obscured/blurred behind an open detail panel" boolean with 8 separate paths that could close the detail. Replaced with `selectedId !== null && !closing`.*
