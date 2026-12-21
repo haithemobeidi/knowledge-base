@@ -119,5 +119,13 @@ The fix is this article's rule applied to a prompt: **the prompt is derived from
 
 **The follow-on, found the same day:** once the prompt no longer asks again, the record is the only place left to give the skipped value, so the control has to be where people look for it. A quiet pill beside an open record was there all along (12px, dashed, above the capture), and the person who had ruled it did not see it: they opened Edit, found only the text fields, and asked for the option to be there. It is now a field inside Edit as well, writing through the same rule as the pill. Do not swap the pill out while editing to avoid showing two controls: on a record with no other tags, the pill's line opened and shut above the fields and moved them under the pointer (caught in review).
 
+**State the rule as when it SHOWS, not as a list of when it hides (the same day, hours later).** The prompt's condition had grown as exceptions, each ruled and built by itself: not on the visit a game's close opened, not while the form is open, not once the play is written about with no feeling. The list missed a state: the play answered with a feeling AND words, on a game with too few feelings for its chart. There the prompt doubled as the chart's stand-in, so once answered it stood for good, reading "Your last session felt X", and nothing the person could do removed it. Two rules built hours apart then fought in that state: writing with no feeling hid the prompt, and adding the feeling afterwards (through the new field inside Edit) brought it back.
+
+The owner found it with one question, "when does this go away?", and the honest answer took a table. The fix was the positive rule, in their words: it is there only while nothing is recorded, or while a feeling is all there is. One derived flag replaced the hole, and the prompt's own component lost three states that could no longer be reached.
+
+- **Two tests for any prompt:** can you say in one sentence when it shows; and can the person always make it leave by doing what it asks?
+- **A stand-in for an empty slot needs its own leaving rule.** "Until the real thing arrives" can be never.
+- **A new way to give a value must be checked against every rule that reads the value's absence.** The Edit field was measured on its own page and passed; what it did to the prompt above it was never looked at.
+
 ---
 *Generalized from a real recurring bug (5+ patches across sessions before the structural fix) — the tracked flag was a "library view is obscured/blurred behind an open detail panel" boolean with 8 separate paths that could close the detail. Replaced with `selectedId !== null && !closing`.*
