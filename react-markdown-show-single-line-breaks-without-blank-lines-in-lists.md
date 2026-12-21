@@ -18,6 +18,10 @@ The rendered tree for a loose list item is `li` → `"\n"`, `p`, `"\n"`, `p`, `"
 
 Before rendering, give each line that is followed by another non-empty line a hard break (two trailing spaces), except inside fenced code (track ``` and ~~~ opening and closing lines) and on table rows (lines starting with `|`). Measured: identical to the unfixed render everywhere except the lines meant to break. A GFM table without edge pipes still parsed, and a Windows path ending in `\` now keeps its backslash (at a line's end it was read as a hard-break marker and vanished).
 
+## The same pass keeps a Windows path's backslashes (2026-12-20)
+
+Markdown reads a backslash before ASCII punctuation as an escape and drops it, so a model writing `C:\Users\me\Documents\_notes\x.txt` in prose shows `Documents_notes`, and `C:\repo\.git\hooks` shows `repo.git`. In the same pre-render pass, outside fences and outside inline code spans, find drive-letter paths (`(?<![\w`])[A-Za-z]:\\[^\s`<>|"*]*`) and double each backslash in them that is followed by punctuation; leave an already doubled one alone (a model that writes `C:\\Users` meant one). Checked through react-markdown on eight shapes: a path in prose, a `.git` path, a bolded path, a path in a code span and in a fence (both untouched), an already doubled path, plain escapes like `\*` (still escapes), and line breaks.
+
 Cleaner by construction, if you can add a few lines: a remark plugin of your own that splits each text node at `\n` into text and `break` nodes; code is a separate node type, so fences need no tracking. (`remark-breaks` is that as a package.)
 
 ## Also

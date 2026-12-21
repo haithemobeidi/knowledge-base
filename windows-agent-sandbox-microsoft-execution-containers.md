@@ -60,6 +60,18 @@ A `readonlyPaths` entry nested inside a `readwritePaths` entry holds: changing, 
 
 **Test a sandbox with content the model cannot know.** Asked to read `https://example.com`'s title while its browser was crashing, the agent answered "Example Domain" from memory and the check passed. Serve a page on loopback whose title is a random word, and assert on that word.
 
+## One container per chat, and one home per container (2026-12-20)
+
+When the app runs one container per chat (so a new folder for one chat restarts only that chat's agent), the agent's **state folder** must be per container too. Qwen Code's `QWEN_HOME` holds every chat's transcripts (`projects/<folder>/chats/<session>.jsonl`), session files, file history and a transcript index; opened read-write in every container, it let one chat's agent read another chat's history: the app's own permission rules asked first, but the wall did not stop a script. The fix that held (checked with a model asked to `cat` the other chat's transcript and list the shared home: both `Permission denied`):
+
+- each container gets its own home beside the shared one (`homes/<chat-id>`, the id checked to be letters, digits and dashes), with settings and instructions **copied in at every start** (so one edit reaches every chat) and whole settings folders replaced, not merged;
+- a chat's history **moves** (copy, then delete the original) into its home the first time it reopens there, before the protocol's `session/load`: a copy left behind would reopen stale if the container were switched off;
+- the shared home, the app's own data and any folder **holding** them are never opened, whatever the user picks as the chat's folder or a key;
+- the container's temp and browser-output folders are per chat as well;
+- what the agent's "remember this" tool writes into its home's instructions file is merged back into the shared one at the next start, so memories stay global as before.
+
+Folders opened mid-chat ("keys") are fixed at start, like everything else: a key restarts the chat's container, `session/load` reopens the chat (5 s here, its earlier words remembered), and a closed key closes the container now when idle, else when its reply ends. A key to a folder opened for changes keeps that folder's own `.git\hooks` and `.git\config` (and its sub-projects') read only, for the reason above.
+
 ## For the app
 
 Run the whole agent inside one container rather than each command (the agent's own file tool writes from its main process). Its stdin works: with the Rust crate, `v1::spawn` plus `take_stdin()` on a ProcessContainer gives a live pipe (the README says only WSLC has one, but the process-container backend creates it in pipe mode), so a host can speak a line protocol such as ACP to the agent inside, start-up about 1.5 s. Access is fixed per run, so new folders mid-chat mean restarting the container and resuming the chat. OpenAI's Codex calls the same SDK ("mxc" mode); its other Windows mode, separate hidden local accounts created with one admin prompt, is the fallback when MXC is unavailable.
