@@ -217,6 +217,19 @@ const overshootOf = (y1: number) => {           // peak of y(t) - 1, y2 = 1
 
 Pick `maxPx` below the container's padding (8px padding → 5px, 4px → 3px) and the indicator can never leave it, whatever the distance. When the width animates on the same curve too (a segmented thumb), cap against `|Δx| + |Δwidth|`. **Measured** on the app every frame: Home to Debug now peaks 5px past Debug, inside the pill. Source: `packages/frontend/src/redesign/language/bubbleEase.ts`.
 
+## Part 5 — a wait indicator borrows the mark's own motion
+
+*Found on Playmoir (desktop, 2026-12-21): a Play button whose triangle rotated while a game launched. The owner: "it should be something related to our app, seems random". Verified in the running app over the debug port: the band's three peaks land 0.22s and 0.45s apart, and the triangle reads 0.9 on the frame of the press.*
+
+A spinner that turns a generic shape reads as borrowed in a branded app. Before designing a wait state, **grep the app for the motions its own mark already has.** Here the nav's mark had a "syncing" band (each of its three triangles 0.26 to 0.9 and back, 1.9s ease-in-out, 0.22s apart) and a "connecting" breath, and the splash had a pulse. The first draft invented a loop of its own and was thrown away as soon as the stylesheet holding those keyframes was read.
+
+- **Reuse the keyframes by name**, with a comment at both ends ("a change to one is a change to both"). Never a copy.
+- **Let each element join its loop part-way**, with a negative `animation-delay`, so the control starts on its brightest frame: for keyframes that peak at 45% of 1.9s, `animation: band 1.9s ease-in-out -0.855s infinite` starts that element exactly on its peak, and the elements that lead it get the same offset plus their stagger. A positive delay leaves each element at its resting look until its turn and then snaps it to the loop's 0%: a dip on the frame after the press.
+- **The control's own glyph becomes the mark only where that is honest.** A play triangle is the mark's front triangle; its two echoes lie under it at rest and slide out by a transform transition. The icon is never swapped for another.
+- **Motion off gets a drawn still** (Part 2's rule): the mark at its resting strengths, `animation: none`.
+- **Before comparing options in a mock, check the mock against the app.** The mock greyed the waiting button to 0.4 through a global `.btn:disabled` rule the app does not have, so every option was being judged dimmer than it would ship.
+- Getting out of the loop without a snap is its own problem: [replay-an-entrance-animation-as-a-loop.md](./replay-an-entrance-animation-as-a-loop.md), "Leaving a CSS loop without a snap".
+
 ## What NOT to do
 
 - **Don't put a back-ease on a long slide without capping it.** Its overshoot is a fraction of the distance, so the far moves fly past their container (Part 4).

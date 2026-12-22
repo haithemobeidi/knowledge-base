@@ -61,3 +61,24 @@ Three rules:
 - **It only reaches what reads the store.** A component fed by props from a hook's private state cannot be driven this way. That is a design reason, beyond the usual ones, for a surface to read the shared store itself: the chip was rewritten to do so before it was built, and that is what made it testable at all.
 
 What it does not prove is the trigger itself and what follows it (the window that opens when the real thing ends). That still needs one real run, or the app's own fake-trigger tool, with the owner's yes if it takes the screen.
+
+## Or skip the IPC altogether: set the component's state (2026-12-21)
+
+*Found on Playmoir (desktop): a Play button that opens `steam://` and then waits up to 15s for the game. The probe had to see the waiting state and its give-up without launching anything.*
+
+When the press itself is the danger, do not press, and do not stub. `Object.getOwnPropertyDescriptor(window.__TAURI_INTERNALS__, name)` reports `invoke`, `ipc` and `postMessage` all non-writable and non-configurable, and a `fetch` wrapper that answers wrongly makes Tauri fall back to the other channel, which fires the real call. Set the state the press would have set, through React's own bookkeeping:
+
+```js
+const k = Object.keys(el).find((x) => x.startsWith('__reactFiber$'));   // el: the button's DOM node
+let f = el[k];
+while (f && !(f.type && f.type.name === 'PlayButton')) f = f.return;     // up to the component, by name
+let h = f.memoizedState;                                                 // its hooks, in order
+while (h && !(typeof h.memoizedState === 'boolean' && h.queue?.dispatch)) h = h.next;
+h.queue.dispatch(true);
+```
+
+- **Pick the hook by the type and value of its state** (a boolean; a string from a known set), not by its position: a hook added later moves it.
+- The component's own effects then run for real. Here its 15-second timer fired and the give-up was measured frame by frame.
+- It also reaches a state that sits behind credentials: a sign-in page's "offer" and "waiting" views were shown on a signed-in machine by dispatching `'idle'` and `'waiting'`, read, and put back in a `finally`.
+- **Dev builds only**: component names and the fiber key survive there.
+- **Say what was not exercised.** The press handler never ran, so a guard inside it ("a second press does nothing") is read in the code, not tested. Write that sentence in the report.

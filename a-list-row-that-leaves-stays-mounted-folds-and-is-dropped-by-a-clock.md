@@ -1,5 +1,5 @@
 ---
-stack: [react, css, lists, motion]
+stack: [react, css, lists, pages, motion]
 kind: technique
 last_verified: 2026-12-16
 ---
@@ -21,6 +21,38 @@ Built on Playmoir's "Recently deleted" list (2026-12-16) and proven in the runni
 ## The trap
 
 A grid's implicit column is `auto`, so a child with `white-space: nowrap` sets its width. One long title pushed every folding row past the card's edge. `grid-template-columns: minmax(0, 1fr)` on the collapsing grid stops it, and the ellipsis works again.
+
+## Whole pages: the last-commit snapshot (2026-12-22)
+
+*Found on Playmoir (desktop, a first run's pages): one page at a time, each arriving as the last leaves, no animation library. Measured over the debug port: two pages in the DOM for about 500ms after a change, then one; a header drawn outside the wrapper never moved.*
+
+The same recipe when the thing leaving is everything a component draws, so there is no list to keep it in. A wrapper keyed on a page id holds the previous commit's children:
+
+```tsx
+function Turn({ id, children }) {
+  const [shown, setShown] = useState(id);
+  const [gone, setGone] = useState(null);                     // { id, node }
+  const last = useRef(children);
+  if (shown !== id) { setGone({ id: shown, node: last.current }); setShown(id); }
+  useLayoutEffect(() => { last.current = children; });        // what the last commit drew
+  useEffect(() => {
+    if (!gone) return;
+    const t = setTimeout(() => setGone(null), 500);            // a clock, not transitionend
+    return () => clearTimeout(t);
+  }, [gone]);
+  return <>
+    {gone && <div key={gone.id} className="page is-out" inert>{gone.node}</div>}
+    <div key={id} className="page">{children}</div>
+  </>;
+}
+```
+
+- In the render that first sees a new `id`, `children` is already the new page; only the ref still has the old one. Reading a ref during render is deliberate here, and a lint rule for it will complain: say so in a comment.
+- The keys keep the leaving page's DOM and its components' state: its div is the same keyed node, now drawing the snapshot.
+- **Arrival is the stylesheet's**: `@starting-style { .page { opacity: 0; translate: 0 14px; } }`. No class to flip in.
+- **Hold the state the id depends on above the wrapper.** A page that owns a hook whose state should turn the page (a sign-in going from its offer to its wait) changes its content in place one commit before anything can turn. The hook moved up to the host and the id became `signin:<state>`.
+- A change that should not turn the page stays out of the id: a wait going stale after 30 seconds changed its words in place, so its Cancel button kept the keyboard's focus.
+- Two changes inside the 500ms drop the first leaving page at once. Left as it is: not met in ordinary use.
 
 ## Related
 
