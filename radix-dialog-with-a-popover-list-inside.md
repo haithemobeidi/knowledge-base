@@ -1,7 +1,7 @@
 ---
 stack: [react, radix-ui, cmdk, css, web]
 kind: gotcha
-last_verified: 2026-12-15
+last_verified: 2026-12-22
 ---
 
 # A searchable list inside a Radix dialog: the wheel is cancelled, the layers compete, and the exit needs keyframes
@@ -50,6 +50,22 @@ onOpenAutoFocus={() => {
 ```
 
 cmdk 1.x keeps the case of item values (older versions lowercased them); still use the loop's own variable in `onSelect`, not the string cmdk hands back.
+
+## 5. The dialog holds the focus, not the keyboard
+
+*Added 2026-12-22, Playmoir desktop: a dialog that asks a question at the app's start, and cannot be dismissed.*
+
+**Keys still reach the page behind.** Radix traps focus inside the dialog, but a key pressed there still bubbles to `window`, where screens keep their shortcuts: Ctrl+K opened the search *under* an open dialog and left it there after the dialog closed. Stop every key at the content, not only Escape:
+
+```tsx
+<Dialog.Content onEscapeKeyDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+```
+
+React's `stopPropagation` ends the native event at the portal's container, so `window` never sees it. Radix's own Escape handling listens in the capture phase and still works. A tester found it by typing a shortcut with the dialog open; no click test would.
+
+**A dialog that opens by itself rings its first button.** Focus moved by code when nothing was focused before matches `:focus-visible`, so at the app's start the first button wears the focus ring; the same dialog opened by a mouse click shows none. For two answers meant to weigh the same, that ring makes one of them the default. Start the focus on a non-interactive wrapper (`tabIndex={-1}`, the dialog's own words) through `onOpenAutoFocus`, and switch its ring off with the same selector strength as the app's ring rule (see "A focus ring drawn twice" below). Tab's first stop is then the first answer.
+
+**A covered dialog is still the modal one.** A full-window layer with a higher z-index drawn over an open dialog hides it, and the dialog goes on taking the keyboard and the clicks: its hidden buttons answer at their old positions. Anything that opens by itself (a second dialog, a takeover) first checks that no dialog role is open: `[...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some((el) => !el.closest('[inert]'))`. The `inert` test matters in an app that keeps its closed sheets mounted.
 
 ## Also from this dialog
 
