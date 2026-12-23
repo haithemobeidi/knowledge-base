@@ -1,7 +1,7 @@
 ---
 stack: [css, animation, process, any]
 kind: pattern
-last_verified: 2026-11-29
+last_verified: 2026-12-23
 ---
 
 # A motion mock harness: speed multiplier, replay, reduced-motion preview and variant toggles in plain HTML
@@ -37,6 +37,8 @@ Scroll reveals (`IntersectionObserver` adding `.in` once) need the class strippe
 - **A typewriter must keep inline markup.** Slice the HTML by visible characters, keep tags whole and close any open ones, so highlighted words (`<em>`) stay highlighted while typing. Count an entity (`&quot;`) as one character.
 - **Measure hidden variants when shown.** Anything sized from layout (sideways-scroll travel) reads 0 while its variant is `display: none`; re-measure on every toggle.
 - **Syntax-check, then hand over.** `node --check` on the script and a check that every image path exists are the builder's gates; the look is the reviewer's.
+- **A replay by class only restarts what that class NAMES** (2026-12-23). A variant rule that sets `animation-name` by itself (`.btn.is-ghost .tick { animation-name: ghost }`) keeps naming the animation after the play class is removed, so the browser keeps a zero-length, finished `ghost` animation; putting the play class back only changes its duration and delay, and a finished animation is not started again. A headless check that froze the clock found one animation where three were expected, on one variant only. Scope every variant's names under the play class too (`.btn.is-ticked.is-ghost .tick`), so removing it removes all of them. The real flow never showed it, because there the element was new each time.
+- **A fade on a fast-out curve is over before it is seen.** On `cubic-bezier(0.22, 1, 0.36, 1)` a 400 ms exit measured 4% opacity at its half-way point. That is fine for something meant to slip away and wrong for something meant to be watched leaving: freeze the clock at a few moments (`getAnimations()`, `pause()`, `currentTime`) and read the numbers before arguing about the duration.
 
 ## A review shortcut must force the state it is named for
 
