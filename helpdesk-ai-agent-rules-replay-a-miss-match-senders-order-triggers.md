@@ -1,7 +1,7 @@
 ---
 stack: [zendesk, intercom, fin, customer-support, llm-agents]
 kind: gotcha
-last_verified: 2026-12-17
+last_verified: 2026-12-23
 ---
 
 # Helpdesk AI agent rules: replay a miss in the vendor's preview, match the people who actually write in, and order word-list triggers
@@ -39,6 +39,10 @@ last_verified: 2026-12-17
 - "I didn't have a chance to check, but it worked": a negative word in an unrelated clause blocked the solve.
 - A reopen-cleaner trigger that strips state tags ran before the "confirmed fixed" trigger in the same cycle and removed the tag it needed, so the solve never fired. Zendesk runs triggers top to bottom, so the fix was moving the solve trigger above the cleaner. Untested until a real reopen comes through; read that ticket's audit when it does.
 - Wording rules need both kinds of test message: the plain ones that should solve and the mixed ones that shouldn't.
+
+## The agent's own follow-up can fire after a person solves the ticket
+
+Fin's built-in follow-up went out about 20 hours after its last reply although a person had solved the ticket by hand the afternoon before. Seen on three tickets in all (two in November, one in December). It runs on the vendor's timer, not on the helpdesk's status. Give any rule that reacts to the agent's messages a "status less than Solved" condition, or that late follow-up can move a finished ticket back to Pending; with the condition in place, the ticket stayed Solved.
 
 ## Related
 
