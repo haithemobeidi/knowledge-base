@@ -1,7 +1,7 @@
 ---
 stack: [windows, security, sandbox, agents, node, rust]
 kind: technique
-last_verified: 2026-12-19
+last_verified: 2026-12-22
 ---
 
 # Microsoft Execution Containers can sandbox a Node coding agent where a restricted token cannot
@@ -55,6 +55,10 @@ The other way round works too: a server inside the container is reachable from t
 ## Keep parts of an open folder read only
 
 A `readonlyPaths` entry nested inside a `readwritePaths` entry holds: changing, creating, deleting and renaming in it are all refused, reading works. So the container can open a whole projects folder and still protect what the user runs outside it: the sandbox's own code (the app, its browser extension), and every project's `.git\hooks` and `.git\config`, which git runs silently the next time the user commits outside. Make the agent's permission-rules file read only too.
+
+**Read-only hooks are not enough for git (2026-12-22, both proven in a real container).** The agent can write a `.git/commondir` file, which makes git take its hooks and settings from another folder, or rename `.git` away and put its own in place. Either runs a planted hook at the user's next commit. Refuse the creation of `commondir`, and hold each open project's `.git` in place while the container is up. A worktree needs its main repository open too: grant it only when that repository names the worktree back.
+
+**Watching instead of locking.** Files that run by themselves (`.claude`, `.githooks`, what git runs) can stay writable if the app remembers them before each reply and compares afterwards, and again while a leftover program still runs. Compare with the state before the reply: a box that shows only the approved edit's own lines hides a line a script planted earlier. Undo has to close every container that can write there first. A lock is simpler and stronger; watching is for when the agent must be able to edit those files.
 
 `available_tools_policy()` (the SDK's tool-folder finder) is a starting point, not a policy: on one PC it returned the user's PowerShell history folder **read-write** and reached into OneDrive and Tailscale. Keep only its read-only list, drop any drive root or the home folder, and add what it misses.
 

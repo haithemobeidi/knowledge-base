@@ -1,7 +1,7 @@
 ---
 stack: [claude-code, cli, llm]
 kind: gotcha
-last_verified: 2026-12-13
+last_verified: 2026-12-23
 ---
 
 # The `claude` CLI run by your app loads the user's whole Claude Code setup: make it lean with flags
@@ -38,5 +38,14 @@ Run `claude --print --verbose --output-format stream-json --no-session-persisten
 - the `result` event's `usage` gives the starting context: `input_tokens + cache_creation_input_tokens + cache_read_input_tokens` for a one-request answer.
 
 To prove what is **in context**, ask "does your context contain <phrase>? YES or NO" with `--tools ""`. With tools on, the model may go and read the file, answer YES, and the usage triples (three requests): that proves nothing about what loaded.
+
+## Approvals without an adapter or the SDK (2026-12-22, CLI 2.1.355)
+
+- `--permission-prompt-tool stdio` sends each permission question over the same stream-json pipe, so the app can show its own box and answer. It replaces `--dangerously-skip-permissions`.
+- Put your `ask` rules in with `--settings`: they outrank a project's own "always allow" rules and its `bypassPermissions` (proven with a project that set both).
+- `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`: background work outlives the channel it asks through once the first result is in. The cost: Claude can't leave a server running.
+- `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1`: every command starts in the project folder. Without it a `cd` in one call carries over to the next, and a gate that judges each command from the project folder looks at the wrong files (tested 2026-12-23: `cd sub`, then `rm same.txt`, took the top folder's file).
+
+What the gate itself must watch for: `an-agents-approval-gate-fails-at-its-edges-not-its-rules.md`.
 
 Organization-managed plugins stay loaded whatever the flags; they are small.

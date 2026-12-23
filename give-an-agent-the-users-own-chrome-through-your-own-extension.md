@@ -1,7 +1,7 @@
 ---
 stack: [chrome-extension, mv3, playwright, mcp, cdp, agents]
 kind: technique
-last_verified: 2026-12-16
+last_verified: 2026-12-22
 ---
 
 # Give an agent the user's own Chrome with a small extension of your own and Playwright's tab control
@@ -39,14 +39,16 @@ The fix that held (LLM Hub, pause A, 2026-12-21):
 - **A mutual proof between the host and the app.** The app writes its ephemeral loopback address and a fresh key to a file only it and the host can read (not inside any agent sandbox). Each side proves the key with an HMAC-SHA256 of the other's fresh challenge, labelled by who answers (so an answer cannot be played back the other way), compared in constant time; the key itself never crosses. The app answers first, so a host that finds a stale address (the app crashed, a stranger took the port) gives nothing away. Tested: the real host against the live app; a fake host was hung up on; a fake app at a stale address was refused and sent nothing.
 - **Drop the riskiest ability outright.** Raw cookies for a script were the shortest path to an account takeover and nothing the user did needed them.
 
-Left for the next pause: the agent's bridge becomes a client of the app, which carries out each request only with a ticket its own approval issued, and shows its own box for any request that did not come through the agent's tool. Code inside a sandbox can still act in tabs the user already gave that chat; closing that means running the browser tools outside the sandbox.
+**Done since (2026-12-22):** the agent's bridge is a client of the app, and the browser tools run in a second sandbox that opens no project. The agent's own sandbox holds only a thin line to the app, which lets a call through with a ticket for exactly that tool and those arguments, left by an approved step, used once, and dead when the reply ends (not by a clock: a whole batch waits until every box in it is answered).
+
+**Blocking the cookie commands is not enough.** The network reports carry them too: `Network.requestWillBeSentExtraInfo` and `Network.responseReceivedExtraInfo` hold the raw `Cookie` and `Set-Cookie` headers. Strip those headers from every event you pass on.
 
 ## Traps
 
 - **Chrome paints only the tab in front,** so `Page.captureScreenshot` on a background tab never finishes (5 s timeout, hidden and normal Chrome alike). Make the tab active for the capture, then put the old one back.
 - **A resting MV3 worker finds your program late.** Alarms fire every 30 s at best; also look on `tabs.onActivated`. Probe with `fetch` first: a refused WebSocket shows up as an extension error. Once connected, a ping every 20 s keeps the worker awake.
 - **Approve the address, not the tab number.** The user agrees to a URL; check that the tab is still there when you take it.
-- **Testing:** load the unpacked extension into a scratch profile with `--remote-debugging-pipe --enable-unsafe-extension-debugging` and `Extensions.loadUnpacked`. It works in `--headless=new` too, so no window appears.
+- **Testing:** load the unpacked extension into a scratch profile with `--remote-debugging-pipe --enable-unsafe-extension-debugging` and `Extensions.loadUnpacked`. It works in `--headless=new` too, so no window appears. Build the test copy with a Native Messaging host name of its own: Chrome on Windows finds hosts only in the registry, never in the scratch profile, so a shared name would repoint the user's real extension. Remove the key at exit.
 - **The user's profile is signed in everywhere, and page text can try to steer the model.** Ask for each tab, and ask every time for cookies, scripts and uploads. Chrome's "started debugging this browser" bar cannot be hidden.
 
 Related: `host-a-coding-agent-in-your-app-over-acp.md`, `claude-in-chrome-traps.md`, `mv3-service-worker-fetch-bridge.md`.
