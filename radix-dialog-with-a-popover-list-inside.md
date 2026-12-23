@@ -1,7 +1,7 @@
 ---
 stack: [react, radix-ui, cmdk, css, web]
 kind: gotcha
-last_verified: 2026-12-22
+last_verified: 2026-12-23
 ---
 
 # A searchable list inside a Radix dialog: the wheel is cancelled, the layers compete, and the exit needs keyframes
@@ -54,6 +54,10 @@ cmdk 1.x keeps the case of item values (older versions lowercased them); still u
 ## 5. The dialog holds the focus, not the keyboard
 
 *Added 2026-12-22, Playmoir desktop: a dialog that asks a question at the app's start, and cannot be dismissed.*
+
+**The first button gets the keyboard, and a second Enter presses it.** A dialog opened by Enter on a row's button ("Open" on a running job) lands the focus on its first focusable control. If that is Stop, Delete or Cancel-the-job, the person who held Enter a moment too long has just done it. Point onOpenAutoFocus at the safe control (.preventDefault(), then focus Hide or Close), whatever order the buttons are drawn in.
+
+**One dialog taking another's place must not cross-fade** (two overlays at half strength are lighter than one): the handover that fixes it is in [crossfade-luminance-gap-and-view-transitions.md](./crossfade-luminance-gap-and-view-transitions.md) → "One dialog taking another's place".
 
 **Keys still reach the page behind.** Radix traps focus inside the dialog, but a key pressed there still bubbles to `window`, where screens keep their shortcuts: Ctrl+K opened the search *under* an open dialog and left it there after the dialog closed. Stop every key at the content, not only Escape:
 

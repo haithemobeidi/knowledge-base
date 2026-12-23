@@ -1,7 +1,7 @@
 ---
 stack: [css, react, animation, web-platform]
 kind: gotcha
-last_verified: 2026-12-20
+last_verified: 2026-12-22
 ---
 
 # A cross-fade "flash" is a luminance gap, not a visibility problem
@@ -125,6 +125,18 @@ The luminance gap above is two layers adding up to LESS than full coverage. The 
 **Fix:** put the opacity (and any blur) on ONE container and keep the children solid. The new child covering the old one then cannot add light, because the container applies the 0.5 once to the already-composited result. The same applies to any glow, scrim or tint that changes its source.
 
 **Check:** the sum rule works both ways. Write down the alphas of every layer present at the midpoint; if the stacked result is not the resting value, the change will pulse.
+
+## One dialog taking another's place is the same gap (Radix, 2026-12-22)
+
+Close dialog A and open dialog B in the same tick (a paywall whose link opens a second dialog) and each brings its own overlay: A's fades out while B's fades in. Two 72% smokes at half strength cover `1 − (1 − 0.36)² = 59%`, not 72%, so the page behind lightens for a moment, and the two glass sheets go see-through together. It reads as a blink between two dialogs.
+
+The fix that measured steady (Playmoir desktop, `redesign/language/Dialog.tsx`: one overlay on every frame and the wash at 72% throughout, over 105 frames) is a **handover**, declared by the caller on both dialogs:
+
+- **The one leaving** gets `animation: none` on `[data-state='closed']`, for both its overlay and its content. Radix's `Presence` keeps a closing element mounted only while a CSS animation runs, so with none it unmounts at once.
+- **The one arriving** gets `animation: none` on its overlay (the smoke is simply there) and only the pop, with no opacity keyframe, on its content.
+- Scope the arriving rule with `:not([data-state='closed'])`, so the same dialog still fades normally when it later closes on its own.
+
+Measure it; the eye cannot tell 59% from 72% for one frame, only that something flickered. An in-page `requestAnimationFrame` loop that records, per frame, every overlay's computed opacity and the most opaque sheet gives the answer as numbers, and the same loop is the regression check afterwards. The Radix-side traps of a layer inside a dialog are in [radix-dialog-with-a-popover-list-inside.md](./radix-dialog-with-a-popover-list-inside.md).
 
 ## The meta-lesson
 

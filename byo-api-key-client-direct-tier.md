@@ -1,7 +1,7 @@
 ---
 stack: [tauri, desktop, rust, api-integration, monetization]
 kind: pattern
-last_verified: 2026-08-01
+last_verified: 2026-12-22
 ---
 
 # BYO API key as a free tier: call the third-party API from native code, never from webview JS
@@ -50,6 +50,17 @@ A free BYO key usually has the vendor's own free-tier rate limit, materially tig
 When "client-direct" crosses a LANGUAGE boundary (native Rust calling an LLM directly vs. your JS server doing the same), there's no shared-source mechanism available — unlike same-language duplication, which should get an automated drift-guard script (see `n-copies-of-truth-drift-guard.md`). Port the prompt/logic **verbatim** and accept the duplication deliberately, but leave an explicit pointer comment at **both** copies naming the sibling file and stating "keep in sync." This is weaker than a script — nothing fails a build if they drift — but it's the correct minimum for a boundary a script genuinely can't reach cheaply. Record the acceptance as a locked decision, not an open TODO, so a later DRY audit doesn't flag it as an unaddressed finding.
 
 **The pointer comments are necessary and still not sufficient, and this bit us.** They keep the copies matching *in the repo*. They say nothing about whether both copies are **live** — and a cross-language pair almost by definition ships through two different release mechanics (the native copy compiles into the app binary, the server copy needs a deploy). Patch both in one commit, follow the practice exactly, and production can still run one old copy for as long as nobody deploys. Worse, the split usually follows the entitlement fork described above, so the stale copy only affects *one tier* — and whichever tier your dev account is on decides whether you ever see it. See the "lockstep sub-variant" in [`n-copies-of-truth-drift-guard.md`](./n-copies-of-truth-drift-guard.md) for the incident and the timestamp check that catches it.
+
+## The provider's terms come with the key, and the words where the key is entered must carry them (2026-12-22)
+A BYO path is sold in the app's own words ("free", "your notes go straight to Google"), but what happens to the user's content is decided by the provider's terms for the tier their key is on. Playmoir's own-key dialog said "Free, unlimited AI" and that notes "go straight from your PC to Google". Reading Google's Gemini API terms at the source (effective 2026-03-23, re-read 2026-12-22) turned up five things the dialog did not say:
+
+- **Free-tier content is used and may be read.** On unpaid keys Google uses what is sent to improve its products, and human reviewers may read it. That is a different promise from "your notes go to Google", and the paid tier does not carry it.
+- **"Unlimited" is false, and so is any minute estimate.** A free key has per-day caps the provider does not publish for every model; the real number is only visible in the key owner's own console. A bulk job on a free key runs "at the pace Google gives your key": promise no minutes and never the word unlimited.
+- **Regions.** "You may use only Paid Services when making API Clients available to users in the EEA, Switzerland, or the UK." A free-key path offered to those users is against the terms as written.
+- **Audience.** The API is described as "not for consumer use", and the client must not be "likely to be accessed" by under-18s.
+- **None of this is in the client's code**, so no grep finds it.
+
+Before shipping a BYO path: read the provider's terms page for data use, regions, audience and age; put the data-use sentence **in the dialog where the key is pasted**, not only in the privacy policy; drop every "unlimited"; give no time estimate for bulk work on a free key; and record the open questions (regions, audience) as a decision for the owner rather than quietly shipping. The sibling check for the paid side of the same dialog is [a-privacy-line-with-an-absolute-is-a-claim-to-check-against-what-the-app-sends.md](./a-privacy-line-with-an-absolute-is-a-claim-to-check-against-what-the-app-sends.md) → "A paywall's absolutes".
 
 ## Related
 - [`n-copies-of-truth-drift-guard.md`](./n-copies-of-truth-drift-guard.md) — the general "must stay in lockstep" problem; this lesson's cross-language duplication is the one case where the guard-script fix isn't available and a documented exception is the right call.
