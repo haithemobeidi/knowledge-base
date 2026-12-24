@@ -76,6 +76,10 @@ The first version answered "yes" when the feature's button was on screen and not
 
 Once a result has been checked by eye, keep it. Rerun only the rows a fix touched (a single-row test mode, with the result patched into the saved run), not the whole role.
 
+## `innerText` reads what CSS drew, not what the code says
+
+`innerText` applies `text-transform`: a button written as `Monthly` under `text-transform: uppercase` reads `MONTHLY`, and a check for `/Monthly/` fails on a screen that is right. Use `/monthly/i` when the check is about the words, or `textContent` when hidden text may count too. Seen 2026-12-24 (Playmoir): 20 of 21 checks passed and the one miss was this; a screenshot settled it in one look, so take one beside every text check.
+
 ## Getting the script into the page
 
 A bookmarklet works and needs nothing installed. Once the script grew to about 75 KB, dragging the link to the bookmarks bar became unreliable, so the setup page also offers the code to copy and paste as a new bookmark's URL. When an agent drives the browser, load the file through a file input instead of retyping it ([[claude-in-chrome-traps]]). Give the script a test hook (`checker.test("<row text>")`) so one wrong row can be rerun alone.
