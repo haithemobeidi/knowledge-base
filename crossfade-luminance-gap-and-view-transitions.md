@@ -1,7 +1,7 @@
 ---
 stack: [css, react, animation, web-platform]
 kind: gotcha
-last_verified: 2026-12-22
+last_verified: 2026-12-25
 ---
 
 # A cross-fade "flash" is a luminance gap, not a visibility problem
@@ -161,6 +161,12 @@ Fix B's "incoming on top, outgoing held underneath" has a trap when the incoming
 Playmoir's game page (2026-12-14): a row above the composer sheet was hidden while the sheet was open. The sheet closes in two parts: about 160 ms in, the page's own content comes back under the retracting sheet (one state flag, set on a timer); about a second in, the sheet is gone and an `onClosed` callback fires. The row's visibility was tied to "a sheet is open", which only turns false in `onClosed`, so the row appeared about 850 ms after everything else: "the rest of the page is loaded already as the form is retracting but the row pops back in after". Measured after the fix with a per-frame sampler started just before Esc (four runs, two pages): the content and the row back in the same frame, 177 to 192 ms in, and the sheet gone at about 1,030 ms, which is when the row used to appear.
 
 It is the late second event again, made by wiring rather than by loading. The fix was not a fade: the row now reads the SAME flag the content does ("the sheet has the page", false once the content is back), so there is one event. When something is put away for an animated surface, find the state that brings the rest of the page back and reuse it; the animation's end callback is for cleanup, never for showing things.
+
+### The same rule when a shape shrinks back into its button (2026-12-25)
+
+Playmoir's composer shrinks into the button that opened it: 600 ms on a strong ease-out, `cubic-bezier(0.22, 1, 0.36, 1)`, then the real button is shown and the shape fades. Recorded per frame, the shape was within 6 px of the button about 440 ms in, and the button came back only when the animation ended: an empty, button-sized pill stood still for about 180 ms. The founder saw "a little pause ... an extra frame". A strong ease-out is all but over long before its duration is.
+
+Show the real element during the settle, on a timer (here at 60% of the travel, the shape 9 to 15 px off and fading over it), and leave the animation's end for removal. To find the moment, log both boxes each frame and compare "shape is button-sized" with "button is visible"; the gap between them is the pause. Measured after the change: no empty wait. The feel is still a judgement by eye.
 
 ## Clicks during a view transition go to the root, and CSS cannot give them back
 
