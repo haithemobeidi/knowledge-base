@@ -1,7 +1,7 @@
 ---
 stack: [process, multi-agent, testing, chrome-devtools-protocol]
 kind: gotcha
-last_verified: 2026-12-20
+last_verified: 2026-12-25
 ---
 
 # When AI sessions share one running dev app, the app is shared state like the git index
@@ -68,3 +68,6 @@ LLM Hub: a session drove the owner's visible app over its debug port to prove th
 - [git-commit-pathspec-takes-the-working-tree.md](./git-commit-pathspec-takes-the-working-tree.md): the shared index half of the same setting.
 - [parallel-writers-minting-ids-collide.md](./parallel-writers-minting-ids-collide.md): shared ledger IDs.
 - [negative-control-before-trusting-a-probe.md](./negative-control-before-trusting-a-probe.md): why a disturbed run is not a verdict.
+
+## A test that writes uses a made-up record (2026-12-25)
+A session checked a new "Finished" switch on a real game and the switch, built from a mock's line, also cleared that game's reminder. The owner's own reminder was gone, and it read to them as "the sync is broken". "The data is expendable" covers what a test adds; it does not cover quietly changing the state somebody is living with. Create a throwaway record and flip, edit and delete that one. And before building a line of a mock that REMOVES something of the user's, check it against what the shipped app does: the shipped rule was to hide the reminder, never clear it.
