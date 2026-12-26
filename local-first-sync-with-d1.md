@@ -1,7 +1,7 @@
 ---
 stack: [cloudflare-worker, d1, sqlite, tauri, android, kotlin]
 kind: architecture
-last_verified: 2026-12-07
+last_verified: 2026-12-26
 ---
 
 # Local-First Sync to Cloudflare D1 — Patterns that survived contact with reality
@@ -436,6 +436,21 @@ clobbered writes revert wholesale and then reappear on the next push.
 Seen with off-the-shelf sync (PowerSync, a local replica mirrored into the app's own SQLite by a watch), Playmoir 2026-12-07. A synced field set and then undone within half a second ("let this game go", then Undo) was overwritten about 3 seconds later: the stream delivered the server's copy from after the first write but before the undo, the down-mirror wrote it over the local undo, and the right value only arrived about 26 seconds later. The cloud was correct throughout; only the device's copy was stale. A 50 ms poll of the local value, recording each change with its time, is what showed exactly when the flip came and from where.
 
 The fix is the same shape as Pattern 14's replay, scoped to the rows the user just touched: mark the row as pending when it is written locally, and have the down-mirror keep the local value for that column while the mark holds (`CASE WHEN id IN (pending) THEN local ELSE incoming END`, and the same in the "has it changed" comparison). Release the mark by time: long enough to outlive the stream's lag (60 s covered a 3 s stale echo and a 26 s correction), short enough that a change made on another device lands at the next delivery after it. Never use "newer updated_at wins": the mirror itself stamps `updated_at` on every write, so local would look newer forever.
+
+## Pattern 16: When sync is paid, every read that asks the server is wrong for a free account
+
+Pattern 14 covers the synced lists. The reads people forget are the ones that go to the server on purpose, because "only the server has everything". For an account the server refuses writes from (no subscription, or a lapsed one), its queue never drains, so the server never has everything, and nothing fails. Found 2026-12-25 on Playmoir's Android client, by comparing it with the desktop, which reads its own database:
+
+- **Export** was built from the server's copy: the zip left out every word written on the phone and reported success.
+- **Recently Deleted** listed the server's tombstones: a delete promised 30 days and was never listed, and nothing local ever purged it after them.
+- **Attachments** were drawn from the server's list of rows: photos and recordings were saved on disk and never shown.
+- **"Clear this phone"** promised that syncing would bring everything back.
+
+The fix was one function, `overlay(serverRows, queuedOps)`: a PUT adds or replaces the row, a PATCH merges into a row that exists, a non-null `deleted_at` takes it out. Export, restore's "what is already there" check and the attachment list all read through it. Signed out or offline, the local cache is the base instead of the server. Deleting for good removes the row's queued writes as well as the row, or the words stay in the queue file.
+
+Two traps beside it: a restore must NOT fall back to the local copy when the server is unreachable (it would send old rows over newer ones), and restored rows must carry their own edit time, not the time of the restore.
+
+**The test that finds these:** a fresh install that never signs in. Write, attach, export and open the zip, delete, restore, delete for good, export again. A signed-in developer account passes every one of them.
 
 ## What NOT to do
 
