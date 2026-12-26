@@ -1,7 +1,7 @@
 ---
 stack: [android, compose, foldables, tablets]
 kind: platform-change
-last_verified: 2026-12-01
+last_verified: 2026-12-25
 ---
 
 # From Android 16, a phone-only layout can't stay phone-shaped on a tablet or an opened foldable; plan wide layouts before you target API 37
@@ -26,3 +26,8 @@ Sources: [Android Developers Blog, "Orientation and resizability changes in Andr
 2. **Use the width rather than stretching the phone screen.** A navigation rail replaces the bottom bar; grids flow with fixed item widths (`GridCells.Adaptive`) so more items fit instead of each one growing; list and detail sit side by side; bottom sheets cap their width and full-screen editors become dialogs (Material's large-screen behaviour). If the app also has a desktop version, its layouts are usually the right starting point for the wide case.
 3. **Test the widths you don't own** on the emulator's foldable and tablet profiles, and resize the window, rather than trusting the one foldable on the desk.
 4. **Bump the target deliberately:** read the new level's behaviour-change page, then test closed and opened. Don't flip `targetSdk` on its own as a one-line change.
+
+## Two traps on a real foldable (Pixel 10 Pro Fold, 2026-12-25)
+
+- **Split screen draws a handle over your page and does not always report it.** Each app in a split gets a small drag handle at the top of its window. The window has no status bar, so `WindowInsets.statusBars` is about 0, and `captionBar` was not reported either: content that starts at the inset sat under the handle, reported as "can't see it, because of the line on Android". Take the larger of the two insets, and when it is near zero (under 16 dp) start at a floor instead; 44 dp cleared it. Put that in one helper that every page uses.
+- **`adb shell cmd device_state state 2` makes a closed Fold act opened, and turns off the cover screen its owner is looking at.** It holds until `cmd device_state state reset` or a real fold. It is good for seeing the opened layout without touching the phone, but only while nobody is using it. Reset it in the same short command: at the end of a long script it stays forced for as long as the script takes, or for good if the script stops. A real fold can also cancel it mid-run, which restarts the screen under your taps.

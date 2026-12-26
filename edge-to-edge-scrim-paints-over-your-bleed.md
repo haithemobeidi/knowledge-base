@@ -1,7 +1,7 @@
 ---
 stack: [android, kotlin, jetpack-compose]
 kind: gotcha
-last_verified: 2026-08-11
+last_verified: 2026-12-25
 ---
 
 # Edge-to-edge that never shows — the window IS drawing under the bar, and your own scrim is painting over it
@@ -37,6 +37,10 @@ enableEdgeToEdge(
 ```
 
 Screens that should NOT bleed simply keep their own `statusBarsPadding()` and show the window background there — a transparent bar costs them nothing.
+
+## A Compose `Dialog` has a window of its own, and its transparent bars can still be black
+
+A full-height `Dialog` (a sheet or a side pane) showed black bands behind both bars although its status and navigation bar colours had been set to transparent (Playmoir Android, 2026-12-25). Colours alone did nothing, because the dialog's window lacked `FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS`: without it the window does not draw its own bar backgrounds, so there is nothing for the colour to apply to. Add the flag to the **dialog's** window (`(LocalView.current.parent as DialogWindowProvider).window`), then set the colours. The activity's edge-to-edge setup does not reach it.
 
 ## The ten-second identification
 
