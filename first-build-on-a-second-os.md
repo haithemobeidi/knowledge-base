@@ -1,7 +1,7 @@
 ---
 stack: [rust, tauri, cargo, git, linux, windows, release-engineering]
 kind: checklist
-last_verified: 2026-12-25
+last_verified: 2026-12-26
 ---
 
 # The first build on a second OS: what silently rotted while only one OS ever compiled the code
@@ -58,6 +58,14 @@ A port rewrites shared code, and the first OS's machine may be off. Its half can
 - It proves the code compiles, nothing more. Say "compile-checked, not run", and park a run of the tests on the real machine.
 
 **Driving the window on Linux.** WebView2's debug port does not exist there. WebKitGTK ships `WebKitWebDriver`: start it on a port, open a session whose `webkitgtk:browserOptions.binary` is the built app, and start it with `TAURI_WEBVIEW_AUTOMATION=true` in the environment. Clicks, typing, scripts and screenshots then work over plain WebDriver HTTP calls.
+
+**Testing a copy beside the one the user has open (2026-12-26).** On Linux a second copy can be shut off completely, with no window on the user's screen:
+
+- a build in its own `CARGO_TARGET_DIR`, and its own `XDG_DATA_HOME`, `XDG_CONFIG_HOME` and `XDG_CACHE_HOME`, so its database is empty;
+- a private network with `unshare -Un --map-current-user --keep-caps` and `ip link set lo up`: fixed ports are free inside it, so a stand-in server can answer on the real one's port and record exactly what the app sends;
+- the window on `kwin_wayland --virtual`, all of it inside `dbus-run-session` so it never meets the desktop's session bus.
+
+Drop the kept capabilities before starting the app (`setpriv --ambient-caps=-all --inh-caps=-all`): bubblewrap refuses to run with them ("Unexpected capabilities but not setuid"). Recording what is sent also proves more than asking a model what it remembers.
 
 ## Checklist
 
