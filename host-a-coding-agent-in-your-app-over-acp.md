@@ -1,7 +1,7 @@
 ---
 stack: [llm, agents, acp, claude-code, qwen-code, tauri, rust, basalt]
 kind: technique
-last_verified: 2026-12-20
+last_verified: 2026-12-25
 ---
 
 # To host a coding agent in your own app with your own approval prompts, speak the Agent Client Protocol
@@ -54,5 +54,14 @@ A hand-written client of about 300 lines was enough (initialize, new/load/prompt
 - **Both sides send requests, and their ids can be equal.** The agent numbers its own requests to you (`session/request_permission` and others) from 0 upward, and your requests to it have ids too. A client that matches every incoming message with an `id` against its pending requests takes the agent's request for the answer to its prompt and ends the turn: here, after four parallel tool calls the agent's next request carried id 4, the same as our `session/prompt`, and three test runs ended silently. Read `method` first: a message with a `method` is a request or a notice, only one without it is a reply. Measured after the fix: 24 of 24 runs of the same four-call step finished.
 - **The agent's multiple-choice questions arrive as a permission request** (`_meta.toolName` `ask_user_question`, the questions in `rawInput.questions`). A bare "allowed" reaches the model as "No valid answers were provided". Send the answers beside the outcome: `{ outcome: { outcome: "selected", optionId }, answers: { "0": "...", "1": "..." } }`, keyed by the question's number. That `answers` field is Qwen Code's own extension.
 - **It reports context use itself:** a `usage_update` session update (`used`, `size`) after each reply, and `/compress` ends with `_meta.contextCompression` (`phase: "done"`, `newTokenCount`, estimated). `/compress`, `/context` and `/clear` work over ACP; text after `/compress` is passed on as instructions.
+
+## Speaking to the agent while it works (LLM Hub, Qwen Code 0.30.3 and the Claude CLI, 2026-12-25)
+
+The user sees it going the wrong way and wants to say so without stopping it. Both agents can take a message between two steps:
+
+- **Qwen Code asks for it.** After each step it sends its host the extension request `craft/drainMidTurnQueue`; answer `{"messages": ["..."]}` within two seconds, an empty list when there is nothing. **One "method not found" and it never asks again in that session**, so a client that rejects unknown methods switches the feature off without a sign.
+- **The Claude CLI is handed it.** With `--input-format stream-json`, write another user message (with your own `uuid`) to the open input while it works. `--replay-user-messages` makes it say the message back at the moment it reads it, which tells the app when it was read. Sent while the final answer is being written, it is answered as a turn of its own after the first result, so do not close the input at the first `result` if a message is still unread.
+- **Tell "waiting" from "read" on screen**, split the reply where the message was read, send what was never read as the next message, and put it back in the box on Stop.
+- It is read between steps, never inside one: a long command has to finish first.
 
 Related: `claude-code-cli-as-a-subprocess-loads-the-users-whole-setup.md` (what the plain CLI route costs).

@@ -63,6 +63,12 @@ LLM Hub: a session drove the owner's visible app over its debug port to prove th
 
 **The rule:** before driving an app the owner can see, say so and ask for hands off; a dialog that seems to answer itself is a person until shown otherwise, so ask "did you click it?" before reading code. A box answered in less time than a human reads it is still a human if one is at the screen.
 
+## The installed app, and the agent working inside it (2026-12-25)
+
+LLM Hub on the user's laptop. A session closed the app by name to start its own build, and it was the user's own open window. Later it told the user to restart the app to pick up a fix, while the app's local agent was in the middle of a job for them: "bruh it was working lol you stopped it", and "i didn't know you were doing anything".
+
+**The rule:** before closing, replacing or suggesting a restart of an app the user has open, check who started it and whether anything inside it is still working, say in one line what you are about to do, and wait for a yes. "Restart it when you like" is not enough when the user cannot see that a restart ends the job. If a build has to wait for that, it waits.
+
 ## Related
 
 - [git-commit-pathspec-takes-the-working-tree.md](./git-commit-pathspec-takes-the-working-tree.md): the shared index half of the same setting.

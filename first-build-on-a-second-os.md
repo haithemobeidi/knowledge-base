@@ -1,7 +1,7 @@
 ---
 stack: [rust, tauri, cargo, git, linux, windows, release-engineering]
 kind: checklist
-last_verified: 2026-09-26
+last_verified: 2026-12-25
 ---
 
 # The first build on a second OS: what silently rotted while only one OS ever compiled the code
@@ -48,6 +48,17 @@ Same frontend, different engine (WebKitGTK instead of WebView2): an Asyncify was
 
 Extend the dev-environment check for the new OS: cmake, a C++ compiler, and the `pkg-config` libraries the webview needs, with a clear message naming the missing package. It turns a 200-line linker error into one line.
 
+## 6. Checking the first OS from the second (LLM Hub, 2026-12-25)
+
+A port rewrites shared code, and the first OS's machine may be off. Its half can still be compile-checked from Linux:
+
+- `rustup target add x86_64-pc-windows-msvc`, then `cargo check --tests --target x86_64-pc-windows-msvc --target-dir <elsewhere>`.
+- Crates that build C stop it, because there is no MSVC. `cargo check` never links, so stand-ins are enough: small scripts named as `CC_x86_64_pc_windows_msvc` and `AR_x86_64_pc_windows_msvc` (and `llvm-rc` on `PATH`) that only create the output file they are asked for.
+- **Prove it can fail:** plant a type error inside a `#[cfg(windows)]` function and see it caught, then take it out.
+- It proves the code compiles, nothing more. Say "compile-checked, not run", and park a run of the tests on the real machine.
+
+**Driving the window on Linux.** WebView2's debug port does not exist there. WebKitGTK ships `WebKitWebDriver`: start it on a port, open a session whose `webkitgtk:browserOptions.binary` is the built app, and start it with `TAURI_WEBVIEW_AUTOMATION=true` in the environment. Clicks, typing, scripts and screenshots then work over plain WebDriver HTTP calls.
+
 ## Checklist
 
 - [ ] OS-specific crates in `[target.'cfg(...)'.dependencies]`
@@ -55,6 +66,7 @@ Extend the dev-environment check for the new OS: cmake, a C++ compiler, and the 
 - [ ] `cargo check` on every supported target (CI or scheduled)
 - [ ] forced build-config keys reviewed for the new toolchain; override per machine via the config hierarchy
 - [ ] git hooks `100755` in the index
+- [ ] the other OS compile-checked from this one after shared code changed
 - [ ] webview engine differences: memory, input latency, codecs
 - [ ] dev-env preflight names the missing system packages
 

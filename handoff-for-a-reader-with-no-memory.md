@@ -1,7 +1,7 @@
 ---
 stack: [any, llm-agents, process, docs]
 kind: pattern
-last_verified: 2026-12-19
+last_verified: 2026-12-25
 ---
 
 # Writing state for a reader with no memory of writing it — steal the handover protocol, don't invent one
@@ -74,5 +74,15 @@ Three rules around it:
 **A template alone changes nothing.** A randomized trial gave nurses a structured SBAR form for after-hours physician calls: it did **not** improve the content communicated and trended toward *fewer* background details (Joffe et al., Jt Comm J Qual Patient Saf 2013;39(11):495–501).
 
 So do not ship the shape and expect the behaviour. Whatever can be enforced by a script must be — the staleness check, the size measurement, the archive move — because the same project measured every script-backed rule holding and every discipline-only rule failing. A form is a reminder, not a mechanism.
+
+## When the next reader is on another machine, the things must travel too (2026-12-25)
+
+Work moved from a desktop, about to be switched off, to a laptop. The words were good; the question that mattered was *what does this work need that no synced repo holds?* Caught before the switch and copied into the repo as dated snapshots, marked as copies: the agent's settings and instructions, a version lock, a test kit, the engine's start scripts.
+
+**What the hand-over still missed** was per-clone state, which a pull never brings and nothing announces as missing:
+- the privacy check's list of private words, kept out of the repo on purpose. Without it the check only warns, so commits went through unchecked and a day of work could not be pushed;
+- git settings such as `core.hooksPath`, which decide whether the hooks run at all.
+
+Before the switch, list for the other machine: files outside every repo, ignored files, `git config --local --list`, and secrets (those move by hand, never through the repo). Mark every step nobody has run there as unproven: one test step in this hand-over described a question the app never asks.
 
 Related: `shared-budget-caps-relocate-mass.md` (what to inject and what to leave on disk), `n-copies-of-truth-drift-guard.md` ("docs don't run; scripts do"), `parallel-writers-minting-ids-collide.md` (an ID that escaped into an immutable reference can never be reclaimed).
